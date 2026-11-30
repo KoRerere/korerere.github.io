@@ -1,20 +1,164 @@
 <!doctype html>
 <html lang="zh-CN">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Koray</title>
-  <style>
-    body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: #f7f6f2; color: #242420; font-family: system-ui, sans-serif; }
-    main { padding: 2rem; }
-    h1 { margin: 0; font-size: clamp(3rem, 12vw, 7rem); letter-spacing: -.07em; }
-    p { color: #55574e; }
-  </style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Koray · 动效收藏库</title>
+<script>
+try { document.documentElement.dataset.theme = localStorage.getItem('koray-theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'); } catch {}
+</script>
+<style>
+:root{color-scheme:light;--bg:#f8f7f2;--surface:#fffef9;--ink:#22241e;--muted:#5e6256;--line:#dcded1;--accent:#4c592b;--active:#e3e8d4}
+:root[data-theme=dark]{color-scheme:dark;--bg:#171916;--surface:#20231d;--ink:#eef0e3;--muted:#b5baa8;--line:#393e34;--accent:#d2e4a5;--active:#373e2a}
+*{box-sizing:border-box} body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,sans-serif} button,input,a{font:inherit} button{cursor:pointer} a{color:var(--accent)} button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+header{border-bottom:1px solid var(--line);background:var(--surface)} .bar,main{width:min(1352px,calc(100% - 72px));margin:auto} .bar{height:68px;display:flex;align-items:center;justify-content:space-between;gap:12px}.brand{color:var(--ink);display:flex;align-items:center;gap:10px;text-decoration:none;font-weight:750;letter-spacing:-.025em}.mark{display:grid;place-items:center;width:30px;height:30px;background:var(--active);color:var(--accent);border-radius:9px;font-size:20px}.control{border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:9px;padding:8px 13px}.control:hover{border-color:var(--accent)} main{padding:48px 0 64px}.intro{display:flex;justify-content:space-between;align-items:end;gap:20px} h1{font-size:clamp(2.5rem,6vw,4.5rem);line-height:1;letter-spacing:-.075em;margin:0} .intro p{color:var(--muted);margin:15px 0 0}.search{width:min(100%,285px);background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:11px 14px}.filters{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:32px 0 22px;padding-top:18px;border-top:1px solid var(--line)} .filters button[aria-pressed=true],.file button[aria-pressed=true]{background:var(--active);color:var(--accent);border-color:transparent}.count{margin-left:auto;color:var(--muted);font-size:13px}.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:28px 20px}.card{display:block;text-decoration:none;color:inherit;min-width:0}.stage{display:block;overflow:hidden;border:1px solid var(--line);border-radius:16px;aspect-ratio:16/10;transition:border-color .18s,transform .18s}.card:hover .stage{transform:translateY(-3px);border-color:var(--accent)} iframe{border:0;width:100%;height:100%;display:block}.card iframe{pointer-events:none}.caption{display:flex;align-items:baseline;justify-content:space-between;gap:8px;padding:10px 2px 0}.caption strong{font-size:16px}.caption small,.hint{color:var(--muted)} .empty{color:var(--muted)}
+ dialog{width:min(1060px,calc(100% - 28px));max-height:calc(100% - 28px);padding:0;border:1px solid var(--line);border-radius:19px;background:var(--surface);color:var(--ink)} dialog::backdrop{background:#101410a8}.dialog-head,.tools{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.dialog-head{justify-content:space-between;padding:16px 20px;border-bottom:1px solid var(--line)}h2{font-size:22px;margin:0}.detail{display:grid;grid-template-columns:1.15fr 1fr;gap:18px;padding:20px}.detail iframe{height:315px;border-radius:12px;border:1px solid var(--line)}.detail .hint{margin:10px 0}.file{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}.file button{font:13px ui-monospace,monospace}pre{height:200px;overflow:auto;border:1px solid var(--line);border-radius:10px;padding:14px;background:var(--bg);font:13px/1.55 ui-monospace,monospace;tab-size:2}h3{margin:0 0 6px}.tools{margin-top:10px}#notice{font-size:13px;color:var(--accent)}
+@media(max-width:850px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.detail{grid-template-columns:1fr}.detail iframe{height:240px}}
+@media(max-width:540px){.bar,main{width:calc(100% - 32px)}main{padding-top:30px}.intro{align-items:stretch;flex-direction:column}.search{width:100%}.grid{grid-template-columns:1fr}.detail{padding:14px}}
+@media(prefers-reduced-motion:reduce){.stage{transition:none}.card:hover .stage{transform:none}}
+</style>
 </head>
 <body>
-  <main>
-    <h1>Koray</h1>
-    <p>这是我的 GitHub Pages 测试页。</p>
-  </main>
+<header><div class="bar"><a class="brand" href="./"><span class="mark" aria-hidden="true">✳</span> Koray / Motion</a><button class="control" id="theme" type="button">深色模式</button></div></header>
+<main>
+<div class="intro"><div><h1>动效收藏库</h1><p>浏览、重播和复用我收集的交互与视觉效果。</p></div><input class="search" id="search" type="search" aria-label="搜索效果" placeholder="搜索名称或类别"></div>
+<nav class="filters" aria-label="效果分类"><button class="control" data-filter="全部" aria-pressed="true">全部</button><button class="control" data-filter="动效" aria-pressed="false">动效</button><button class="control" data-filter="静态" aria-pressed="false">静态</button><span class="count" id="count" role="status"></span></nav>
+<div class="grid" id="grid"></div><p class="empty" id="empty" hidden>没有找到匹配的效果。</p>
+</main>
+<dialog aria-labelledby="effect-title" id="detail"><div class="dialog-head"><h2 id="effect-title"></h2><form method="dialog"><button class="control" aria-label="关闭详情">关闭</button></form></div><div class="detail">
+<section aria-label="交互预览"><iframe id="preview" title="交互预览" sandbox="allow-scripts"></iframe><p class="hint" id="description"></p><button class="control" id="replay">↻ 重播</button></section>
+<section aria-labelledby="source-title"><h3 id="source-title">源码</h3><p class="hint">原生 HTML、CSS 和 JavaScript · 无外部依赖</p><div class="file" id="files" role="group" aria-label="源码文件"></div><pre tabindex="0"><code id="source"></code></pre><div class="tools"><button class="control" id="copy">复制当前代码</button><button class="control" id="download">下载完整 HTML</button><span id="notice" role="status"></span></div></section>
+</div></dialog>
+<script>
+// Add new effects here. HTML is the markup fragment, CSS is the styling, and JS is optional.
+const effects = [
+  {id:'spring-button', title:'弹性按钮', type:'动效', tag:'点击', bg:'#dee7cb', fg:'#354528', description:'点击按钮，观察按压后的弹性回弹。',
+    html:'<button class="spring">按一下 ↗</button>',
+    css:'.spring { border: 0; border-radius: 999px; background: #354528; color: #f4f9df; padding: 15px 25px; font: 700 17px system-ui; cursor: pointer; animation: spring .5s both; }\n.spring:active { scale: .92; }\n@keyframes spring { 0% { transform: scale(.86); } 55% { transform: scale(1.12); } 78% { transform: scale(.97); } 100% { transform: scale(1); } }',
+    js:'const button = document.querySelector(".spring");\nbutton.addEventListener("click", () => {\n  const motion = button.getAnimations()[0];\n  if (motion) { motion.currentTime = 0; motion.play(); }\n});'},
+  {id:'text-reveal', title:'逐行揭幕', type:'动效', tag:'入场', bg:'#222446', fg:'#e6dcfd', description:'两行文字依次从遮罩下方滑入。',
+    html:'<div class="words"><span><b>Make it</b></span><span><b>move.</b></span></div>',
+    css:'.words { font: 700 clamp(36px, 13vw, 76px)/.92 Georgia, serif; letter-spacing: -.07em; }\n.words span { display: block; overflow: hidden; padding-bottom: .12em; }\n.words b { display: block; animation: reveal .85s cubic-bezier(.18,.76,.23,1) both; }\n.words span + span b { animation-delay: .16s; color: #b3a9ff; }\n@keyframes reveal { from { transform: translateY(112%); } to { transform: translateY(0); } }'},
+  {id:'hover-stack', title:'悬停卡片叠层', type:'动效', tag:'悬停', bg:'#f0dcd2', fg:'#6b352b', description:'在详情中悬停、聚焦或轻触，展开叠放的卡片。',
+    html:'<button class="stack" aria-label="展开卡片"><span></span><span></span><span>✦</span></button>',
+    css:'.stack { width: 125px; height: 100px; position: relative; background: none; border: 0; cursor: pointer; }\n.stack span { position: absolute; inset: 0; display: grid; place-items: center; border: 1px solid #984f40; border-radius: 14px; background: #f7b9a1; color: #734232; font-size: 31px; transition: transform .35s cubic-bezier(.19,.8,.32,1); }\n.stack span:first-child { transform: rotate(-15deg); background: #ca6c5e; }\n.stack span:nth-child(2) { transform: rotate(13deg); background: #df8c7b; }\n.stack:is(:hover,:focus) span:first-child { transform: translateX(-28px) rotate(-24deg); }\n.stack:is(:hover,:focus) span:nth-child(2) { transform: translateX(28px) rotate(24deg); }'},
+  {id:'loading-pulse', title:'呼吸加载点', type:'动效', tag:'加载', bg:'#dce8f1', fg:'#234961', description:'三个圆点以不同延迟上下移动。',
+    html:'<div class="pulse" role="status" aria-label="加载中"><i></i><i></i><i></i></div>',
+    css:'.pulse { display: flex; gap: 10px; }\n.pulse i { width: 15px; aspect-ratio: 1; background: #386985; border-radius: 50%; animation: pulse 1s infinite ease-in-out alternate; }\n.pulse i:nth-child(2) { animation-delay: .16s; }\n.pulse i:nth-child(3) { animation-delay: .32s; }\n@keyframes pulse { from { transform: translateY(5px); opacity: .35; } to { transform: translateY(-9px); opacity: 1; } }'},
+  {id:'gradient-orb', title:'渐变光球', type:'静态', tag:'渐变', bg:'#302338', fg:'#fff3ff', description:'用多个径向渐变叠出球体光泽。',
+    html:'<div class="orb" role="img" aria-label="粉紫色渐变光球"></div>',
+    css:'.orb { width: min(44vw, 145px); aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle at 33% 26%, #fff5d5, transparent 30%), radial-gradient(circle at 32% 33%, #f8a88c, #cc72ae 50%, #533177 80%); box-shadow: 0 18px 45px #190d25a0, inset -6px -3px 16px #37234b70; }'},
+  {id:'paper-grid', title:'纸面网格', type:'静态', tag:'图形', bg:'#eedfbb', fg:'#5a492a', description:'用 CSS 网格和圆角组合出印刷风格的几何图案。',
+    html:'<div class="tiles" aria-hidden="true"><i></i><i></i><i></i><i></i></div>',
+    css:'.tiles { display: grid; grid-template-columns: repeat(2,1fr); width: min(47vw,140px); aspect-ratio: 1; gap: 5px; transform: rotate(-9deg); }\n.tiles i { background: #665432; border-radius: 80% 0 0; }\n.tiles i:nth-child(2) { background: #bb6040; border-radius: 50%; }\n.tiles i:nth-child(3) { background: #bb6040; border-radius: 0 0 0 80%; }\n.tiles i:nth-child(4) { border-radius: 0 0 80%; }'}
+];
+const $ = id => document.getElementById(id);
+const detail = $('detail');
+const theme = $('theme');
+let filter = '全部';
+let selected;
+let file;
+function updateTheme() {
+  theme.textContent = document.documentElement.dataset.theme === 'dark' ? '☀ 浅色模式' : '☾ 深色模式';
+}
+updateTheme();
+theme.onclick = () => {
+  const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+  document.documentElement.dataset.theme = next;
+  try { localStorage.setItem('koray-theme', next); } catch {}
+  updateTheme();
+};
+function fullHtml(effect) {
+  const base = 'body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: ' + effect.bg + '; color: ' + effect.fg + '; font-family: system-ui, sans-serif; }';
+  const reducedMotion = '@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; } }';
+  return ['<!doctype html>', '<html lang="zh-CN">', '<meta charset="utf-8">', '<meta name="viewport" content="width=device-width, initial-scale=1">', '<title>' + effect.title + '</title>', '<style>', base, effect.css, reducedMotion, '</style>', '<body>', effect.html, effect.js ? '<script>\n' + effect.js + '\n<' + '/script>' : '', '</body>', '</html>'].join('\n');
+}
+function render() {
+  const query = $('search').value.trim().toLowerCase();
+  const shown = effects.filter(effect => (filter === '全部' || effect.type === filter) && [effect.title, effect.type, effect.tag, effect.id].join(' ').toLowerCase().includes(query));
+  $('grid').replaceChildren(...shown.map(effect => {
+    const card = document.createElement('a');
+    card.className = 'card';
+    card.href = '#' + effect.id;
+    const stage = document.createElement('span');
+    stage.className = 'stage';
+    const frame = document.createElement('iframe');
+    frame.title = effect.title + '缩略预览';
+    frame.setAttribute('sandbox', '');
+    frame.setAttribute('aria-hidden', 'true');
+    frame.tabIndex = -1;
+    frame.loading = 'lazy';
+    frame.srcdoc = fullHtml({...effect, js: ''});
+    stage.append(frame);
+    const caption = document.createElement('span');
+    caption.className = 'caption';
+    const name = document.createElement('strong');
+    name.textContent = effect.title;
+    const tag = document.createElement('small');
+    tag.textContent = effect.tag;
+    caption.append(name, tag);
+    card.append(stage, caption);
+    return card;
+  }));
+  $('count').textContent = shown.length + ' 个效果';
+  $('empty').hidden = Boolean(shown.length);
+}
+$('search').oninput = render;
+document.querySelectorAll('[data-filter]').forEach(button => {
+  button.onclick = () => {
+    filter = button.dataset.filter;
+    document.querySelectorAll('[data-filter]').forEach(item => item.setAttribute('aria-pressed', String(item === button)));
+    render();
+  };
+});
+function showFiles() {
+  const files = {'HTML': selected.html, 'CSS': selected.css, ...(selected.js ? {'JS': selected.js} : {})};
+  $('files').replaceChildren(...Object.entries(files).map(([label, content]) => {
+    const button = document.createElement('button');
+    button.className = 'control';
+    button.textContent = label;
+    button.setAttribute('aria-pressed', String(file === label));
+    button.onclick = () => {
+      file = label;
+      $('files').querySelectorAll('button').forEach(item => item.setAttribute('aria-pressed', String(item === button)));
+      $('source').textContent = content;
+      $('notice').textContent = '';
+    };
+    return button;
+  }));
+  $('source').textContent = files[file];
+}
+function openFromHash() {
+  selected = effects.find(effect => '#' + effect.id === location.hash);
+  if (!selected) { if (detail.open) detail.close(); return; }
+  $('effect-title').textContent = selected.title;
+  $('description').textContent = selected.description;
+  $('preview').srcdoc = fullHtml(selected);
+  $('notice').textContent = '';
+  file = 'HTML';
+  showFiles();
+  if (!detail.open) detail.showModal();
+}
+addEventListener('hashchange', openFromHash);
+detail.onclose = () => {
+  $('preview').removeAttribute('srcdoc');
+  if (selected) history.replaceState(null, '', location.pathname + location.search);
+};
+$('replay').onclick = () => { $('preview').srcdoc = fullHtml(selected); };
+$('copy').onclick = async () => {
+  try { await navigator.clipboard.writeText($('source').textContent); $('notice').textContent = '已复制'; }
+  catch { $('notice').textContent = '请选中源码手动复制'; }
+};
+$('download').onclick = () => {
+  const url = URL.createObjectURL(new Blob([fullHtml(selected)], {type: 'text/html;charset=utf-8'}));
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = selected.id + '.html';
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+};
+render();
+openFromHash();
+</script>
 </body>
 </html>
