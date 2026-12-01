@@ -1,15 +1,16 @@
 "use client";
 
 import * as Dialog from "@radix-ui/react-dialog";
-import { ArrowUpRight, Check, Copy, X } from "lucide-react";
-import Link from "next/link";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { Check, Copy, X } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
 import { LibraryPreview } from "@/components/library-preview";
 import type { LibraryComponent } from "@/lib/component-library";
 import { getPreviewFraming } from "@/lib/component-preview-layout";
+import type { SourceImplementation } from "@/lib/component-source";
 import "./collection-modal.css";
 
 type SourceFile = {
+  implementation?: SourceImplementation;
   path: string;
   name: string;
   language: string;
@@ -33,9 +34,12 @@ function rememberSource(slug: string, files: SourceFile[]) {
   if (oldest) sourceCache.delete(oldest);
 }
 
-function languageLabel(language: string) {
-  return language.toUpperCase();
-}
+const implementationOrder: SourceImplementation[] = ["React", "Vue", "Vanilla"];
+const implementationLabels: Record<SourceImplementation, string> = {
+  React: "React",
+  Vue: "Vue",
+  Vanilla: "原生",
+};
 
 export function CollectionModal({
   item,
@@ -51,7 +55,7 @@ export function CollectionModal({
     files: [],
     slug: "",
   });
-  const [language, setLanguage] = useState<string>();
+  const [implementation, setImplementation] = useState<SourceImplementation>();
   const [fileIndex, setFileIndex] = useState(0);
   const [copied, setCopied] = useState(false);
   const copyTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
@@ -60,7 +64,7 @@ export function CollectionModal({
   // Reset the code panel whenever a different component opens.
   useEffect(() => {
     if (!open || !item) return;
-    setLanguage(undefined);
+    setImplementation(undefined);
     setFileIndex(0);
     setCopied(false);
     const cached = sourceCache.get(slug);
@@ -99,18 +103,25 @@ export function CollectionModal({
     return () => clearTimeout(copyTimer.current);
   }, []);
 
-  const languages = useMemo(
-    () => [...new Set(source.files.map((file) => file.language))],
-    [source.files],
+  const implementations = implementationOrder.filter((entry) =>
+    source.files.some((file) => (file.implementation ?? "React") === entry),
   );
-  const activeLanguage =
-    language && languages.includes(language) ? language : (languages[0] ?? "tsx");
-  const languageFiles = source.files.filter((file) => file.language === activeLanguage);
-  const activeFile = languageFiles[Math.min(fileIndex, languageFiles.length - 1)];
+  const activeImplementation =
+    implementation && implementations.includes(implementation)
+      ? implementation
+      : implementations[0];
+  const implementationFiles = source.files.filter(
+    (file) => (file.implementation ?? "React") === activeImplementation,
+  );
+  const activeFile = implementationFiles[Math.min(fileIndex, implementationFiles.length - 1)];
 
-  function chooseLanguage(next: string) {
-    setLanguage(next);
-    setFileIndex(0);
+  function chooseImplementation(next: SourceImplementation) {
+    setImplementation(next);
+    chooseFile(0);
+  }
+
+  function chooseFile(index: number) {
+    setFileIndex(index);
     setCopied(false);
   }
 
@@ -140,11 +151,6 @@ export function CollectionModal({
 
             <div className="component-modal-preview">
               <div className="component-modal-meta">
-                <p className="component-modal-kicker">
-                  {item.group}
-                  <span aria-hidden="true">/</span>
-                  {item.categoryTitle}
-                </p>
                 <Dialog.Title className="component-modal-title">{item.title}</Dialog.Title>
                 <Dialog.Description className="component-modal-description">
                   {item.description}
@@ -158,64 +164,50 @@ export function CollectionModal({
                   framing={{ ...getPreviewFraming(item), maxScale: 1.6 }}
                 />
               </div>
-
-              <div className="component-modal-preview-foot">
-                <span className="component-modal-hint">Live preview</span>
-                <Link href={item.href} className="component-modal-open">
-                  Open full page
-                  <ArrowUpRight size={14} aria-hidden="true" />
-                </Link>
-              </div>
             </div>
 
             <section className="component-modal-code" aria-label={`${item.title} source code`}>
               <div className="component-modal-code-bar">
-                <div className="component-modal-code-actions">
-                  {languages.length > 1 ? (
-                    <div
-                      className="component-modal-languages"
-                      role="group"
-                      aria-label="Code language"
-                    >
-                      {languages.map((entry) => (
-                        <button
-                          key={entry}
-                          type="button"
-                          aria-pressed={entry === activeLanguage}
-                          className="component-modal-language-tab"
-                          onClick={() => chooseLanguage(entry)}
-                        >
-                          {languageLabel(entry)}
-                        </button>
-                      ))}
-                    </div>
-                  ) : (
-                    <span className="component-modal-language-static">
-                      {languageLabel(activeLanguage)}
-                    </span>
-                  )}
-                  <button
-                    type="button"
-                    className="component-modal-copy"
-                    aria-label={copied ? "Copied" : "Copy code"}
-                    onClick={copyCode}
-                    disabled={!activeFile}
+                {implementations.length > 0 ? (
+                  <div
+                    className="component-modal-implementations"
+                    role="group"
+                    aria-label="实现方式"
                   >
-                    {copied ? <Check size={14} /> : <Copy size={14} />}
-                    <span>{copied ? "Copied" : "Copy"}</span>
-                  </button>
-                </div>
+                    {implementations.map((entry) => (
+                      <button
+                        key={entry}
+                        type="button"
+                        aria-pressed={entry === activeImplementation}
+                        className="component-modal-implementation-tab"
+                        onClick={() => chooseImplementation(entry)}
+                      >
+                        {implementationLabels[entry]}
+                      </button>
+                    ))}
+                  </div>
+                ) : null}
+                <button
+                  type="button"
+                  className="component-modal-copy"
+                  aria-label={copied ? "Copied" : "Copy code"}
+                  onClick={copyCode}
+                  disabled={!activeFile}
+                >
+                  {copied ? <Check size={14} /> : <Copy size={14} />}
+                  <span>{copied ? "Copied" : "Copy"}</span>
+                </button>
               </div>
 
-              {languageFiles.length > 1 ? (
-                <div className="component-modal-files" role="group" aria-label="Source files">
-                  {languageFiles.map((file, index) => (
+              {implementationFiles.length > 0 ? (
+                <div className="component-modal-files" role="group" aria-label="源码文件">
+                  {implementationFiles.map((file, index) => (
                     <button
                       key={file.path}
                       type="button"
-                      aria-pressed={index === Math.min(fileIndex, languageFiles.length - 1)}
+                      aria-pressed={file === activeFile}
                       className="component-modal-file"
-                      onClick={() => setFileIndex(index)}
+                      onClick={() => chooseFile(index)}
                     >
                       {file.name}
                     </button>
@@ -234,9 +226,7 @@ export function CollectionModal({
                     </div>
                   </>
                 ) : source.status === "error" ? (
-                  <p className="component-modal-code-error">
-                    Source unavailable. Open the full page to read the code.
-                  </p>
+                  <p className="component-modal-code-error">Source unavailable.</p>
                 ) : activeFile ? (
                   <div
                     className="component-modal-shiki"

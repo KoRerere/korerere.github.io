@@ -1,0 +1,55 @@
+@import url("https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,700&display=swap");
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+}
+
+.platform-stage {
+  display: grid;
+  width: 100%;
+  place-items: center;
+  container-type: inline-size;
+}
+
+.platform-rotation {
+  display: grid;
+  font:
+    700 clamp(25px, 13cqi, 76px) / 1.210526 "Inter",
+    sans-serif;
+  font-optical-sizing: auto;
+  letter-spacing: -0.039474em;
+  color: light-dark(#020202, #fafafa);
+  padding: 0.35em;
+}
+.platform-row {
+  grid-area: 1 / 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.12em;
+}
+.platform-icon {
+  display: block;
+  width: 1.210526em;
+  height: 1.210526em;
+  object-fit: contain;
+}
+.platform-label {
+  display: flex;
+}
+.platform-label span {
+  display: block;
+  white-space: pre;
+}
+
+.platform-rotation-waapi .platform-row + .platform-row {
+  visibility: hidden;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .platform-rotation-waapi.is-animating .platform-row + .platform-row {
+    visibility: visible;
+  }
+}

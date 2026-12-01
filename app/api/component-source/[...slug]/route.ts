@@ -6,7 +6,7 @@ import { getComponentSource } from "@/lib/component-source";
 export const dynamic = "force-static";
 export const dynamicParams = false;
 
-const LANGUAGES = ["tsx", "ts", "jsx", "js", "css", "json"] as const;
+const LANGUAGES = ["tsx", "ts", "jsx", "js", "css", "json", "html", "vue"] as const;
 const THEMES = { light: "github-light", dark: "github-dark" } as const;
 
 let highlighter: Promise<Highlighter> | undefined;

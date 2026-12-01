@@ -12,11 +12,7 @@ import {
 } from "@/components/gallery-filters";
 import { GalleryPagination } from "@/components/gallery-pagination";
 import { LibraryPreview } from "@/components/library-preview";
-import {
-  LibraryLink,
-  LibraryBrowseLink as Link,
-  useSlidingPill,
-} from "@/components/library-transitions";
+import { LibraryBrowseLink as Link, useSlidingPill } from "@/components/library-transitions";
 import { categoryIcons } from "@/lib/category-icons";
 import type { LibraryComponent } from "@/lib/component-library";
 import { componentShareHref, findComponentBySharePath } from "@/lib/component-share";
@@ -126,7 +122,6 @@ const GalleryTile = memo(function GalleryTile({
       {/* biome-ignore lint/a11y/useKeyWithClickEvents: The expand button below is the keyboard path. */}
       <div
         className="collection-example"
-        data-component-hover={item.hasHover ? "true" : undefined}
         onClick={(event) => {
           const target = event.target;
           if (
@@ -170,10 +165,10 @@ const GalleryTile = memo(function GalleryTile({
             </span>
           )}
           <h2 className="collection-name">
-            <LibraryLink
-              href={item.href}
+            <button
+              type="button"
               className="example-link"
-              prefetch={false}
+              onClick={() => onExpand(item)}
               title={item.author ? `Design by ${item.author}` : undefined}
             >
               <span className="collection-title-text">{item.title}</span>
@@ -181,7 +176,7 @@ const GalleryTile = memo(function GalleryTile({
                 {authorInitial}
               </span>
               <span className="sr-only">Design by {author}</span>
-            </LibraryLink>
+            </button>
           </h2>
         </div>
       </div>

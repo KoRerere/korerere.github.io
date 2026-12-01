@@ -1,9 +1,13 @@
 import { readFile } from "node:fs/promises";
 import { extname, join, posix } from "node:path";
 
-export type ComponentSourceLanguage = "tsx" | "ts" | "jsx" | "js" | "css" | "json";
+export type ComponentSourceLanguage = "tsx" | "ts" | "jsx" | "js" | "css" | "json" | "html" | "vue";
+
+export const sourceImplementations = ["React", "Vue", "Vanilla"] as const;
+export type SourceImplementation = (typeof sourceImplementations)[number];
 
 export type ComponentSourceFile = {
+  implementation: SourceImplementation;
   /** Repo-relative path, e.g. `animata/card/card-stack.tsx`. */
   path: string;
   /** The file name alone, for the code header and file tabs. */
@@ -20,6 +24,8 @@ const languageByExtension: Record<string, ComponentSourceLanguage> = {
   ".js": "js",
   ".css": "css",
   ".json": "json",
+  ".html": "html",
+  ".vue": "vue",
 };
 
 /** The modal is a quick look, not a second installation page. Keep the bundle short. */
@@ -124,6 +130,7 @@ export async function getComponentSource(slug: string): Promise<ComponentSourceF
     const language = languageFor(current.path);
     if (!language) continue;
     files.push({
+      implementation: "React",
       path: current.path,
       name: posix.basename(current.path),
       language,
@@ -148,5 +155,37 @@ export async function getComponentSource(slug: string): Promise<ComponentSourceF
     }
   }
 
+  if (slug !== "text/platform-rotation") return files;
+
+  const exampleDirectory = `animata/${slug}-examples`;
+  const exampleFiles = [
+    { implementation: "Vue", paths: ["vue/PlatformRotation.vue", "vue/platform-rotation.css"] },
+    {
+      implementation: "Vanilla",
+      paths: [
+        "vanilla/index.html",
+        "vanilla/platform-rotation.css",
+        "vanilla/platform-rotation.js",
+      ],
+    },
+  ] as const;
+
+  for (const { implementation, paths } of exampleFiles) {
+    const sources = await Promise.all(
+      paths.map((path) => loadCandidate(`${exampleDirectory}/${path}`)),
+    );
+    for (const source of sources) {
+      if (!source) continue;
+      const language = languageFor(source.path);
+      if (!language) continue;
+      files.push({
+        ...source,
+        implementation,
+        name: posix.basename(source.path),
+        language,
+        lines: source.code.split("\n").length,
+      });
+    }
+  }
   return files;
 }

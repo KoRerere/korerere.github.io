@@ -65,9 +65,8 @@
 }
 .component-modal-close:focus-visible,
 .component-modal-copy:focus-visible,
-.component-modal-open:focus-visible,
 .component-modal-file:focus-visible,
-.component-modal-language-tab:focus-visible {
+.component-modal-implementation-tab:focus-visible {
   outline: 2px solid hsl(var(--foreground));
   outline-offset: 2px;
 }
@@ -88,19 +87,6 @@
   flex-direction: column;
   gap: 6px;
   padding-right: 36px;
-}
-.component-modal-kicker {
-  display: flex;
-  gap: 6px;
-  font-size: 10px;
-  line-height: 14px;
-  font-weight: 600;
-  letter-spacing: 0.09em;
-  text-transform: uppercase;
-  color: hsl(var(--muted-foreground) / 0.8);
-}
-.component-modal-kicker span {
-  color: hsl(var(--muted-foreground) / 0.45);
 }
 .component-modal-title {
   font-size: 28px;
@@ -127,42 +113,6 @@
   background: hsl(var(--raised));
   box-shadow: inset 0 0 0 1px hsl(var(--border) / 0.8);
 }
-.component-modal-preview-foot {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-}
-.component-modal-hint {
-  font-size: 10px;
-  line-height: 14px;
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: hsl(var(--muted-foreground) / 0.65);
-}
-.component-modal-open {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  height: 32px;
-  padding: 0 11px;
-  border: 1px solid hsl(var(--border));
-  border-radius: 9px;
-  background: hsl(var(--raised));
-  color: hsl(var(--foreground));
-  font-size: 12px;
-  font-weight: 600;
-  letter-spacing: -0.01em;
-  white-space: nowrap;
-  transition:
-    background-color 130ms,
-    border-color 130ms;
-}
-.component-modal-open:hover {
-  background: hsl(var(--shade));
-  border-color: hsl(var(--shade-strong));
-}
 
 /* Code side --------------------------------------------------------------- */
 .component-modal-code {
@@ -176,20 +126,18 @@
   display: flex;
   flex: none;
   align-items: center;
-  justify-content: flex-end;
-  gap: 12px;
+  justify-content: flex-start;
+  gap: 8px;
   min-height: 54px;
   padding: 12px 62px 12px 20px;
   border-bottom: 1px solid hsl(var(--border));
 }
-.component-modal-code-actions {
-  display: flex;
-  flex: none;
-  align-items: center;
-  gap: 6px;
-}
-.component-modal-languages {
+.component-modal-implementations {
   display: inline-flex;
+  justify-content: flex-start;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
   align-items: center;
   gap: 2px;
   height: 30px;
@@ -198,7 +146,9 @@
   border-radius: 9px;
   background: hsl(var(--shade));
 }
-.component-modal-language-tab {
+.component-modal-implementation-tab {
+  flex: none;
+  white-space: nowrap;
   height: 24px;
   padding: 0 9px;
   border-radius: 6px;
@@ -212,28 +162,17 @@
     background-color 130ms,
     color 130ms;
 }
-.component-modal-language-tab:hover {
+.component-modal-implementation-tab:hover {
   color: hsl(var(--foreground));
 }
-.component-modal-language-tab[aria-pressed="true"] {
+.component-modal-implementation-tab[aria-pressed="true"] {
   background: hsl(var(--raised));
   color: hsl(var(--foreground));
   box-shadow: var(--elevation-raise);
 }
-.component-modal-language-static {
-  display: inline-flex;
-  align-items: center;
-  height: 30px;
-  padding: 0 10px;
-  border: 1px solid hsl(var(--border));
-  border-radius: 9px;
-  background: hsl(var(--shade));
-  color: hsl(var(--muted-foreground));
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-}
 .component-modal-copy {
+  margin-inline-start: auto;
+  flex: none;
   display: inline-flex;
   align-items: center;
   gap: 5px;
@@ -488,21 +427,11 @@
   .component-modal-stage {
     border-radius: 12px;
   }
-  .component-modal-preview-foot {
-    gap: 8px;
-  }
-  .component-modal-open {
-    height: 30px;
-    font-size: 11px;
-  }
   .component-modal-code-bar {
     min-height: 50px;
     padding: 10px 54px 10px 16px;
   }
-  .component-modal-code-actions {
-    gap: 4px;
-  }
-  .component-modal-language-tab {
+  .component-modal-implementation-tab {
     padding: 0 7px;
     font-size: 10px;
   }
@@ -528,12 +457,6 @@
   }
   .component-modal-description {
     display: none;
-  }
-  .component-modal-hint {
-    display: none;
-  }
-  .component-modal-preview-foot {
-    justify-content: flex-end;
   }
   .component-modal-code-foot {
     display: none;

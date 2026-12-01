@@ -1,0 +1,25 @@
+---
+title: "Platform Rotation"
+description: "ChatGPT 与 Codex 交替显示，图标交叉淡化，文字逐字模糊滑动。"
+published: true
+---
+
+<ComponentPreview name="text-platform-rotation--primary" />
+
+## 实现
+
+React 和 Vue 使用 CSS 关键帧，原生 HTML 版本使用 Web Animations API。系统启用「减少动态效果」时，预览停留在 ChatGPT。
+
+动效参考 Waterlemon 的平台名称切换。
+
+```tsx file=<rootDir>/animata/text/platform-rotation.tsx
+```
+
+```css file=<rootDir>/animata/text/platform-rotation-css.css
+```
+
+```tsx file=<rootDir>/animata/text/platform-rotation-content.tsx
+```
+
+```css file=<rootDir>/animata/text/platform-rotation.css
+```

@@ -15,8 +15,6 @@ export type LibraryComponent = {
   story: string;
   /** The contributor named in the docs frontmatter, for the card credit. */
   author?: string;
-  /** The component reacts to hover itself; the card then leaves the feedback to it. */
-  hasHover: boolean;
   /** The day the component was added, for the newest-first order. */
   date: string;
 };
@@ -45,7 +43,6 @@ export function getComponentLibrary(): LibraryComponent[] {
           section: placement.section.slug,
           story: getDocStory(doc.body),
           author: doc.author,
-          hasHover: doc.labels?.some((label) => label.toLowerCase() === "hover") ?? false,
           // Missing from the map means it was added after the last sync: newest of all.
           date:
             (componentDates as Record<string, string>)[doc.slug] ?? doc.dateModified.slice(0, 10),

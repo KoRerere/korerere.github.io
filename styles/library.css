@@ -30,7 +30,6 @@
   --border: 228 16% 92%;
   /* Gallery cards sit a step lighter than the shade family in light mode. */
   --gallery-card: 0 0% 98%;
-  --gallery-card-shadow: 0 1px 2px rgb(3 7 18 / 0.04), 0 16px 36px -16px rgb(3 7 18 / 0.18);
   --gallery-chip: var(--raised);
   --gallery-chip-hover: var(--shade);
   /* Raised: a control that sits on a shade (fields in the sidebar, the active segment). */
@@ -80,7 +79,6 @@
   --shade-strong: 240 4% 19%;
   --border: 240 4% 16%;
   --gallery-card: 240 5% 11%;
-  --gallery-card-shadow: 0 0 0 1px rgb(255 255 255 / 0.06), 0 18px 40px -20px rgb(0 0 0 / 0.8);
   --gallery-chip: 240 4% 17%;
   --gallery-chip-hover: 240 4% 20%;
   --raised: 240 5% 12%;
@@ -714,12 +712,6 @@ html[data-sidebar="collapsed"] .collection-filter-bars {
   border-radius: var(--radius-container);
   background: hsl(var(--gallery-card));
   cursor: pointer;
-  transition: box-shadow 180ms ease;
-}
-/* A component with its own hover keeps that response. A static one gets the card lift. */
-.collection-example:not([data-component-hover="true"]):hover {
-  z-index: 1;
-  box-shadow: var(--gallery-card-shadow);
 }
 /* Opens the enlarged preview and source without leaving the gallery. */
 .collection-expand {
@@ -1419,7 +1411,6 @@ html[data-sidebar="collapsed"] .collection-filter-bars {
   .sidebar-search > button,
   .sidebar-search > svg,
   .example-frame,
-  .collection-example,
   .collection-expand,
   .sidebar-link,
   .collection-categories a {

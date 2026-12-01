@@ -1,0 +1,52 @@
+@media (prefers-reduced-motion: no-preference) {
+  .platform-rotation-css .platform-row {
+    --phase: -0.8s;
+  }
+  .platform-rotation-css .platform-row + .platform-row {
+    --phase: 1.7s;
+  }
+  .platform-rotation-css .platform-icon {
+    animation: platform-icon-swap 5s linear var(--phase) infinite both;
+  }
+  .platform-rotation-css .platform-label span {
+    animation: platform-letter-swap 5s linear calc(var(--phase) + var(--index) * 0.045s) infinite
+      both;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .platform-rotation-css .platform-row + .platform-row {
+    visibility: hidden;
+  }
+}
+@keyframes platform-icon-swap {
+  0%,
+  60%,
+  100% {
+    opacity: 0;
+    filter: blur(0.25em);
+  }
+  9%,
+  50% {
+    opacity: 1;
+    filter: blur(0);
+  }
+}
+@keyframes platform-letter-swap {
+  0% {
+    opacity: 0;
+    filter: blur(0.18em);
+    transform: translateY(-0.23em) scale(0.74);
+  }
+  9%,
+  50% {
+    opacity: 1;
+    filter: blur(0);
+    transform: translateY(0) scale(1);
+  }
+  58%,
+  100% {
+    opacity: 0;
+    filter: blur(0.25em);
+    transform: translateY(0.23em) scale(0.74);
+  }
+}
