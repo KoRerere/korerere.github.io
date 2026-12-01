@@ -1,0 +1,19 @@
+---
+title: "Pixel Orbit"
+description: "Eight pixel-sphere loading states with individual previews."
+published: true
+---
+
+<ComponentPreview name="loading-pixel-orbit--primary" />
+
+## Implementation
+
+SVG tiles pulse, scan, and change scale through CSS keyframes. The gallery displays all eight states. In the preview dialog, select a state to see it on its own and copy its React, Vue, or HTML and CSS implementation. The animation uses a soft gray in light mode and the theme foreground in dark mode. It displays static tiles when reduced motion is enabled.
+
+Motion reference: the supplied CollectUI video.
+
+```tsx file=<rootDir>/animata/loading/pixel-orbit.tsx
+```
+
+```css file=<rootDir>/animata/loading/pixel-orbit.css
+```

@@ -1,5 +1,7 @@
 import { readFile } from "node:fs/promises";
 import { extname, join, posix } from "node:path";
+import { getPixelOrbitExamples } from "./pixel-orbit-source";
+import { getStatusPillExamples } from "./status-pills-source";
 
 export type ComponentSourceLanguage = "tsx" | "ts" | "jsx" | "js" | "css" | "json" | "html" | "vue";
 
@@ -8,6 +10,7 @@ export type SourceImplementation = (typeof sourceImplementations)[number];
 
 export type ComponentSourceFile = {
   implementation: SourceImplementation;
+  variant?: string;
   /** Repo-relative path, e.g. `animata/card/card-stack.tsx`. */
   path: string;
   /** The file name alone, for the code header and file tabs. */
@@ -155,6 +158,14 @@ export async function getComponentSource(slug: string): Promise<ComponentSourceF
     }
   }
 
+  if (slug === "loading/pixel-orbit") {
+    const stylesheet = files.find((file) => file.name === "pixel-orbit.css");
+    return stylesheet ? [...files, ...getPixelOrbitExamples(stylesheet.code)] : files;
+  }
+  if (slug === "loading/status-pills") {
+    const stylesheet = files.find((file) => file.name === "status-pills.css");
+    return stylesheet ? [...files, ...getStatusPillExamples(stylesheet.code)] : files;
+  }
   if (slug !== "text/platform-rotation") return files;
 
   const exampleDirectory = `animata/${slug}-examples`;

@@ -1,0 +1,185 @@
+.pixel-orbit {
+  position: relative;
+  display: grid;
+  width: min(100%, 34rem);
+  margin-inline: auto;
+  align-self: center;
+  padding: 1rem;
+  color: #646870;
+  font:
+    500 clamp(12px, 2vw, 16px) / 1.2 system-ui,
+    sans-serif;
+}
+
+:where(.dark) .pixel-orbit {
+  color: hsl(var(--foreground, 240 6% 96%));
+}
+
+.pixel-orbit-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: clamp(16px, 6vw, 50px) 0.45rem;
+}
+
+.pixel-orbit-state {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 0.75rem;
+  white-space: nowrap;
+  --orbit-animation: pixel-orbit-wave;
+  --orbit-speed: 1.45s;
+  --orbit-stagger: 85ms;
+}
+
+.pixel-orbit-shape {
+  display: block;
+  width: min(100%, 4.25rem);
+  aspect-ratio: 1;
+  overflow: visible;
+  fill: currentColor;
+}
+
+.pixel-orbit-shape polygon {
+  transform-origin: center;
+  transform-box: fill-box;
+  animation: var(--orbit-animation) var(--orbit-speed) ease-in-out infinite both;
+  animation-delay: calc(var(--tile) * var(--orbit-stagger) * -1);
+}
+
+.pixel-orbit-state[data-orbit-state="Searching"] {
+  --orbit-animation: pixel-orbit-scan;
+  --orbit-speed: 1.25s;
+  --orbit-stagger: 115ms;
+}
+.pixel-orbit-state[data-orbit-state="Searching"] polygon,
+.pixel-orbit-state[data-orbit-state="Accelerating"] polygon {
+  animation-delay: calc(var(--order) * var(--orbit-stagger) * -1);
+}
+.pixel-orbit-state[data-orbit-state="Exploring"] {
+  --orbit-animation: pixel-orbit-explore;
+  --orbit-speed: 1.35s;
+}
+.pixel-orbit-state[data-orbit-state="Deciding"] {
+  --orbit-animation: pixel-orbit-decide;
+  --orbit-speed: 1.7s;
+  --orbit-stagger: 32ms;
+}
+.pixel-orbit-state[data-orbit-state="Generating"] {
+  --orbit-animation: pixel-orbit-generate;
+  --orbit-speed: 1.35s;
+}
+.pixel-orbit-state[data-orbit-state="Extracting"] {
+  --orbit-animation: pixel-orbit-extract;
+  --orbit-speed: 1.45s;
+}
+.pixel-orbit-state[data-orbit-state="Extracting"] polygon {
+  transform-origin: 56px 56px;
+  transform-box: view-box;
+}
+.pixel-orbit-state[data-orbit-state="Accelerating"] {
+  --orbit-animation: pixel-orbit-scan;
+  --orbit-speed: 0.8s;
+  --orbit-stagger: 55ms;
+}
+.pixel-orbit-state[data-orbit-state="Defining"] {
+  --orbit-animation: pixel-orbit-define;
+  --orbit-speed: 1.65s;
+  --orbit-stagger: 42ms;
+}
+
+.pixel-orbit-single {
+  width: min(100%, 12rem);
+}
+.pixel-orbit-single .pixel-orbit-shape {
+  width: 6rem;
+}
+
+@keyframes pixel-orbit-wave {
+  0%,
+  100% {
+    opacity: 0.22;
+    scale: 0.88;
+  }
+  48% {
+    opacity: 1;
+    scale: 1;
+  }
+}
+@keyframes pixel-orbit-scan {
+  0%,
+  100% {
+    opacity: 0.2;
+  }
+  19% {
+    opacity: 1;
+  }
+  54% {
+    opacity: 0.28;
+  }
+}
+@keyframes pixel-orbit-explore {
+  0%,
+  100% {
+    opacity: 0.45;
+    transform: rotate(-6deg) scale(0.7);
+  }
+  54% {
+    opacity: 1;
+    transform: rotate(0) scale(1);
+  }
+}
+@keyframes pixel-orbit-decide {
+  0%,
+  100% {
+    opacity: 0.28;
+    scale: 0.75;
+  }
+  37%,
+  67% {
+    opacity: 1;
+    scale: 1;
+  }
+}
+@keyframes pixel-orbit-generate {
+  0%,
+  100% {
+    opacity: 0.25;
+    transform: scale(0.75) rotate(-12deg);
+  }
+  46% {
+    opacity: 1;
+    transform: scale(1.14) rotate(5deg);
+  }
+  70% {
+    opacity: 1;
+    transform: scale(1) rotate(0);
+  }
+}
+@keyframes pixel-orbit-extract {
+  0%,
+  100% {
+    opacity: 0.42;
+    scale: 0.58;
+  }
+  53% {
+    opacity: 1;
+    scale: 1;
+  }
+}
+@keyframes pixel-orbit-define {
+  0%,
+  100% {
+    opacity: 0.35;
+    transform: skewX(-9deg) scale(0.72);
+  }
+  57% {
+    opacity: 1;
+    transform: skewX(0) scale(1);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pixel-orbit-shape polygon {
+    animation: none;
+  }
+}

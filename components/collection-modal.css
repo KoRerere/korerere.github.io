@@ -104,6 +104,21 @@
   line-height: 20px;
   color: hsl(var(--muted-foreground));
 }
+.component-modal-variant {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  color: hsl(var(--muted-foreground));
+}
+.component-modal-variant select {
+  padding: 5px 8px;
+  border: 1px solid hsl(var(--border));
+  border-radius: 8px;
+  background: hsl(var(--raised));
+  color: hsl(var(--foreground));
+}
+
 .component-modal-stage {
   position: relative;
   flex: 1;
@@ -472,4 +487,133 @@
   .component-modal-loading span {
     animation: none;
   }
+}
+
+.component-modal-view {
+  display: flex;
+  flex: none;
+  gap: 6px;
+  padding: 11px 62px 10px 20px;
+  border-bottom: 1px solid hsl(var(--border));
+}
+.component-modal-view button {
+  padding: 6px 9px;
+  border-radius: 7px;
+  color: hsl(var(--muted-foreground));
+  font-size: 12px;
+  font-weight: 600;
+}
+.component-modal-view button[aria-pressed="true"] {
+  color: hsl(var(--foreground));
+  background: hsl(var(--shade-strong));
+}
+.component-modal-prompt {
+  display: grid;
+  align-content: start;
+  gap: 14px;
+  overflow: auto;
+  padding: 16px 20px;
+}
+.component-modal-prompt-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.component-modal-copy-prompt {
+  justify-content: center;
+  width: auto;
+  min-width: 96px;
+  padding-inline: 10px;
+  background: hsl(var(--foreground));
+  color: hsl(var(--raised));
+}
+.component-modal-copy-prompt:hover:not(:disabled) {
+  background: hsl(var(--foreground) / 0.85);
+  color: hsl(var(--raised));
+}
+.component-modal-keywords {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+.component-modal-keywords li {
+  padding: 3px 7px;
+  border: 1px solid hsl(var(--border));
+  border-radius: 999px;
+  color: hsl(var(--muted-foreground));
+  font-size: 11px;
+}
+.component-modal-prompt-text {
+  margin: 0;
+  padding: 12px;
+  border-radius: 9px;
+  background: hsl(var(--shade));
+  color: hsl(var(--foreground));
+  font:
+    12px / 1.65 var(--font-mono),
+    monospace;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 480px) {
+  .component-modal-view,
+  .component-modal-prompt {
+    padding-inline-start: 12px;
+  }
+}
+
+.component-modal-target-trigger,
+.component-modal-target-option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 30px;
+  padding: 4px 8px;
+  border-radius: 7px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.component-modal-target-trigger {
+  border: 1px solid hsl(var(--border));
+  background: hsl(var(--raised));
+  color: hsl(var(--foreground));
+}
+
+.component-modal-target-label {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.component-modal-target-label img {
+  width: 16px;
+  height: 16px;
+  flex: none;
+  object-fit: contain;
+  border-radius: 3px;
+  background: #fff;
+}
+
+.component-modal-target-menu.library-shell {
+  z-index: 110;
+  min-width: max(160px, var(--radix-select-trigger-width));
+  max-height: var(--radix-select-content-available-height);
+  overflow: auto;
+  padding: 4px;
+  border: 1px solid hsl(var(--border));
+  border-radius: 9px;
+  background: hsl(var(--raised));
+  box-shadow: var(--elevation-float);
+  font-size: 12px;
+}
+
+.component-modal-target-option[data-highlighted] {
+  background: hsl(var(--shade-strong));
+  outline: none;
 }
