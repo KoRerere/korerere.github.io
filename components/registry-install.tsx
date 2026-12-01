@@ -1,0 +1,53 @@
+"use client";
+
+import { CopyNpmCommandButton } from "@/components/copy-button";
+import { siteConfig } from "@/config/site";
+import { cn } from "@/lib/utils";
+
+type PackageManager = "pnpm" | "npm" | "yarn" | "bun";
+
+const REGISTRY_BASE_URL = (process.env.NEXT_PUBLIC_APP_URL || siteConfig.url).replace(/\/$/, "");
+
+interface RegistryInstallProps {
+  category: string;
+  name: string;
+  className?: string;
+}
+
+export function RegistryInstall({ category, name, className }: RegistryInstallProps) {
+  const url = `${REGISTRY_BASE_URL}/r/${category}/${name}.json`;
+  const commands: Record<PackageManager, string> = {
+    pnpm: `pnpm dlx shadcn@latest add ${url}`,
+    npm: `npx shadcn@latest add ${url}`,
+    yarn: `yarn dlx shadcn@latest add ${url}`,
+    bun: `bunx shadcn@latest add ${url}`,
+  };
+
+  const base = `${REGISTRY_BASE_URL}/r/${category}/`;
+  return (
+    <div className={cn("code-window", className)} data-language="bash">
+      <div className="code-window-bar">
+        <span className="code-window-label">Terminal</span>
+        <CopyNpmCommandButton
+          className="code-window-copy"
+          commands={{
+            __npmCommand__: commands.npm,
+            __yarnCommand__: commands.yarn,
+            __pnpmCommand__: commands.pnpm,
+            __bunCommand__: commands.bun,
+          }}
+        />
+      </div>
+      {/* The command reads first; the registry address recedes so the component name stands out. */}
+      <pre className="code-window-body">
+        <code data-prompt="">
+          <span data-line="">
+            pnpm dlx shadcn@latest add <span className="code-window-dim">{base}</span>
+            <span className="code-window-name">{name}</span>
+            <span className="code-window-dim">.json</span>
+          </span>
+        </code>
+      </pre>
+    </div>
+  );
+}

@@ -1,0 +1,57 @@
+/* App controls share one scale. Display typography and artwork stay component-owned. */
+:root {
+  --app-ui-font: var(--font-sans, Inter, ui-sans-serif, system-ui, sans-serif);
+  --app-ui-text: #030712;
+  --app-ui-subtle: #6b7280;
+  --app-ui-title-size: 16px;
+  --app-ui-title-line: 20px;
+  --app-ui-label-size: 13px;
+  --app-ui-label-line: 16px;
+  --app-ui-body-size: 14px;
+  --app-ui-body-line: 20px;
+  --app-ui-medium: 500;
+  --app-ui-button-height: 34px;
+  --app-ui-button-radius: 10px;
+  --app-ui-button-fill: #242424;
+  --app-ui-button-hover: #000000;
+  --app-ui-button-pressed: #000000;
+  --app-ui-button-tone: #f5f6f8;
+  --app-ui-button-tone-hover: #eceef2;
+  --app-ui-button-tone-pressed: #e3e5ea;
+  --app-ui-data-row: 40px;
+  --app-ui-store-row: 44px;
+  --app-ui-badge-height: 20px;
+  --app-ui-badge-radius: 6px;
+  --app-ui-badge-fill: #caface;
+  --app-ui-badge-text: #15b042;
+  --app-ui-switch-width: 24px;
+  --app-ui-switch-height: 14px;
+  --app-ui-switch-thumb: 10px;
+  --app-ui-switch-on: #0077e6;
+}
+
+.dark {
+  --app-ui-button-fill: #f5f5f7;
+  --app-ui-button-hover: #ffffff;
+  --app-ui-button-pressed: #dfdcd5;
+  --app-ui-button-tone: #1c1c1f;
+  --app-ui-button-tone-hover: #26262a;
+  --app-ui-button-tone-pressed: #303035;
+}
+
+/* Portalled menus and dialogs sit outside the library shell, so their selection state needs its
+   own neutral pair instead of the global accent. */
+:root {
+  --portal-hover: #f5f6f8;
+  --portal-hover-ink: #030712;
+}
+.dark {
+  --portal-hover: #26262a;
+  --portal-hover-ink: #f5f5f7;
+}
+[cmdk-item][data-selected="true"],
+[role="menuitem"]:focus,
+[role="menuitem"][data-highlighted] {
+  background: var(--portal-hover);
+  color: var(--portal-hover-ink);
+}

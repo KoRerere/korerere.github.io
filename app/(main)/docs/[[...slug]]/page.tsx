@@ -1,0 +1,227 @@
+import { readFile } from "node:fs/promises";
+import { join } from "node:path";
+import { ChevronRightIcon, ExternalLinkIcon } from "@radix-ui/react-icons";
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import NavMenu from "@/app/(main)/docs/[[...slug]]/nav-menu";
+import { ComponentWorkbench } from "@/components/component-workbench";
+import { DocJsonLd } from "@/components/doc-json-ld";
+import { Mdx } from "@/components/mdx-components";
+import { DocsPager } from "@/components/pager";
+import { DashboardTableOfContents } from "@/components/toc";
+import { badgeVariants } from "@/components/ui/badge";
+import { ScrollArea } from "@/components/ui/scroll-area";
+import { siteConfig } from "@/config/site";
+import { getComponentLibrary } from "@/lib/component-library";
+import { getPreviewSize, getStageSupport } from "@/lib/component-preview-layout";
+import { buildDocMetadata } from "@/lib/metadata";
+import ogManifest from "@/lib/og-manifest.json";
+import {
+  getPublishedDoc,
+  getPublishedDocs,
+  isCategoryIndexDoc,
+  type PublishedDoc,
+} from "@/lib/published-docs";
+import { getTableOfContents } from "@/lib/toc";
+import { cn } from "@/lib/utils";
+
+import "@/styles/mdx.css";
+interface DocPageProps {
+  params: Promise<{
+    slug: string[];
+  }>;
+}
+
+async function getDocFromParams(params: { slug: string[] }) {
+  const slug = params.slug?.join("/") || "";
+  const doc = getPublishedDoc(slug);
+  // Categories browse at /:group/:category; their old /docs pages redirect there.
+  return doc && !isCategoryIndexDoc(doc) ? doc : null;
+}
+
+function getMdxFilePath(doc: PublishedDoc) {
+  return `content/${doc.path}.mdx`;
+}
+
+export async function generateMetadata({ params }: DocPageProps): Promise<Metadata> {
+  const resolvedParams = await params;
+  const doc = await getDocFromParams(resolvedParams);
+
+  if (!doc) {
+    return {};
+  }
+
+  // Per-component OG screenshot (uploaded to R2 by scripts/build-og-images.mjs); falls back to
+  // the site-wide image for slugs without one (and for local builds where the manifest is empty).
+  const ogImage =
+    (ogManifest as Record<string, { url: string }>)[doc.slug]?.url ?? siteConfig.ogImage;
+
+  return buildDocMetadata(doc, ogImage);
+}
+
+export async function generateStaticParams() {
+  const params = getPublishedDocs()
+    .filter((doc) => !isCategoryIndexDoc(doc))
+    .map((doc) => ({
+      slug: doc.slugAsParams.split("/"),
+    }));
+  // Static export requires at least one generated route. With no docs yet, this sentinel
+  // resolves to the not-found page and disappears once the first doc is published.
+  return params.length ? params : [{ slug: ["__empty__"] }];
+}
+
+export default async function DocPage({ params }: DocPageProps) {
+  const resolvedParams = await params;
+  const doc = await getDocFromParams(resolvedParams);
+
+  if (!doc) {
+    notFound();
+  }
+
+  const library = getComponentLibrary();
+  const componentIndex = library.findIndex((item) => item.href === doc.slug);
+  const component = library[componentIndex];
+  if (component?.story) {
+    let sourceCode: string | undefined;
+    try {
+      sourceCode = await readFile(
+        join(process.cwd(), "animata", `${doc.slugAsParams}.tsx`),
+        "utf8",
+      );
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
+    }
+    const guide = doc.body
+      .replace(/<ComponentPreview\b[^>]*\/>/, "")
+      .replace(/<PreviewContainer>\s*<Modal\s*\/>\s*<\/PreviewContainer>/, "");
+    const filename = `${doc.slugAsParams.split("/").pop()}.tsx`;
+    return (
+      <>
+        <DocJsonLd doc={doc} />
+        <ComponentWorkbench
+          key={doc.slug}
+          title={doc.title}
+          description={doc.description}
+          story={component.story}
+          previewSize={getPreviewSize(component)}
+          stageSupport={getStageSupport(component)}
+          sourceId={doc.slugAsParams}
+          sourceCode={sourceCode}
+          markdownHref={`/docs/${doc.slugAsParams}.md`}
+          guide={
+            <>
+              <Mdx code={guide} filePath={getMdxFilePath(doc)} />
+            </>
+          }
+          source={
+            sourceCode ? (
+              <Mdx
+                code={`\`\`\`\`tsx label="${filename}"\n${sourceCode}\n\`\`\`\``}
+                filePath={getMdxFilePath(doc)}
+              />
+            ) : undefined
+          }
+        />
+      </>
+    );
+  }
+
+  const toc = await getTableOfContents(doc.body);
+  const hasToc = doc.toc && toc?.items?.length;
+
+  return (
+    <>
+      <DocJsonLd doc={doc} />
+      <main
+        id="main-content"
+        className={cn(
+          "relative px-(--page-inset) pb-6 pt-3 @5xl/page:grid @5xl/page:grid-cols-[minmax(0,760px)_180px] @5xl/page:gap-12 @5xl/page:pb-8",
+          {
+            "@5xl/page:grid-cols-[minmax(0,760px)]": !hasToc,
+          },
+        )}
+      >
+        <div className="docs-content w-full min-w-0 max-w-[760px]">
+          <div className="mb-4 flex h-8 items-center space-x-1 text-sm text-muted-foreground">
+            <div className="overflow-hidden text-ellipsis whitespace-nowrap">Docs</div>
+            <ChevronRightIcon className="h-4 w-4" />
+            <NavMenu title={doc.title} />
+          </div>
+          {/* The sponsor sits beside the title, so it shows without scrolling. */}
+          <header className="workbench-header">
+            <div className="space-y-2">
+              <h1 className={cn("scroll-m-20 text-4xl font-bold tracking-tight")}>{doc.title}</h1>
+              {doc.description && (
+                <p className="w-full text-balance text-muted-foreground">{doc.description}</p>
+              )}
+              {doc.labels?.length ? (
+                <div className="flex items-center space-x-2 text-sm text-muted-foreground">
+                  {doc.labels.map((label) => (
+                    <span
+                      key={label}
+                      className={cn(badgeVariants({ variant: "secondary" }), "gap-1")}
+                    >
+                      {label}
+                    </span>
+                  ))}
+                </div>
+              ) : null}
+            </div>
+          </header>
+          {doc.links ? (
+            <div className="flex items-center space-x-2 pt-4">
+              {doc.links?.doc && (
+                <Link
+                  href={doc.links.doc}
+                  target="_blank"
+                  rel="noreferrer"
+                  className={cn(badgeVariants({ variant: "secondary" }), "gap-1")}
+                >
+                  Docs
+                  <ExternalLinkIcon className="h-3 w-3" />
+                </Link>
+              )}
+              {doc.links?.api && (
+                <Link
+                  href={doc.links.api}
+                  target="_blank"
+                  rel="noreferrer"
+                  className={cn(badgeVariants({ variant: "secondary" }), "gap-1")}
+                >
+                  API Reference
+                  <ExternalLinkIcon className="h-3 w-3" />
+                </Link>
+              )}
+            </div>
+          ) : null}
+          <div className="pb-12">
+            <Mdx code={doc.body} filePath={getMdxFilePath(doc)} />
+            <div className="my-3 text-right">
+              <Link
+                href={`https://github.com/codse/animata/edit/main/${getMdxFilePath(doc)}`}
+                target="_blank"
+                rel="noreferrer"
+                className="text-sm text-secondary-foreground underline"
+              >
+                Edit this page on GitHub
+              </Link>
+            </div>
+          </div>
+          <DocsPager doc={doc} />
+        </div>
+        {hasToc && (
+          <div className="hidden text-sm @5xl/page:block">
+            <div className="sticky top-[6.25rem] -mt-10 pt-4">
+              <ScrollArea className="pb-10">
+                <div className="sticky top-[6.25rem] -mt-10 h-[calc(100vh-6.25rem)] py-12">
+                  <DashboardTableOfContents toc={toc} />
+                </div>
+              </ScrollArea>
+            </div>
+          </div>
+        )}
+      </main>
+    </>
+  );
+}
