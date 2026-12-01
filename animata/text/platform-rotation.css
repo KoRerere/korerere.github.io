@@ -1,4 +1,4 @@
-@import url("https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,700&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,600&display=swap");
 
 .platform-stage {
   display: grid;
@@ -10,7 +10,7 @@
 .platform-rotation {
   display: grid;
   font:
-    700 clamp(25px, 13cqi, 76px) / 1.210526 "Inter",
+    600 clamp(19.62px, 10.2cqi, 59.65px) / 1.210526 "Inter",
     sans-serif;
   font-optical-sizing: auto;
   letter-spacing: -0.039474em;
