@@ -1,6 +1,7 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   output: process.env.NODE_ENV === "production" ? "export" : undefined,
+  trailingSlash: process.env.NODE_ENV === "production",
   reactStrictMode: true,
   devIndicators: false,
   allowedDevOrigins: process.env.ALLOWED_DEV_ORIGINS?.split(",") ?? [],
