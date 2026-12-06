@@ -17,6 +17,8 @@ export type PreviewFraming = {
    * surfaces such as backgrounds, so each fills the same window.
    */
   fill?: boolean;
+  /** Fills the frame directly at 100% width/height with no scale transform or aspect cropping. */
+  fitContainer?: boolean;
   /** Upper bound on scale; defaults to 1 so small components keep their real size. */
   maxScale?: number;
 };
@@ -35,6 +37,7 @@ const framing: Record<string, PreviewFraming> = {
   "/docs/list/transaction-list": { size: [348, 400] },
   "/docs/text/bold-copy": { size: [220, 150] },
   "/docs/background/boids-ecosystem": { size: [540, 384] },
+  "/docs/background/wave-light": { size: [480, 360], fitContainer: true },
   // A card with a gradient fill, not a page surface: covering the tile would blow up its text.
   "/docs/background/moving-gradient": { size: [480, 360], fill: false },
   "/docs/card/card-stack": { size: [350, 496] },
@@ -91,6 +94,7 @@ const surfaceCategories = new Set(["background"]);
 
 export function getPreviewFraming(item: LibraryComponent): PreviewFraming {
   const base = framing[item.href] ?? { size: categorySizes[item.category] ?? [440, 380] };
+  if (base.fitContainer) return base;
   const surface = surfaceCategories.has(item.category) && !base.edgeToEdge;
   return surface && base.fill === undefined ? { ...base, fill: true } : base;
 }

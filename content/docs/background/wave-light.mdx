@@ -1,0 +1,20 @@
+---
+title: "Wave Light"
+description: "WebGL2 OKLab luminous wave with organic edge rim glow, specular hairline, and sparkle particles."
+published: true
+---
+
+<ComponentPreview name="background-wave-light--primary" />
+
+## Implementation
+
+A two-pass WebGL2 shader renders an expanding OKLab light wave, an uneven breathing rim glow with a crisp hairline along the rounded viewport perimeter, and twinkling sparkle particles. Click anywhere on the surface to launch a sweeping wave from the bottom edge or a radial ring wave from the pointer; press keys `1`–`5` to switch palettes, `M` to toggle vertical/radial mode, and `Space` to re-trigger. When reduced motion is enabled, it renders a calm static frame.
+
+```tsx file=<rootDir>/animata/background/wave-light.tsx
+```
+
+```ts file=<rootDir>/animata/background/wave-light-engine.ts
+```
+
+```css file=<rootDir>/animata/background/wave-light.css
+```

@@ -166,6 +166,38 @@ export async function getComponentSource(slug: string): Promise<ComponentSourceF
     const stylesheet = files.find((file) => file.name === "status-pills.css");
     return stylesheet ? [...files, ...getStatusPillExamples(stylesheet.code)] : files;
   }
+  if (slug === "background/wave-light") {
+    const exampleFiles = [
+      {
+        implementation: "Vue",
+        paths: [
+          "animata/background/wave-light-examples/vue/WaveLight.vue",
+          "animata/background/wave-light-engine.ts",
+        ],
+      },
+      {
+        implementation: "Vanilla",
+        paths: ["animata/background/wave-light-examples/vanilla/index.html"],
+      },
+    ] as const;
+
+    for (const { implementation, paths } of exampleFiles) {
+      const sources = await Promise.all(paths.map((path) => loadCandidate(path)));
+      for (const source of sources) {
+        if (!source) continue;
+        const language = languageFor(source.path);
+        if (!language) continue;
+        files.push({
+          ...source,
+          implementation,
+          name: posix.basename(source.path),
+          language,
+          lines: source.code.split("\n").length,
+        });
+      }
+    }
+    return files;
+  }
   if (slug !== "text/platform-rotation") return files;
 
   const exampleDirectory = `animata/${slug}-examples`;

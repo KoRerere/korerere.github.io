@@ -161,6 +161,7 @@ export const LibraryPreview = memo(function LibraryPreview({
     surface,
     edgeToEdge,
     fill,
+    fitContainer,
     maxScale = 1,
   } = framing ?? getPreviewFraming(item);
   // Previews answer the pointer, so a tile can be played with in place. They stay out of the tab
@@ -190,7 +191,7 @@ export const LibraryPreview = memo(function LibraryPreview({
   // Measure what the story draws once it has rendered, then a few more times while its
   // entrance plays, keeping the union so a growing component never outgrows its tile.
   useEffect(() => {
-    if (!inView || edgeToEdge) return;
+    if (!inView || edgeToEdge || fitContainer) return;
     let box: Box | null = null;
     let tries = 0;
     let samples = 0;
@@ -214,7 +215,7 @@ export const LibraryPreview = memo(function LibraryPreview({
     };
     timer = setTimeout(first, 60);
     return () => clearTimeout(timer);
-  }, [inView, edgeToEdge]);
+  }, [inView, edgeToEdge, fitContainer]);
 
   // Surfaces cover the whole tile body. Everything else shares one inner margin and is never
   // enlarged past its real size.
@@ -247,12 +248,16 @@ export const LibraryPreview = memo(function LibraryPreview({
           onClickCapture={(event) => {
             if ((event.target as Element).closest("a[href]")) event.preventDefault();
           }}
-          data-framed={content !== undefined || edgeToEdge ? "" : undefined}
-          style={{
-            width,
-            height,
-            transform: `translate(-50%, -50%) translate(${shiftX}px, ${shiftY}px) scale(${scale})`,
-          }}
+          data-framed={content !== undefined || edgeToEdge || fitContainer ? "" : undefined}
+          style={
+            fitContainer
+              ? { inset: 0, width: "100%", height: "100%", transform: "none" }
+              : {
+                  width,
+                  height,
+                  transform: `translate(-50%, -50%) translate(${shiftX}px, ${shiftY}px) scale(${scale})`,
+                }
+          }
         >
           <PreviewBoundary key={item.story}>
             <StoryRenderer name={item.story} showOtherStories={false} canvasOnly />

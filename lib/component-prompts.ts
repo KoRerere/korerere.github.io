@@ -117,6 +117,23 @@ const motionNotes: Record<string, MotionNotes> = {
       ],
     },
   },
+  "background/wave-light": {
+    keywords: [
+      "WebGL2 shader",
+      "OKLab gradient",
+      "Edge rim glow",
+      "Sparkle particles",
+      "Click to launch",
+    ],
+    details: [
+      "Render a full-bleed WebGL2 canvas on a deep dark backdrop (#0d0d0f) using two premultiplied-alpha passes: a full-screen luminous wave + edge rim fragment shader and an additive point-sprite sparkle particle pass.",
+      "Model wave kinematics with a ~0.45 s anticipation inhale, a ~2.35 s cubic-bezier (0.22, 1, 0.36, 1) outward expansion with a sine-bent wavefront, a soft trailing rim fade, and a crisp specular hairline that lingers briefly before clearing, looping after a ~0.6 s pause.",
+      "Interpolate all wave and rim colors in OKLab space with blue-noise/interleaved-gradient dithering to prevent banding. Support five palettes (colorful, green, ocean, sunset, mono) with chromatic ahead/behind tint shifts and a bright near-white core crest.",
+      "Trace a continuous superellipse rounded-rect perimeter (corner radius ~32) so the edge rim glows unevenly via seven drifting Gaussian lumps and a subtle shimmer pulse.",
+      "Emit ~72 golden-ratio distributed sparkle particles that gather during anticipation, then drift outward with lateral sine sway and twinkling alpha.",
+      "Allow clicking anywhere to launch a wave from that point (sweeping vertical wave near the bottom edge, radial ring wave elsewhere), plus optional keyboard shortcuts (1–5 for palettes, M for mode, Space to re-trigger). Under prefers-reduced-motion, render a single calm static frame.",
+    ],
+  },
 };
 
 export function variantLabel(value: string) {
