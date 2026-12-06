@@ -1,9 +1,9 @@
 :HL["/_next/static/media/22a5144ee8d83bca-s.p.woff2","font",{"crossOrigin":"","type":"font/woff2"}]
-:HL["/_next/static/css/067ca5afed2f8e6b.css","style"]
+:HL["/_next/static/css/24076f8c425eed44.css","style"]
 :HL["/_next/static/css/2817e19ce462a8a6.css","style"]
 :HL["https://assets.animata.design/fonts/atipo/alcyone-regular.v2.woff2","font",{"crossOrigin":"anonymous","type":"font/woff2"}]
 :HL["https://assets.animata.design/fonts/atipo/alcyone-medium.v2.woff2","font",{"crossOrigin":"anonymous","type":"font/woff2"}]
 :HL["https://assets.animata.design/fonts/atipo/knile-bold.v2.woff2?r=1","font",{"crossOrigin":"anonymous","type":"font/woff2"}]
 2:[["children",{"s":"__PAGE__","h":160}]]
 1:[["children",{"s":"(main)","h":64,"c":"$Q2"}]]
-0:{"b":"ndPKjAjz2-jAgCSYpTvt8","t":{"t":{"s":"","h":16,"c":"$Q1"}}}
+0:{"b":"PLLEv7h2K5WsdwNbjd9ed","t":{"t":{"s":"","h":16,"c":"$Q1"}}}
