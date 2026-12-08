@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Thinking Orb</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      min-height: 100dvh;
+      display: grid;
+      place-items: center;
+      background-color: #050505;
+    }
+
+    .solving-orb {
+      width: 120px;
+      height: 120px;
+      display: block;
+    }
+  </style>
+</head>
+<body>
+  <canvas class="solving-orb" id="solvingOrb" role="img" aria-label="Animated 3D dotted sphere"></canvas>
+
+  <script>
+    class SolvingOrb {
+      constructor(canvas, options = {}) {
+        this.canvas = canvas;
+        this.ctx = canvas.getContext('2d');
+        this.size = options.size || 120;
+        this.radiusRatio = options.radiusRatio || 0.43;
+        this.dotColor = options.dotColor || '255, 255, 255';
+        this.dotScale = this.size / 56;
+        this.points = this.createLatitudinalSphere();
+        this.elapsed = 0;
+        this.lastTime = 0;
+
+        this.reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        this.resize();
+        this.render(0);
+        if (!this.reducedMotion) requestAnimationFrame(this.tick);
+      }
+
+      createLatitudinalSphere() {
+        const rings = [
+          { lat: -72, count: 6 }, { lat: -52, count: 11 }, { lat: -34, count: 15 },
+          { lat: -17, count: 18 }, { lat: 0, count: 19 }, { lat: 17, count: 18 },
+          { lat: 34, count: 15 }, { lat: 52, count: 11 }, { lat: 72, count: 6 },
+        ];
+        const pts = [];
+        rings.forEach((ring, ringIdx) => {
+          const phi = (ring.lat * Math.PI) / 180;
+          const y = Math.sin(phi);
+          const r = Math.cos(phi);
+          const offset = ringIdx % 2 === 0 ? 0 : Math.PI / ring.count;
+          for (let i = 0; i < ring.count; i++) {
+            const theta = (i / ring.count) * Math.PI * 2 + offset;
+            pts.push({ x0: r * Math.cos(theta), y0: y, z0: r * Math.sin(theta), ringIdx });
+          }
+        });
+        return pts;
+      }
+
+      resize() {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        this.canvas.width = Math.round(this.size * dpr);
+        this.canvas.height = Math.round(this.size * dpr);
+        this.canvas.style.width = `${this.size}px`;
+        this.canvas.style.height = `${this.size}px`;
+        this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+
+      static easeInOutCubic(t) {
+        return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+      }
+
+      static easeInOutQuart(t) {
+        return t < 0.5 ? 8 * t * t * t * t : 1 - Math.pow(-2 * t + 2, 4) / 2;
+      }
+
+      static rotateX(p, a) {
+        const c = Math.cos(a), s = Math.sin(a);
+        return { x: p.x, y: p.y * c - p.z * s, z: p.y * s + p.z * c };
+      }
+
+      static rotateY(p, a) {
+        const c = Math.cos(a), s = Math.sin(a);
+        return { x: p.x * c + p.z * s, y: p.y, z: -p.x * s + p.z * c };
+      }
+
+      static rotateZ(p, a) {
+        const c = Math.cos(a), s = Math.sin(a);
+        return { x: p.x * c - p.y * s, y: p.x * s + p.y * c, z: p.z };
+      }
+
+      static sliceBand(val) {
+        return val > 0.32 ? 1 : val < -0.32 ? -1 : 0;
+      }
+
+      computePointPosition(pt, t) {
+        const ct = t % 4.2;
+        const p1 = SolvingOrb.easeInOutCubic(Math.min(Math.max((ct - 0.35) / 0.8, 0), 1));
+        const p2 = SolvingOrb.easeInOutCubic(Math.min(Math.max((ct - 1.15) / 0.8, 0), 1));
+        const p3 = SolvingOrb.easeInOutCubic(Math.min(Math.max((ct - 1.95) / 0.8, 0), 1));
+        const solve = SolvingOrb.easeInOutQuart(Math.min(Math.max((ct - 2.75) / 1.0, 0), 1));
+
+        let p = { x: pt.x0, y: pt.y0, z: pt.z0 };
+        if (ct >= 0.35 && ct < 3.75) {
+          const yTwist = p1 * (pt.y0 * 1.45 + (pt.ringIdx % 2 === 0 ? 0.55 : -0.55));
+          p = SolvingOrb.rotateY(p, yTwist);
+          if (p2 > 0) p = SolvingOrb.rotateX(p, p2 * SolvingOrb.sliceBand(p.x) * (Math.PI / 2));
+          if (p3 > 0) p = SolvingOrb.rotateZ(p, p3 * SolvingOrb.sliceBand(p.z) * (Math.PI / 2));
+          if (solve > 0) {
+            const inv = 1 - solve;
+            const lx = p.x * inv + pt.x0 * solve;
+            const ly = p.y * inv + pt.y0 * solve;
+            const lz = p.z * inv + pt.z0 * solve;
+            const len = Math.hypot(lx, ly, lz) || 1;
+            p = { x: lx / len, y: ly / len, z: lz / len };
+          }
+        }
+
+        p = SolvingOrb.rotateY(p, t * 0.9);
+        p = SolvingOrb.rotateX(p, 0.24 + Math.sin(t * 0.95) * 0.09);
+        return p;
+      }
+
+      render(t) {
+        const { ctx, size: s } = this;
+        const cx = s / 2, cy = s / 2, R = s * this.radiusRatio, fov = 3.2;
+        ctx.clearRect(0, 0, s, s);
+
+        const projected = this.points.map((pt) => {
+          const p = this.computePointPosition(pt, t);
+          const scale = fov / (fov - p.z);
+          return { sx: cx + p.x * R * scale, sy: cy + p.y * R * scale, z: p.z, depth: (p.z + 1) * 0.5 };
+        }).sort((a, b) => a.z - b.z);
+
+        for (const d of projected) {
+          const alpha = 0.14 + 0.86 * Math.pow(d.depth, 1.55);
+          const r = (0.52 + 0.72 * Math.pow(d.depth, 1.25)) * this.dotScale;
+          ctx.beginPath();
+          ctx.arc(d.sx, d.sy, r, 0, Math.PI * 2);
+          ctx.fillStyle = `rgba(${this.dotColor}, ${alpha.toFixed(3)})`;
+          ctx.fill();
+        }
+      }
+
+      tick = (now) => {
+        if (!this.lastTime) this.lastTime = now;
+        this.elapsed += Math.min((now - this.lastTime) / 1000, 0.25);
+        this.lastTime = now;
+        this.render(this.elapsed);
+        requestAnimationFrame(this.tick);
+      };
+    }
+
+    new SolvingOrb(document.getElementById('solvingOrb'), { size: 120 });
+  </script>
+</body>
+</html>

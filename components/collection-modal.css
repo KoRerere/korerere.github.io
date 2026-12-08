@@ -3,8 +3,7 @@
   position: fixed;
   inset: 0;
   z-index: 100;
-  background: rgb(3 7 18 / 0.38);
-  backdrop-filter: blur(4px);
+  background: rgb(3 7 18 / 0.54);
 }
 .component-modal-overlay[data-state="open"] {
   animation: component-modal-fade 160ms ease-out;

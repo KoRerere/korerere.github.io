@@ -1,0 +1,16 @@
+.thinking-orb {
+  display: inline-grid;
+  place-items: center;
+  color: #18181b;
+  user-select: none;
+}
+
+:where(.dark) .thinking-orb {
+  color: #ffffff;
+}
+
+.thinking-orb-canvas {
+  display: block;
+  contain: strict;
+  will-change: transform;
+}

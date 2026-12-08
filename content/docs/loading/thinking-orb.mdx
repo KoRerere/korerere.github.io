@@ -1,0 +1,20 @@
+---
+title: "Thinking Orb"
+description: "3D dotted sphere that twists, slices, and resolves in a continuous loop."
+published: true
+---
+
+<ComponentPreview name="loading-thinking-orb--primary" />
+
+## Implementation
+
+A 2D canvas renders nine latitudinal rings of points projected in 3D space. Over a 4.2-second loop, the sphere twists along the Y axis, slices in X and Z bands like a puzzle cube, and smoothly resolves back into a uniform sphere while rotating continuously. Dot colors automatically adapt to light and dark themes, and reduced motion renders a static sphere.
+
+```tsx file=<rootDir>/animata/loading/thinking-orb.tsx
+```
+
+```ts file=<rootDir>/animata/loading/thinking-orb-engine.ts
+```
+
+```css file=<rootDir>/animata/loading/thinking-orb.css
+```

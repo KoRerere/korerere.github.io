@@ -166,6 +166,39 @@ export async function getComponentSource(slug: string): Promise<ComponentSourceF
     const stylesheet = files.find((file) => file.name === "status-pills.css");
     return stylesheet ? [...files, ...getStatusPillExamples(stylesheet.code)] : files;
   }
+  if (slug === "loading/thinking-orb") {
+    const exampleFiles = [
+      {
+        implementation: "Vue",
+        paths: [
+          "animata/loading/thinking-orb-examples/vue/ThinkingOrb.vue",
+          "animata/loading/thinking-orb-engine.ts",
+          "animata/loading/thinking-orb.css",
+        ],
+      },
+      {
+        implementation: "Vanilla",
+        paths: ["animata/loading/thinking-orb-examples/vanilla/index.html"],
+      },
+    ] as const;
+
+    for (const { implementation, paths } of exampleFiles) {
+      const sources = await Promise.all(paths.map((path) => loadCandidate(path)));
+      for (const source of sources) {
+        if (!source) continue;
+        const language = languageFor(source.path);
+        if (!language) continue;
+        files.push({
+          ...source,
+          implementation,
+          name: posix.basename(source.path),
+          language,
+          lines: source.code.split("\n").length,
+        });
+      }
+    }
+    return files;
+  }
   if (slug === "background/wave-light") {
     const exampleFiles = [
       {

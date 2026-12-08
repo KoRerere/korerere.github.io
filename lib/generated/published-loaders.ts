@@ -4,6 +4,7 @@ export const publishedStoryLoaders: Record<string, () => Promise<Record<string, 
   "background/wave-light": () => import("@/animata/background/wave-light.stories"),
   "loading/pixel-orbit": () => import("@/animata/loading/pixel-orbit.stories"),
   "loading/status-pills": () => import("@/animata/loading/status-pills.stories"),
+  "loading/thinking-orb": () => import("@/animata/loading/thinking-orb.stories"),
   "text/platform-rotation": () => import("@/animata/text/platform-rotation.stories"),
 };
 
@@ -11,6 +12,7 @@ export const publishedComponentLoaders: Record<string, () => Promise<Record<stri
   "background/wave-light": () => import("@/animata/background/wave-light"),
   "loading/pixel-orbit": () => import("@/animata/loading/pixel-orbit"),
   "loading/status-pills": () => import("@/animata/loading/status-pills"),
+  "loading/thinking-orb": () => import("@/animata/loading/thinking-orb"),
   "text/platform-rotation": () => import("@/animata/text/platform-rotation"),
 };
 
