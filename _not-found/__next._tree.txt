@@ -5,4 +5,4 @@
 :HL["https://assets.animata.design/fonts/atipo/knile-bold.v2.woff2?r=1","font",{"crossOrigin":"anonymous","type":"font/woff2"}]
 2:[["children",{"s":"__PAGE__","h":160}]]
 1:[["children",{"s":"_not-found","h":64,"c":"$Q2"}]]
-0:{"b":"PEaGo9OCtujLvbcd2bgro","t":{"t":{"s":"","h":16,"c":"$Q1"}}}
+0:{"b":"pTc_k9LSYN8PshIwmoj_k","t":{"t":{"s":"","h":16,"c":"$Q1"}}}
