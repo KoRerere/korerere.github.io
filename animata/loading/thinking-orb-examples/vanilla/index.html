@@ -25,6 +25,27 @@
   <canvas class="solving-orb" id="solvingOrb" role="img" aria-label="Animated 3D dotted sphere"></canvas>
 
   <script>
+    const HALF_PI = Math.PI * 0.5;
+    const TWO_PI = Math.PI * 2;
+    const SCRAMBLE_MOVES = [
+      { axis: 'y', side: 1, threshold: 0.14, angle: HALF_PI },
+      { axis: 'x', side: 1, threshold: 0.14, angle: -HALF_PI },
+      { axis: 'z', side: -1, threshold: 0.14, angle: HALF_PI },
+      { axis: 'y', side: 0, threshold: 0.36, angle: -HALF_PI },
+      { axis: 'x', side: -1, threshold: 0.14, angle: HALF_PI },
+      { axis: 'z', side: 1, threshold: 0.14, angle: -HALF_PI },
+      { axis: 'y', side: -1, threshold: 0.14, angle: HALF_PI },
+      { axis: 'x', side: 0, threshold: 0.36, angle: HALF_PI },
+    ];
+    const ALL_MOVES = [
+      ...SCRAMBLE_MOVES,
+      ...[...SCRAMBLE_MOVES].reverse().map((m) => ({ ...m, angle: -m.angle })),
+    ];
+    const HOLD_DURATION = 0.72;
+    const MOVE_ACTIVE = 0.2;
+    const MOVE_STEP = 0.24;
+    const CYCLE_DURATION = HOLD_DURATION + ALL_MOVES.length * MOVE_STEP;
+
     class SolvingOrb {
       constructor(canvas, options = {}) {
         this.canvas = canvas;
@@ -45,21 +66,20 @@
 
       createLatitudinalSphere() {
         const rings = [
-          { lat: -72, count: 6 }, { lat: -52, count: 11 }, { lat: -34, count: 15 },
-          { lat: -17, count: 18 }, { lat: 0, count: 19 }, { lat: 17, count: 18 },
-          { lat: 34, count: 15 }, { lat: 52, count: 11 }, { lat: 72, count: 6 },
+          { lat: -68, count: 8 }, { lat: -46, count: 12 }, { lat: -23, count: 16 },
+          { lat: 0, count: 16 }, { lat: 23, count: 16 }, { lat: 46, count: 12 },
+          { lat: 68, count: 8 },
         ];
         const pts = [];
-        rings.forEach((ring, ringIdx) => {
+        for (const ring of rings) {
           const phi = (ring.lat * Math.PI) / 180;
           const y = Math.sin(phi);
           const r = Math.cos(phi);
-          const offset = ringIdx % 2 === 0 ? 0 : Math.PI / ring.count;
           for (let i = 0; i < ring.count; i++) {
-            const theta = (i / ring.count) * Math.PI * 2 + offset;
-            pts.push({ x0: r * Math.cos(theta), y0: y, z0: r * Math.sin(theta), ringIdx });
+            const theta = (i / ring.count) * TWO_PI;
+            pts.push({ x0: r * Math.cos(theta), y0: y, z0: r * Math.sin(theta) });
           }
-        });
+        }
         return pts;
       }
 
@@ -72,77 +92,78 @@
         this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       }
 
-      static easeInOutCubic(t) {
-        return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
-      }
-
       static easeInOutQuart(t) {
-        return t < 0.5 ? 8 * t * t * t * t : 1 - Math.pow(-2 * t + 2, 4) / 2;
+        return t < 0.5 ? 8 * t * t * t * t : 1 - Math.pow(-2 * t + 2, 4) * 0.5;
       }
 
-      static rotateX(p, a) {
-        const c = Math.cos(a), s = Math.sin(a);
-        return { x: p.x, y: p.y * c - p.z * s, z: p.y * s + p.z * c };
-      }
-
-      static rotateY(p, a) {
-        const c = Math.cos(a), s = Math.sin(a);
-        return { x: p.x * c + p.z * s, y: p.y, z: -p.x * s + p.z * c };
-      }
-
-      static rotateZ(p, a) {
-        const c = Math.cos(a), s = Math.sin(a);
-        return { x: p.x * c - p.y * s, y: p.x * s + p.y * c, z: p.z };
-      }
-
-      static sliceBand(val) {
-        return val > 0.32 ? 1 : val < -0.32 ? -1 : 0;
-      }
-
-      computePointPosition(pt, t) {
-        const ct = t % 4.2;
-        const p1 = SolvingOrb.easeInOutCubic(Math.min(Math.max((ct - 0.35) / 0.8, 0), 1));
-        const p2 = SolvingOrb.easeInOutCubic(Math.min(Math.max((ct - 1.15) / 0.8, 0), 1));
-        const p3 = SolvingOrb.easeInOutCubic(Math.min(Math.max((ct - 1.95) / 0.8, 0), 1));
-        const solve = SolvingOrb.easeInOutQuart(Math.min(Math.max((ct - 2.75) / 1.0, 0), 1));
-
-        let p = { x: pt.x0, y: pt.y0, z: pt.z0 };
-        if (ct >= 0.35 && ct < 3.75) {
-          const yTwist = p1 * (pt.y0 * 1.45 + (pt.ringIdx % 2 === 0 ? 0.55 : -0.55));
-          p = SolvingOrb.rotateY(p, yTwist);
-          if (p2 > 0) p = SolvingOrb.rotateX(p, p2 * SolvingOrb.sliceBand(p.x) * (Math.PI / 2));
-          if (p3 > 0) p = SolvingOrb.rotateZ(p, p3 * SolvingOrb.sliceBand(p.z) * (Math.PI / 2));
-          if (solve > 0) {
-            const inv = 1 - solve;
-            const lx = p.x * inv + pt.x0 * solve;
-            const ly = p.y * inv + pt.y0 * solve;
-            const lz = p.z * inv + pt.z0 * solve;
-            const len = Math.hypot(lx, ly, lz) || 1;
-            p = { x: lx / len, y: ly / len, z: lz / len };
-          }
-        }
-
-        p = SolvingOrb.rotateY(p, t * 0.9);
-        p = SolvingOrb.rotateX(p, 0.24 + Math.sin(t * 0.95) * 0.09);
-        return p;
+      static matchesSlice(coord, side, threshold) {
+        if (side === 1) return coord > threshold;
+        if (side === -1) return coord < -threshold;
+        return Math.abs(coord) <= threshold;
       }
 
       render(t) {
         const { ctx, size: s } = this;
-        const cx = s / 2, cy = s / 2, R = s * this.radiusRatio, fov = 3.2;
-        ctx.clearRect(0, 0, s, s);
+        const cx = s * 0.5, cy = s * 0.5, R = s * this.radiusRatio, fov = 3.2;
+        const ct = t % CYCLE_DURATION;
+
+        let completedMoves = 0;
+        let activeMove = null;
+        let activeProgress = 0;
+        if (ct >= HOLD_DURATION) {
+          const moveTime = ct - HOLD_DURATION;
+          const idx = Math.floor(moveTime / MOVE_STEP);
+          completedMoves = Math.min(idx, ALL_MOVES.length);
+          if (idx < ALL_MOVES.length) {
+            const local = moveTime - idx * MOVE_STEP;
+            if (local < MOVE_ACTIVE) {
+              activeMove = ALL_MOVES[idx];
+              activeProgress = SolvingOrb.easeInOutQuart(local / MOVE_ACTIVE);
+            } else {
+              completedMoves = idx + 1;
+            }
+          }
+        }
+
+        const cosY = Math.cos(t * 1.15), sinY = Math.sin(t * 1.15);
+        const rx = -0.3 + Math.sin(t * 0.8) * 0.05;
+        const cosX = Math.cos(rx), sinX = Math.sin(rx);
+        const aCos = activeMove ? Math.cos(activeMove.angle * activeProgress) : 1;
+        const aSin = activeMove ? Math.sin(activeMove.angle * activeProgress) : 0;
 
         const projected = this.points.map((pt) => {
-          const p = this.computePointPosition(pt, t);
-          const scale = fov / (fov - p.z);
-          return { sx: cx + p.x * R * scale, sy: cy + p.y * R * scale, z: p.z, depth: (p.z + 1) * 0.5 };
+          let x = pt.x0, y = pt.y0, z = pt.z0;
+          for (let m = 0; m < completedMoves; m++) {
+            const move = ALL_MOVES[m];
+            const coord = move.axis === 'x' ? x : move.axis === 'y' ? y : z;
+            if (!SolvingOrb.matchesSlice(coord, move.side, move.threshold)) continue;
+            const sg = move.angle > 0 ? 1 : -1;
+            if (move.axis === 'x') { [y, z] = [-z * sg, y * sg]; }
+            else if (move.axis === 'y') { [x, z] = [z * sg, -x * sg]; }
+            else { [x, y] = [-y * sg, x * sg]; }
+          }
+          if (activeMove) {
+            const coord = activeMove.axis === 'x' ? x : activeMove.axis === 'y' ? y : z;
+            if (SolvingOrb.matchesSlice(coord, activeMove.side, activeMove.threshold)) {
+              if (activeMove.axis === 'x') { [y, z] = [y * aCos - z * aSin, y * aSin + z * aCos]; }
+              else if (activeMove.axis === 'y') { [x, z] = [x * aCos + z * aSin, -x * aSin + z * aCos]; }
+              else { [x, y] = [x * aCos - y * aSin, x * aSin + y * aCos]; }
+            }
+          }
+          const gx = x * cosY + z * sinY;
+          const gz1 = -x * sinY + z * cosY;
+          const gy = y * cosX - gz1 * sinX;
+          const gz = y * sinX + gz1 * cosX;
+          const scale = fov / (fov - gz);
+          return { sx: cx + gx * R * scale, sy: cy + gy * R * scale, z: gz, depth: (gz + 1) * 0.5 };
         }).sort((a, b) => a.z - b.z);
 
+        ctx.clearRect(0, 0, s, s);
         for (const d of projected) {
-          const alpha = 0.14 + 0.86 * Math.pow(d.depth, 1.55);
-          const r = (0.52 + 0.72 * Math.pow(d.depth, 1.25)) * this.dotScale;
+          const alpha = 0.16 + 0.84 * Math.pow(d.depth, 1.5);
+          const r = (0.58 + 0.74 * Math.pow(d.depth, 1.25)) * this.dotScale;
           ctx.beginPath();
-          ctx.arc(d.sx, d.sy, r, 0, Math.PI * 2);
+          ctx.arc(d.sx, d.sy, r, 0, TWO_PI);
           ctx.fillStyle = `rgba(${this.dotColor}, ${alpha.toFixed(3)})`;
           ctx.fill();
         }

@@ -120,15 +120,15 @@ const motionNotes: Record<string, MotionNotes> = {
   "loading/thinking-orb": {
     keywords: [
       "3D dotted sphere",
+      "Rubik's slice turns",
       "2D Canvas",
-      "Twist & slice loop",
       "Light + dark",
       "Reduced motion",
     ],
     details: [
       "Render a standalone 2D canvas 3D dotted orb (default 120×120) with no background container or text.",
-      "Construct the orb from 9 latitudinal rings of points (counts 6, 11, 15, 18, 19, 18, 15, 11, 6 with alternating half-step offsets) projected with perspective (fov 3.2) and sorted back-to-front by Z depth, scaling dot alpha and radius by depth.",
-      "Animate a 4.2-second continuous cycle: twist along the Y axis, slice X and Z bands by ±90° (threshold ±0.32) with cubic ease-in-out, then smoothly resolve back onto the unit sphere with quartic ease-in-out while continuously rotating in Y (0.9 rad/s) and gently tilting in X.",
+      "Construct the orb from 7 latitudinal rings with 4-fold symmetry (counts 8, 12, 16, 16, 16, 12, 8 = 88 points) projected with perspective (fov 3.2) and sorted back-to-front by Z depth, scaling dot alpha and radius by depth.",
+      "Animate a 4.56-second Rubik's-sphere cycle: hold the aligned globe for 0.72s while spinning smoothly (1.15 rad/s Y, -0.3 rad X tilt), execute 8 crisp 0.20s 90° slice turns across X/Y/Z hemispheres and center bands (quartic ease-in-out with 0.04s beats), then play the exact 8 inverse turns in reverse so every dot snaps back cleanly onto the solved grid.",
       "Adapt dot color automatically to light (#18181b) and dark (#ffffff) themes, pause offscreen via IntersectionObserver, and render a single static sphere frame under prefers-reduced-motion.",
     ],
   },

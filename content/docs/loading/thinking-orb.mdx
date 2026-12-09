@@ -1,6 +1,6 @@
 ---
 title: "Thinking Orb"
-description: "3D dotted sphere that twists, slices, and resolves in a continuous loop."
+description: "3D dotted Rubik's sphere with snappy 90° slice turns that scramble and resolve cleanly."
 published: true
 ---
 
@@ -8,7 +8,7 @@ published: true
 
 ## Implementation
 
-A 2D canvas renders nine latitudinal rings of points projected in 3D space. Over a 4.2-second loop, the sphere twists along the Y axis, slices in X and Z bands like a puzzle cube, and smoothly resolves back into a uniform sphere while rotating continuously. Dot colors automatically adapt to light and dark themes, and reduced motion renders a static sphere.
+A 2D canvas projects 7 latitudinal rings of points (88 dots with 4-fold meridian symmetry) in 3D space. After a 0.72-second calm rotation, the sphere performs 8 crisp 0.20-second 90° slice turns (with 0.04-second beats between turns) across X, Y, and Z bands, then plays the exact inverse sequence in reverse so every dot snaps back onto the aligned globe grid. Dot colors adapt automatically to light and dark themes, and reduced motion renders a static sphere.
 
 ```tsx file=<rootDir>/animata/loading/thinking-orb.tsx
 ```

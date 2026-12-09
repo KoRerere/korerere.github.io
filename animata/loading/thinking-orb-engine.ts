@@ -8,7 +8,6 @@ interface SpherePoint {
   x0: number;
   y0: number;
   z0: number;
-  ringParity: number;
 }
 
 interface ProjectedPoint {
@@ -18,47 +17,78 @@ interface ProjectedPoint {
   depth: number;
 }
 
+type Axis = "x" | "y" | "z";
+
+interface SliceMove {
+  axis: Axis;
+  /** 1: coord > threshold, -1: coord < -threshold, 0: |coord| <= threshold */
+  side: -1 | 0 | 1;
+  threshold: number;
+  angle: number;
+}
+
 const RINGS = [
-  { lat: -72, count: 6 },
-  { lat: -52, count: 11 },
-  { lat: -34, count: 15 },
-  { lat: -17, count: 18 },
-  { lat: 0, count: 19 },
-  { lat: 17, count: 18 },
-  { lat: 34, count: 15 },
-  { lat: 52, count: 11 },
-  { lat: 72, count: 6 },
+  { lat: -68, count: 8 },
+  { lat: -46, count: 12 },
+  { lat: -23, count: 16 },
+  { lat: 0, count: 16 },
+  { lat: 23, count: 16 },
+  { lat: 46, count: 12 },
+  { lat: 68, count: 8 },
 ] as const;
 
 const HALF_PI = Math.PI * 0.5;
 const TWO_PI = Math.PI * 2;
 
+// 8 discrete 90° slice turns, followed by their exact inverses in reverse order.
+// Because rotating around an axis preserves that axis's coordinate, reversing the
+// sequence guarantees every dot snaps back to the exact solved lat/lon grid.
+const SCRAMBLE_MOVES: readonly SliceMove[] = [
+  { axis: "y", side: 1, threshold: 0.14, angle: HALF_PI },
+  { axis: "x", side: 1, threshold: 0.14, angle: -HALF_PI },
+  { axis: "z", side: -1, threshold: 0.14, angle: HALF_PI },
+  { axis: "y", side: 0, threshold: 0.36, angle: -HALF_PI },
+  { axis: "x", side: -1, threshold: 0.14, angle: HALF_PI },
+  { axis: "z", side: 1, threshold: 0.14, angle: -HALF_PI },
+  { axis: "y", side: -1, threshold: 0.14, angle: HALF_PI },
+  { axis: "x", side: 0, threshold: 0.36, angle: HALF_PI },
+];
+
+const ALL_MOVES: readonly SliceMove[] = [
+  ...SCRAMBLE_MOVES,
+  ...[...SCRAMBLE_MOVES].reverse().map((m) => ({ ...m, angle: -m.angle })),
+];
+
+// Cadence measured from reference video:
+// ~0.72s calm solved spin, then crisp ~0.20s slice turns with ~0.04s beats.
+const HOLD_DURATION = 0.72;
+const MOVE_ACTIVE = 0.2;
+const MOVE_PAUSE = 0.04;
+const MOVE_STEP = MOVE_ACTIVE + MOVE_PAUSE;
+const CYCLE_DURATION = HOLD_DURATION + ALL_MOVES.length * MOVE_STEP;
+
 function createLatitudinalSphere(): SpherePoint[] {
   const pts: SpherePoint[] = [];
-  RINGS.forEach((ring, ringIdx) => {
+  for (const ring of RINGS) {
     const phi = (ring.lat * Math.PI) / 180;
     const y = Math.sin(phi);
     const r = Math.cos(phi);
-    const offset = ringIdx % 2 === 0 ? 0 : Math.PI / ring.count;
-    const ringParity = ringIdx % 2 === 0 ? 0.55 : -0.55;
     for (let i = 0; i < ring.count; i++) {
-      const theta = (i / ring.count) * TWO_PI + offset;
-      pts.push({ x0: r * Math.cos(theta), y0: y, z0: r * Math.sin(theta), ringParity });
+      const theta = (i / ring.count) * TWO_PI;
+      pts.push({ x0: r * Math.cos(theta), y0: y, z0: r * Math.sin(theta) });
     }
-  });
+  }
   return pts;
-}
-
-function easeInOutCubic(t: number): number {
-  return t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 * 0.5;
 }
 
 function easeInOutQuart(t: number): number {
   return t < 0.5 ? 8 * t * t * t * t : 1 - (-2 * t + 2) ** 4 * 0.5;
 }
 
-function clamp01(v: number): number {
-  return v <= 0 ? 0 : v >= 1 ? 1 : v;
+function matchesSlice(coord: number, side: -1 | 0 | 1, threshold: number): boolean {
+  if (side === 1) return coord > threshold;
+  if (side === -1) return coord < -threshold;
+  return Math.abs(coord) <= threshold;
 }
 
 function readComputedRgb(el: HTMLElement): string {
@@ -83,7 +113,6 @@ export function mountThinkingOrb(
   const points = createLatitudinalSphere();
   const count = points.length;
 
-  // Pre-allocate projection buffer to avoid per-frame GC churn.
   const projected: ProjectedPoint[] = Array.from({ length: count }, () => ({
     sx: 0,
     sy: 0,
@@ -104,20 +133,39 @@ export function mountThinkingOrb(
   const fov = 3.2;
 
   const render = (t: number) => {
-    const ct = t % 4.2;
-    const p1 = easeInOutCubic(clamp01((ct - 0.35) / 0.8));
-    const p2 = easeInOutCubic(clamp01((ct - 1.15) / 0.8));
-    const p3 = easeInOutCubic(clamp01((ct - 1.95) / 0.8));
-    const solve = easeInOutQuart(clamp01((ct - 2.75) / 1.0));
-    const inDeform = ct >= 0.35 && ct < 3.75;
+    const ct = t % CYCLE_DURATION;
+    let completedMoves = 0;
+    let activeMoveIndex = -1;
+    let activeProgress = 0;
 
-    const rotYAngle = t * 0.9;
+    if (ct >= HOLD_DURATION) {
+      const moveTime = ct - HOLD_DURATION;
+      const idx = Math.floor(moveTime / MOVE_STEP);
+      completedMoves = Math.min(idx, ALL_MOVES.length);
+      if (idx < ALL_MOVES.length) {
+        const local = moveTime - idx * MOVE_STEP;
+        if (local < MOVE_ACTIVE) {
+          activeMoveIndex = idx;
+          activeProgress = easeInOutQuart(local / MOVE_ACTIVE);
+        } else {
+          completedMoves = idx + 1;
+        }
+      }
+    }
+
+    // Continuous smooth global spin matching reference (~1.15 rad/s Y, gentle downward-facing tilt).
+    const rotYAngle = t * 1.15;
     const cosY = Math.cos(rotYAngle);
     const sinY = Math.sin(rotYAngle);
 
-    const rotXAngle = 0.24 + Math.sin(t * 0.95) * 0.09;
+    const rotXAngle = -0.3 + Math.sin(t * 0.8) * 0.05;
     const cosX = Math.cos(rotXAngle);
     const sinX = Math.sin(rotXAngle);
+
+    const activeMove = activeMoveIndex >= 0 ? ALL_MOVES[activeMoveIndex] : null;
+    const activeAngle = activeMove ? activeMove.angle * activeProgress : 0;
+    const activeCos = activeMove ? Math.cos(activeAngle) : 1;
+    const activeSin = activeMove ? Math.sin(activeAngle) : 0;
 
     for (let i = 0; i < count; i++) {
       const pt = points[i];
@@ -125,53 +173,54 @@ export function mountThinkingOrb(
       let y = pt.y0;
       let z = pt.z0;
 
-      if (inDeform) {
-        const yTwist = p1 * (pt.y0 * 1.45 + pt.ringParity);
-        const ctY = Math.cos(yTwist);
-        const stY = Math.sin(yTwist);
-        const nx1 = x * ctY + z * stY;
-        const nz1 = -x * stY + z * ctY;
-        x = nx1;
-        z = nz1;
-
-        if (p2 > 0) {
-          const bandX = x > 0.32 ? 1 : x < -0.32 ? -1 : 0;
-          if (bandX !== 0) {
-            const ax = p2 * bandX * HALF_PI;
-            const cx2 = Math.cos(ax);
-            const sx2 = Math.sin(ax);
-            const ny2 = y * cx2 - z * sx2;
-            const nz2 = y * sx2 + z * cx2;
-            y = ny2;
-            z = nz2;
-          }
-        }
-
-        if (p3 > 0) {
-          const bandZ = z > 0.32 ? 1 : z < -0.32 ? -1 : 0;
-          if (bandZ !== 0) {
-            const az = p3 * bandZ * HALF_PI;
-            const cz3 = Math.cos(az);
-            const sz3 = Math.sin(az);
-            const nx3 = x * cz3 - y * sz3;
-            const ny3 = x * sz3 + y * cz3;
-            x = nx3;
-            y = ny3;
-          }
-        }
-
-        if (solve > 0) {
-          const inv = 1 - solve;
-          const lx = x * inv + pt.x0 * solve;
-          const ly = y * inv + pt.y0 * solve;
-          const lz = z * inv + pt.z0 * solve;
-          const invLen = 1 / (Math.hypot(lx, ly, lz) || 1);
-          x = lx * invLen;
-          y = ly * invLen;
-          z = lz * invLen;
+      // Apply all completed 90° turns (exact cos=0, sin=±1).
+      for (let m = 0; m < completedMoves; m++) {
+        const move = ALL_MOVES[m];
+        const coord = move.axis === "x" ? x : move.axis === "y" ? y : z;
+        if (!matchesSlice(coord, move.side, move.threshold)) continue;
+        const s = move.angle > 0 ? 1 : -1;
+        if (move.axis === "x") {
+          const ny = -z * s;
+          const nz = y * s;
+          y = ny;
+          z = nz;
+        } else if (move.axis === "y") {
+          const nx = z * s;
+          const nz = -x * s;
+          x = nx;
+          z = nz;
+        } else {
+          const nx = -y * s;
+          const ny = x * s;
+          x = nx;
+          y = ny;
         }
       }
 
+      // Apply current in-flight snappy slice turn.
+      if (activeMove) {
+        const coord = activeMove.axis === "x" ? x : activeMove.axis === "y" ? y : z;
+        if (matchesSlice(coord, activeMove.side, activeMove.threshold)) {
+          if (activeMove.axis === "x") {
+            const ny = y * activeCos - z * activeSin;
+            const nz = y * activeSin + z * activeCos;
+            y = ny;
+            z = nz;
+          } else if (activeMove.axis === "y") {
+            const nx = x * activeCos + z * activeSin;
+            const nz = -x * activeSin + z * activeCos;
+            x = nx;
+            z = nz;
+          } else {
+            const nx = x * activeCos - y * activeSin;
+            const ny = x * activeSin + y * activeCos;
+            x = nx;
+            y = ny;
+          }
+        }
+      }
+
+      // Global Y rotation + X tilt
       const gx = x * cosY + z * sinY;
       const gz1 = -x * sinY + z * cosY;
       const gy = y * cosX - gz1 * sinX;
@@ -190,8 +239,8 @@ export function mountThinkingOrb(
     ctx.clearRect(0, 0, size, size);
     for (let i = 0; i < count; i++) {
       const d = projected[i];
-      const alpha = 0.14 + 0.86 * d.depth ** 1.55;
-      const r = (0.52 + 0.72 * d.depth ** 1.25) * dotScale;
+      const alpha = 0.16 + 0.84 * d.depth ** 1.5;
+      const r = (0.58 + 0.74 * d.depth ** 1.25) * dotScale;
       ctx.beginPath();
       ctx.arc(d.sx, d.sy, r, 0, TWO_PI);
       ctx.fillStyle = `rgba(${dotColor}, ${alpha.toFixed(3)})`;
