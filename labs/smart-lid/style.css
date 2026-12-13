@@ -39,6 +39,7 @@
   --wos-page: cubic-bezier(.32, .72, 0, 1);       /* watchOS 翻页/滑动 */
   --wos-snappy: cubic-bezier(.2, .9, .2, 1);      /* watchOS 瞬时反馈/解锁/HUD */
   --wos-breathe: cubic-bezier(.45, .05, .55, .95);/* watchOS 呼吸光晕（类正念） */
+  --ease-out: cubic-bezier(.16, .84, .3, 1);       /* 提醒动效：水位上涨 / 脉冲扩散 */
   --ease: var(--wos-page);
   --spring: var(--wos-snappy);
 
@@ -935,39 +936,131 @@ html, body {
   color: #fff;
 }
 
-/* 充电中（设计稿：绿色圆环 84%） */
-.ov-charge { padding: 0; }
-.charge-ring-box {
-  position: absolute;
-  left: 22px;
-  top: calc(50% - 108px);
-  width: 196px;
-  height: 196px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+/* 充电中：屏幕边缘渐变进度 · 插电后从 12 点顺时针跑到当前电量 */
+.ov-charge {
+  --charge-ink: #30D158;
+  --charge-soft: rgba(48, 209, 88, .16);
+  --charge-glow: rgba(48, 209, 88, .44);
+  --charge-bloom: rgba(48, 209, 88, .15);
+  padding: 0;
 }
-.ring-track.green { stroke: rgba(48, 209, 88, .32); }
-.ring-progress.green { stroke: var(--green); }
+/* 充电态要“先亮起来再跑”，比其它覆盖层淡入更快，别把开场扫光吃掉 */
+.ov-charge.show {
+  transition: opacity .2s var(--wos-snappy), transform .24s var(--wos-snappy);
+}
+/* 低电量：整条边缘进度与中心电量一起转红 */
+.ov-charge.low {
+  --charge-ink: #FF453A;
+  --charge-soft: rgba(255, 69, 58, .18);
+  --charge-glow: rgba(255, 69, 58, .46);
+  --charge-bloom: rgba(255, 69, 58, .16);
+}
+
+.charge-bloom {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 300px;
+  height: 300px;
+  border-radius: 50%;
+  background: radial-gradient(circle, var(--charge-bloom) 0%, rgba(0, 0, 0, 0) 66%);
+  filter: blur(10px);
+  transform: translate(-50%, -50%);
+  animation: charge-bloom 3.6s var(--wos-breathe) infinite;
+  animation-play-state: paused;
+  pointer-events: none;
+}
+.ov-charge.show .charge-bloom { animation-play-state: running; }
+@keyframes charge-bloom {
+  0%, 100% { opacity: .58; transform: translate(-50%, -50%) scale(.95); }
+  50%      { opacity: 1;   transform: translate(-50%, -50%) scale(1.04); }
+}
+
+.charge-edge {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.charge-edge-svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.charge-edge-track,
+.charge-edge-glow,
+.charge-edge-line { fill: none; }
+
+/* 未充到的一段只留极淡的边，让屏幕边界保持完整 */
+.charge-edge-track {
+  stroke: var(--charge-soft);
+  stroke-width: 3;
+}
+
+/* 进度：pathLength=100，dashoffset 由 JS 逐帧推进（与长按解锁同一条缓动） */
+.charge-edge-fill { stroke-dasharray: 100; stroke-dashoffset: 100; }
+.charge-edge-glow {
+  stroke: url(#chargeEdgeGrad);
+  stroke-width: 10;
+  opacity: .44;
+}
+.charge-edge-line {
+  stroke: url(#chargeEdgeGrad);
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+.charge-edge-tip {
+  fill: var(--charge-ink);
+  opacity: 0;
+  filter: drop-shadow(0 0 5px var(--charge-glow));
+}
+
+.ce-1 { stop-color: #79F6A8; }
+.ce-2 { stop-color: #30D158; }
+.ce-3 { stop-color: #1E9E45; }
+.ov-charge.low .ce-1 { stop-color: #FF9C93; }
+.ov-charge.low .ce-2 { stop-color: #FF453A; }
+.ov-charge.low .ce-3 { stop-color: #C62B22; }
+
 .charge-center {
   position: absolute;
   inset: 0;
+  z-index: 2;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 2px;
+  gap: 4px;
 }
-.bolt-ic { width: 40px; height: 40px; color: var(--green); }
+.bolt-ic {
+  width: 42px;
+  height: 42px;
+  color: var(--charge-ink);
+  filter: drop-shadow(0 0 10px var(--charge-glow));
+}
 .charge-pct {
   font-family: var(--font);
-  font-size: 40px;
+  font-size: 48px;
   font-weight: 600;
   line-height: 1;
-  color: var(--green);
+  color: var(--charge-ink);
   font-variant-numeric: tabular-nums;
+  text-shadow: 0 0 18px var(--charge-glow);
 }
-.charge-pct span { font-size: 24px; font-weight: 700; opacity: .85; }
+.charge-pct span { font-size: 24px; font-weight: 700; opacity: .85; margin-left: 1px; }
+
+/* 进度跑到当前电量后，中心轻轻收一下，像长按解锁完成时的那一下 */
+.ov-charge.settled .charge-center { animation: charge-settle .52s var(--wos-snappy); }
+@keyframes charge-settle {
+  0%   { transform: scale(1); }
+  34%  { transform: scale(1.035); }
+  100% { transform: scale(1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .charge-bloom { animation: none; }
+  .ov-charge.settled .charge-center { animation: none; }
+}
 
 /* 请先连接电源线 */
 .ov-power { padding: 0; }
@@ -993,26 +1086,235 @@ html, body {
   text-align: center;
 }
 
-/* 喝水提醒 */
-.ov-remind {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 20px;
+/* ---------- 喝水提醒：四种可切换动效 ---------- */
+.ov-remind { padding: 0; }
+.remind-scene { position: absolute; inset: 0; }
+.ra { position: absolute; inset: 0; opacity: 0; visibility: hidden; }
+.remind-scene[data-anim="fill"]  .ra-fill,
+.remind-scene[data-anim="drip"]  .ra-drip,
+.remind-scene[data-anim="pulse"] .ra-pulse { opacity: 1; visibility: visible; }
+.remind-scene[data-anim="straw"] .ra-straw { opacity: 1; visibility: visible; }
+.remind-scene[data-anim="suction"] .ra-suction { opacity: 1; visibility: visible; }
+
+.ra-art { position: absolute; inset: 0; width: 240px; height: 480px; overflow: visible; }
+.ra-title {
+  position: absolute; left: 0; right: 0; top: 310px;
+  text-align: center; font-size: 38px; font-weight: 700;
+  letter-spacing: .1em; text-indent: .1em; color: var(--ink);
 }
-@keyframes breathe { 0%, 100% { opacity: .65; } 50% { opacity: 1; } }
-.remind-aura {
-  position: absolute;
-  width: 220px;
-  height: 220px;
-  border-radius: 50%;
-  background: radial-gradient(circle, rgba(90, 200, 250, .3) 0%, rgba(90, 200, 250, 0) 70%);
-  animation: breathe 2.6s ease-in-out infinite;
+.ra-aura {
+  position: absolute; left: 50%; width: 250px; height: 250px;
+  margin: -125px 0 0 -125px; border-radius: 50%;
+  background: radial-gradient(circle, rgba(90, 200, 250, .2) 0%, rgba(90, 200, 250, 0) 70%);
+  animation: ra-breathe 3.6s var(--ease-out) infinite;
   pointer-events: none;
 }
-.drop-ic { width: 64px; height: 64px; color: var(--cyan); }
-.remind-title { font-size: 38px; font-weight: 700; letter-spacing: .1em; color: var(--ink); }
+@keyframes ra-breathe { 0%, 100% { opacity: .62; transform: scale(.94); } 50% { opacity: 1; transform: scale(1.03); } }
+
+/* 只有真正显示的提醒盖层才运行动画，隐藏时全部暂停 */
+.ov-remind .ra * { animation-play-state: paused; }
+.ov-remind.show .remind-scene[data-anim="fill"] .ra-fill *,
+.ov-remind.show .remind-scene[data-anim="drip"] .ra-drip *,
+.ov-remind.show .remind-scene[data-anim="pulse"] .ra-pulse *,
+.ov-remind.show .remind-scene[data-anim="straw"] .ra-straw *,
+.ov-remind.show .remind-scene[data-anim="suction"] .ra-suction * { animation-play-state: running; }
+
+
+/* 0 · 吸管杯 */
+.ra-straw .ra-title { top: 336px; }
+.sg-glass { fill: rgba(255, 255, 255, .035); stroke: rgba(230, 248, 255, .82); stroke-width: 2.2; stroke-linejoin: round; }
+.sg-rim { fill: none; stroke: rgba(230, 248, 255, .42); stroke-width: 1.5; }
+.sg-liquid { animation: sg-level 6s cubic-bezier(.3,.7,.2,1) infinite; }
+.sg-drift { animation: sg-drift 2.2s linear infinite; }
+.sg-bub { fill: rgba(230, 250, 255, .85); transform-box: fill-box; transform-origin: center; animation: sg-bub 2.4s ease-in infinite; }
+.sg-bub.b2 { animation-delay: .9s; }
+.sg-straw-edge { fill: none; stroke: rgba(90, 200, 250, .7); stroke-width: 6.5; stroke-linecap: round; stroke-linejoin: round; }
+.sg-straw-core { fill: none; stroke: rgba(234, 249, 255, .92); stroke-width: 3.2; stroke-linecap: round; stroke-linejoin: round; }
+.sg-straw-hi { fill: none; stroke: rgba(90, 200, 250, .55); stroke-width: 1.4; stroke-linecap: round; }
+.sg-straw-bub { fill: #5AC8FA; transform-box: fill-box; transform-origin: center; animation: sg-straw-bub 1.8s ease-in infinite; }
+.sg-straw-bub.b2 { animation-delay: .55s; }
+.sg-straw-bub.b3 { animation-delay: 1.1s; }
+.sg-gloss { fill: rgba(255, 255, 255, .09); }
+.sg-shadow { fill: rgba(0, 0, 0, .55); filter: blur(5px); }
+.sg-drop { fill: #8CE0FF; opacity: 0; animation: sg-drop 6s infinite; }
+.sg-refill { opacity: 0; animation: sg-refill-on 6s infinite; }
+.sg-refill-drop { fill: #BDEFFF; transform-box: fill-box; transform-origin: center; opacity: 0; animation: sg-refill 1.8s ease-in infinite; }
+.sg-refill-drop.d2 { animation-delay: .45s; }
+.sg-refill-drop.d3 { animation-delay: .9s; }
+@keyframes sg-level {
+  0%, 12% { transform: translateY(0); }
+  18%, 30% { transform: translateY(16px); }
+  36%, 48% { transform: translateY(32px); }
+  54%, 70% { transform: translateY(48px); }
+  86%, 100% { transform: translateY(0); }
+}
+@keyframes sg-drift { from { transform: translateX(-16px); } to { transform: translateX(0); } }
+@keyframes sg-bub {
+  0% { transform: translateY(16px) scale(.4); opacity: 0; }
+  18% { opacity: .75; }
+  80% { opacity: .4; }
+  100% { transform: translateY(-18px) scale(1); opacity: 0; }
+}
+@keyframes sg-straw-bub {
+  0% { transform: translate(0, 0) scale(.4); opacity: 0; }
+  12% { opacity: .95; }
+  82% { transform: translate(10px, -52px) scale(1); opacity: .85; }
+  100% { transform: translate(12px, -58px) scale(.5); opacity: 0; }
+}
+@keyframes sg-drop {
+  0%, 16% { opacity: 0; transform: translate(0, 0) scale(.4); }
+  18% { opacity: .9; }
+  25% { transform: translate(-4px, 14px) scale(.8); opacity: 0; }
+  100% { opacity: 0; }
+}
+@keyframes sg-refill-on { 0%, 68% { opacity: 0; } 74%, 88% { opacity: 1; } 94%, 100% { opacity: 0; } }
+@keyframes sg-refill {
+  0% { transform: translateY(0) scale(.5); opacity: 0; }
+  12% { opacity: .9; }
+  70% { transform: translateY(92px) scale(1); opacity: .9; }
+  82% { transform: translateY(100px) scale(1.3); opacity: 0; }
+  100% { opacity: 0; }
+}
+/* 0 · 液态吸水 */
+.ra-suction .ra-title { top: auto; bottom: 52px; z-index: 7; }
+.ls-scrim { position: absolute; left: 0; right: 0; bottom: 0; height: 170px; background: linear-gradient(180deg, rgba(0,0,0,0) 0%, rgba(0,0,0,.75) 52%, #000 100%); z-index: 6; pointer-events: none; }
+.ls-sway { transform-box: view-box; transform-origin: 120px 300px; animation: ls-sway 5s ease-in-out infinite; }
+.ls-liquid { animation: ls-level 5s cubic-bezier(.3,.7,.2,1) forwards; }
+.ls-water { fill: url(#lsWater); }
+.ls-surface { fill: none; stroke: #E8FBFF; stroke-width: 2.2; stroke-linecap: round; }
+.ls-caustic { fill: #D6F8FF; opacity: .16; filter: blur(4px); }
+.ls-caustic.b { opacity: .1; }
+.ls-bub { fill: rgba(235,252,255,.85); transform-box: fill-box; transform-origin: center; animation: ls-bub 3s ease-in infinite; }
+.ls-bub.b2 { animation-delay: 1.2s; }
+.ls-straw-fill { stroke: rgba(220,248,255,.05); stroke-width: 7; fill: none; stroke-linecap: round; }
+.ls-straw-line { stroke: rgba(223,247,255,.62); stroke-width: 1.8; fill: none; stroke-linecap: round; }
+.ls-column { fill: url(#lsColumn); animation: ls-column 5s linear forwards; }
+@keyframes ls-sway {
+  0%, 100% { transform: rotate(-1.1deg) translate(-1.5px, 0); }
+  50% { transform: rotate(1.1deg) translate(1.5px, -2.5px); }
+}
+@keyframes ls-level {
+  0%, 8% { transform: translateY(0); }
+  58%, 100% { transform: translateY(34px); }
+}
+@keyframes ls-column {
+  0%, 8% { transform: translateY(0); }
+  58%, 100% { transform: translateY(-500px); }
+}
+@keyframes ls-bub {
+  0% { transform: translateY(18px) scale(.4); opacity: 0; }
+  20% { opacity: .7; }
+  80% { opacity: .35; }
+  100% { transform: translateY(-24px) scale(1); opacity: 0; }
+}
+
+/* A · 水滴灌注 */
+.rf-outline { fill: none; stroke: rgba(255, 255, 255, .26); stroke-width: .72; stroke-linejoin: round; animation: rf-edge 3.8s infinite; }
+.rf-liquid { transform: translateY(21px); animation: rf-level 3.8s var(--ease-out) infinite; }
+.rf-drift { animation: rf-drift 1.5s linear infinite; }
+.rf-bubble { fill: rgba(220, 247, 255, .9); transform-box: fill-box; transform-origin: center; animation: rf-bubble 1.9s ease-in infinite; }
+.rf-bubble.b2 { animation-delay: .5s; animation-duration: 2.2s; }
+.rf-bubble.b3 { animation-delay: 1.1s; animation-duration: 1.7s; }
+.rf-shine { opacity: 0; animation: rf-shine 3.8s infinite; }
+@keyframes rf-level {
+  0%, 5% { transform: translateY(21px); }
+  10% { transform: translateY(16px); animation-timing-function: cubic-bezier(.35,0,.25,1); }
+  50% { transform: translateY(-1.5px); animation-timing-function: cubic-bezier(.22,1,.3,1); }
+  78% { transform: translateY(-1.5px); }
+  88%, 100% { transform: translateY(21px); }
+}
+@keyframes rf-drift { from { transform: translateX(-12px); } to { transform: translateX(0); } }
+@keyframes rf-bubble {
+  0% { transform: translateY(14px) scale(.4); opacity: 0; }
+  18% { opacity: .85; }
+  80% { opacity: .55; }
+  100% { transform: translateY(-6px) scale(1); opacity: 0; }
+}
+@keyframes rf-shine {
+  0%, 48% { transform: translate(-22px, 8px); opacity: 0; }
+  54% { opacity: .5; }
+  66% { transform: translate(20px, -10px); opacity: 0; }
+  100% { opacity: 0; }
+}
+@keyframes rf-edge {
+  0%, 44% { stroke: rgba(255, 255, 255, .26); }
+  50%, 78% { stroke: rgba(140, 224, 255, .9); }
+  86%, 100% { stroke: rgba(255, 255, 255, .26); }
+}
+
+/* B · 滴水涟漪 */
+.rd-water { fill: none; stroke: rgba(90, 200, 250, .18); stroke-width: 1.6; animation: rd-water 3.4s ease-in-out infinite; }
+.rd-water-2 { fill: none; stroke: rgba(90, 200, 250, .07); stroke-width: 1.2; }
+.rd-ring { fill: none; stroke: var(--cyan); stroke-width: 1.9; transform-box: fill-box; transform-origin: center; }
+.rd-ring.r1 { animation: rd-ripple 3.4s infinite; }
+.rd-ring.r2 { animation: rd-ripple 3.4s infinite .13s; }
+.rd-ring.r3 { animation: rd-ripple 3.4s infinite .26s; }
+.rd-glowring { fill: none; stroke: rgba(90, 200, 250, .3); stroke-width: 8; filter: blur(6px); transform-box: fill-box; transform-origin: center; animation: rd-ripple 3.4s infinite; }
+.rd-float { transform-box: fill-box; transform-origin: center; animation: rd-float 3.4s ease-in-out infinite; }
+.rd-bead { fill: var(--ice, #8CE0FF); transform-box: fill-box; transform-origin: center; animation: rd-bead 3.4s infinite; }
+.rd-splash { fill: #8CE0FF; opacity: 0; transform-box: fill-box; transform-origin: center; }
+.rd-splash.s1 { animation: rd-splash1 3.4s infinite; }
+.rd-splash.s2 { animation: rd-splash2 3.4s infinite; }
+@keyframes rd-float {
+  0%, 100% { transform: translateY(0) scale(1); }
+  30% { transform: translateY(-2px) scale(1); }
+  40% { transform: translateY(1px) scale(1.035); }
+  52% { transform: translateY(0) scale(1); }
+  70% { transform: translateY(-3px) scale(1); }
+}
+@keyframes rd-bead {
+  0%, 33% { transform: translateY(0) scale(.3); opacity: 0; }
+  37% { transform: translateY(2px) scale(.85); opacity: 1; }
+  42% { transform: translateY(5px) scale(1, .92); opacity: 1; animation-timing-function: cubic-bezier(.5,0,.9,.4); }
+  55% { transform: translateY(55px) scale(1, 1.12); opacity: 1; }
+  57% { transform: translateY(62px) scale(1.18, .55); opacity: .95; }
+  59%, 100% { transform: translateY(64px) scale(.4); opacity: 0; }
+}
+@keyframes rd-ripple {
+  0%, 54% { transform: scale(.3); opacity: 0; }
+  58% { opacity: .58; }
+  78% { transform: scale(2.7); opacity: 0; }
+  100% { transform: scale(2.7); opacity: 0; }
+}
+@keyframes rd-water { 0%, 100% { opacity: .85; } 58% { opacity: 1; } }
+@keyframes rd-splash1 {
+  0%, 56% { transform: translate(0, 0) scale(.4); opacity: 0; }
+  58% { opacity: .9; }
+  66% { transform: translate(-13px, -18px) scale(.9); opacity: .8; }
+  72% { transform: translate(-19px, 2px) scale(.5); opacity: 0; }
+  100% { opacity: 0; }
+}
+@keyframes rd-splash2 {
+  0%, 56% { transform: translate(0, 0) scale(.4); opacity: 0; }
+  58% { opacity: .85; }
+  67% { transform: translate(14px, -15px) scale(.8); opacity: .75; }
+  73% { transform: translate(21px, 3px) scale(.45); opacity: 0; }
+  100% { opacity: 0; }
+}
+
+/* C · 呼吸脉冲 */
+.rp-drop { transform-box: fill-box; transform-origin: center; animation: rp-bob 3s ease-in-out infinite; }
+.rp-ring { fill: none; stroke: rgba(140, 224, 255, .55); stroke-width: 1.8; transform-box: fill-box; transform-origin: center; animation: rp-pulse 3s var(--ease-out) infinite; }
+.rp-ring.g { stroke-width: 7; opacity: .16; filter: blur(5px); }
+.rp-ring.r2 { animation-delay: .5s; }
+.rp-ring.r3 { animation-delay: 1s; }
+@keyframes rp-bob { 0%, 100% { transform: translateY(2px) scale(1); } 50% { transform: translateY(-4px) scale(1.02); } }
+@keyframes rp-pulse {
+  0% { transform: scale(.55); opacity: 0; }
+  12% { opacity: .55; }
+  62% { transform: scale(1.8); opacity: 0; }
+  100% { transform: scale(1.8); opacity: 0; }
+}
+
+/* 减少动态：直接给每种变体一个可读的静态终态 */
+@media (prefers-reduced-motion: reduce) {
+  .ov-remind .ra * { animation: none !important; }
+  .rf-liquid { transform: translateY(-1.5px); }
+  .rf-shine, .rf-bubble, .rd-bead, .rd-ring, .rd-splash, .rp-ring { display: none; }
+  .sg-bub, .sg-straw-bub, .sg-refill, .sg-drop { display: none; }
+  .ls-column { transform: translateY(-250px); }
+  .ls-bub { display: none; }
+}
 
 .ov-sleep { background: #000; }
 
@@ -1634,6 +1936,7 @@ html, body {
   transition: background .2s, color .2s;
 }
 .seg button.on { background: rgba(255, 255, 255, .16); color: var(--ink); }
+.remind-hint { font-size: 11px; line-height: 1.5; color: var(--ink-3); margin-top: -4px; }
 
 .ins-notes ul { list-style: none; display: flex; flex-direction: column; gap: 8px; font-size: 12px; line-height: 1.5; color: var(--ink-2); }
 .ins-notes b { color: var(--ink); font-weight: 500; }
