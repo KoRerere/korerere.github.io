@@ -1,0 +1,145 @@
+/*
+ * Standalone shell for /labs. This page shows one prototype and shares nothing with the
+ * component library: no site chrome, no theme tokens, no shared typography.
+ */
+
+.labs-shell {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  overflow: hidden;
+  background: #050506;
+  color: #eceae5;
+  color-scheme: dark;
+  font-family: ui-monospace, "SF Mono", Menlo, monospace;
+}
+
+/* Dynamic viewport units where supported, so mobile browser chrome cannot clip the frame. */
+@supports (height: 100dvh) {
+  .labs-shell {
+    min-height: 100dvh;
+  }
+}
+
+.labs-bar {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  height: 46px;
+  padding: 0 12px 0 16px;
+  border-bottom: 1px solid rgb(255 255 255 / 8%);
+  background: #08080a;
+}
+
+.labs-bar__title {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  min-width: 0;
+  margin: 0;
+  font-size: 10.5px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+.labs-bar__mark {
+  flex: 0 0 auto;
+  color: #f4f1ea;
+  font-weight: 600;
+}
+
+.labs-bar__spec {
+  overflow: hidden;
+  color: rgb(236 234 229 / 42%);
+  font-size: 10px;
+  letter-spacing: 0.1em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.labs-bar__actions {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 6px;
+}
+
+.labs-bar__button,
+.labs-bar__open {
+  position: relative;
+  padding: 7px 10px;
+  border: 1px solid rgb(255 255 255 / 14%);
+  border-radius: 3px;
+  background: transparent;
+  color: rgb(236 234 229 / 78%);
+  font: inherit;
+  font-size: 10px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    border-color 140ms ease,
+    background 140ms ease,
+    color 140ms ease;
+}
+
+.labs-bar__button:hover,
+.labs-bar__open:hover {
+  border-color: rgb(255 255 255 / 34%);
+  background: rgb(255 255 255 / 4%);
+  color: #fff;
+}
+
+.labs-bar__button:focus-visible,
+.labs-bar__open:focus-visible {
+  outline: 1px solid #5ac8fa;
+  outline-offset: 2px;
+}
+
+/* Announced to screen readers; the visible label already changes on click. */
+.labs-bar__live {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.labs-frame {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  background: #050506;
+}
+
+/* Absolute fill: percentage heights are unreliable inside a flex item. */
+.labs-frame__demo {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+
+@media (width <= 640px) {
+  .labs-bar {
+    height: 42px;
+    padding: 0 8px 0 12px;
+  }
+
+  .labs-bar__spec {
+    display: none;
+  }
+
+  .labs-bar__button,
+  .labs-bar__open {
+    padding: 6px 8px;
+    font-size: 9.5px;
+    letter-spacing: 0.1em;
+  }
+}
