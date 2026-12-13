@@ -1,15 +1,15 @@
 1:"$Sreact.fragment"
-3:"static/chunks/9859-eeeffae173d85def.js"
+3:"static/chunks/674-a10c29f89c59289c.js"
 4:"static/chunks/7931-e77acb47cb975f71.js"
 5:"static/chunks/6216-c25ce194e8a23940.js"
-6:"static/chunks/app/layout-6770cc5094a63e5c.js"
-7:I[88766,["9859","$3","7931","$4","6216","$5","7177","$6"],"SmoothScroll"]
-8:I[89703,["9859","$3","7931","$4","6216","$5","7177","$6"],"ThemeProvider"]
+6:"static/chunks/app/layout-c06939941a91c4f0.js"
+7:I[88766,["674","$3","7931","$4","6216","$5","7177","$6"],"SmoothScroll"]
+8:I[89703,["674","$3","7931","$4","6216","$5","7177","$6"],"ThemeProvider"]
 9:I[21258,[],""]
 a:I[85480,[],""]
 19:I[13506,[],"default",1]
 :HL["/_next/static/media/22a5144ee8d83bca-s.p.woff2","font",{"crossOrigin":"","type":"font/woff2"}]
-:HL["/_next/static/css/24076f8c425eed44.css","style"]
+:HL["/_next/static/css/39b6671010736572.css","style"]
 :HL["/_next/static/css/2817e19ce462a8a6.css","style"]
 :HL["/_next/static/css/6a29ff56ff9bb8b0.css","style"]
 :HL["/_next/static/css/a6c5b0b9f353e00c.css","style"]
@@ -22,31 +22,31 @@ a:I[85480,[],""]
 13:[["children",{"s":{"n":"slug","t":"oc","k":"background/wave-light","s":[]},"h":512,"d":{"r":"$L14","p":false,"v":"$15"},"c":"$Q16"}]]
 11:[["children",{"s":"docs","h":512,"d":{"r":"$L12","p":false,"v":null},"c":"$Q13"}]]
 f:[["children",{"s":"(main)","h":512,"d":{"r":"$L10","p":false,"v":null},"c":"$Q11"}]]
-0:{"P":null,"c":["","docs","background","wave-light",""],"q":"","i":false,"t":{"t":{"s":"","h":528,"d":{"r":["$","$1","c",{"children":[[["$","link","0",{"rel":"stylesheet","href":"/_next/static/css/24076f8c425eed44.css","precedence":"next","crossOrigin":"$undefined","nonce":"$undefined"}]],["$","html",null,{"lang":"en","suppressHydrationWarning":true,"className":"__variable_dc503e __variable_7890c7 __variable_8eaea4","children":[["$","head",null,{"children":[["$","link",null,{"rel":"preconnect","href":"https://assets.animata.design","crossOrigin":"anonymous"}],[["$","link","https://assets.animata.design/fonts/atipo/alcyone-regular.v2.woff2",{"rel":"preload","href":"https://assets.animata.design/fonts/atipo/alcyone-regular.v2.woff2","as":"font","type":"font/woff2","crossOrigin":"anonymous"}],["$","link","https://assets.animata.design/fonts/atipo/alcyone-medium.v2.woff2",{"rel":"preload","href":"https://assets.animata.design/fonts/atipo/alcyone-medium.v2.woff2","as":"font","type":"font/woff2","crossOrigin":"anonymous"}],["$","link","https://assets.animata.design/fonts/atipo/knile-bold.v2.woff2?r=1",{"rel":"preload","href":"https://assets.animata.design/fonts/atipo/knile-bold.v2.woff2?r=1","as":"font","type":"font/woff2","crossOrigin":"anonymous"}]],["$","script",null,{"dangerouslySetInnerHTML":{"__html":"$2"}}]]}],["$","body",null,{"className":"min-h-screen bg-background font-sans antialiased","children":[["$","$L7",null,{}],["$","$L8",null,{"attribute":"class","defaultTheme":"dark","enableSystem":false,"storageKey":"koray-color","disableTransitionOnChange":true,"children":["$","$L9",null,{"parallelRouterKey":"children","error":"$undefined","errorStyles":"$undefined","errorScripts":"$undefined","template":["$","$La",null,{}],"templateStyles":"$undefined","templateScripts":"$undefined","notFound":[["$","div",null,{"className":"flex min-h-[calc(100vh-12rem)] flex-col items-center justify-center px-6 py-16 text-center","children":["$Lb","$Lc","$Ld","$Le"]}],[]],"forbidden":"$undefined","unauthorized":"$undefined"}]}]]}]]}]]}],"p":false,"v":null},"c":"$Qf"},"h":{"r":"$L18","p":false,"v":null}},"m":"$undefined","G":["$19",[]],"S":true,"r":"$undefined","s":"$undefined","a":"$undefined","l":"$undefined","p":"$undefined","d":"$undefined","b":"pTc_k9LSYN8PshIwmoj_k"}
+0:{"P":null,"c":["","docs","background","wave-light",""],"q":"","i":false,"t":{"t":{"s":"","h":528,"d":{"r":["$","$1","c",{"children":[[["$","link","0",{"rel":"stylesheet","href":"/_next/static/css/39b6671010736572.css","precedence":"next","crossOrigin":"$undefined","nonce":"$undefined"}]],["$","html",null,{"lang":"en","suppressHydrationWarning":true,"className":"__variable_da6171 __variable_7890c7 __variable_8eaea4","children":[["$","head",null,{"children":[["$","link",null,{"rel":"preconnect","href":"https://assets.animata.design","crossOrigin":"anonymous"}],[["$","link","https://assets.animata.design/fonts/atipo/alcyone-regular.v2.woff2",{"rel":"preload","href":"https://assets.animata.design/fonts/atipo/alcyone-regular.v2.woff2","as":"font","type":"font/woff2","crossOrigin":"anonymous"}],["$","link","https://assets.animata.design/fonts/atipo/alcyone-medium.v2.woff2",{"rel":"preload","href":"https://assets.animata.design/fonts/atipo/alcyone-medium.v2.woff2","as":"font","type":"font/woff2","crossOrigin":"anonymous"}],["$","link","https://assets.animata.design/fonts/atipo/knile-bold.v2.woff2?r=1",{"rel":"preload","href":"https://assets.animata.design/fonts/atipo/knile-bold.v2.woff2?r=1","as":"font","type":"font/woff2","crossOrigin":"anonymous"}]],["$","script",null,{"dangerouslySetInnerHTML":{"__html":"$2"}}]]}],["$","body",null,{"className":"min-h-screen bg-background font-sans antialiased","children":[["$","$L7",null,{}],["$","$L8",null,{"attribute":"class","defaultTheme":"dark","enableSystem":false,"storageKey":"koray-color","disableTransitionOnChange":true,"children":["$","$L9",null,{"parallelRouterKey":"children","error":"$undefined","errorStyles":"$undefined","errorScripts":"$undefined","template":["$","$La",null,{}],"templateStyles":"$undefined","templateScripts":"$undefined","notFound":[["$","div",null,{"className":"flex min-h-[calc(100vh-12rem)] flex-col items-center justify-center px-6 py-16 text-center","children":["$Lb","$Lc","$Ld","$Le"]}],[]],"forbidden":"$undefined","unauthorized":"$undefined"}]}]]}]]}]]}],"p":false,"v":null},"c":"$Qf"},"h":{"r":"$L18","p":false,"v":null}},"m":"$undefined","G":["$19",[]],"S":true,"r":"$undefined","s":"$undefined","a":"$undefined","l":"$undefined","p":"$undefined","d":"$undefined","b":"t32lv67uupqfTjxum-VW5"}
 1a:"static/chunks/1135-ee75c04d5989b59a.js"
 1b:"static/chunks/3076-5e76c307dd89be84.js"
 1c:"static/chunks/8632-2008a1af4b585152.js"
 1d:"static/chunks/8430-cb7d7cd77676601e.js"
-1e:"static/chunks/2603-e6efd5beff39f777.js"
+1e:"static/chunks/2603-c9fac78ae9a85baa.js"
 1f:"static/chunks/8951-862452b3e5a9d289.js"
-20:"static/chunks/app/(main)/docs/%5B%5B...slug%5D%5D/page-8ee19d03b4b044f5.js"
-21:I[71135,["9859","$3","1135","$1a","3076","$1b","7931","$4","8632","$1c","6216","$5","8430","$1d","2603","$1e","8951","$1f","3065","$20"],""]
+20:"static/chunks/app/(main)/docs/%5B%5B...slug%5D%5D/page-1d5b456aabc66367.js"
+21:I[71135,["674","$3","1135","$1a","3076","$1b","7931","$4","8632","$1c","6216","$5","8430","$1d","2603","$1e","8951","$1f","3065","$20"],""]
 22:"static/chunks/b4467bdd-65054f9ab9bd5f4d.js"
 23:"static/chunks/4951-0e06550b52a94857.js"
 24:"static/chunks/558-1223d812d42ec1d1.js"
-25:"static/chunks/app/(main)/layout-d966b540d542040b.js"
+25:"static/chunks/app/(main)/layout-2ecfb0dc8c10eb49.js"
 26:"CSPostHogProvider"
-27:I[21059,["5840","$22","9859","$3","1135","$1a","3076","$1b","4951","$23","558","$24","2603","$1e","2076","$25"],"$26"]
+27:I[21059,["5840","$22","674","$3","1135","$1a","3076","$1b","4951","$23","558","$24","2603","$1e","2076","$25"],"$26"]
 28:"$Sreact.suspense"
 29:"LibraryNavigation"
-2a:I[70138,["5840","$22","9859","$3","1135","$1a","3076","$1b","4951","$23","558","$24","2603","$1e","2076","$25"],"$29"]
+2a:I[70138,["5840","$22","674","$3","1135","$1a","3076","$1b","4951","$23","558","$24","2603","$1e","2076","$25"],"$29"]
 2b:"ComponentChromeProvider"
-2c:I[77646,["5840","$22","9859","$3","1135","$1a","3076","$1b","4951","$23","558","$24","2603","$1e","2076","$25"],"$2b"]
-2d:I[77646,["5840","$22","9859","$3","1135","$1a","3076","$1b","4951","$23","558","$24","2603","$1e","2076","$25"],"ComponentTopBar"]
-2e:I[79187,["5840","$22","9859","$3","1135","$1a","3076","$1b","4951","$23","558","$24","2603","$1e","2076","$25"],"LibraryRoute"]
+2c:I[77646,["5840","$22","674","$3","1135","$1a","3076","$1b","4951","$23","558","$24","2603","$1e","2076","$25"],"$2b"]
+2d:I[77646,["5840","$22","674","$3","1135","$1a","3076","$1b","4951","$23","558","$24","2603","$1e","2076","$25"],"ComponentTopBar"]
+2e:I[79187,["5840","$22","674","$3","1135","$1a","3076","$1b","4951","$23","558","$24","2603","$1e","2076","$25"],"LibraryRoute"]
 2f:"ComponentPagerBar"
-30:I[77646,["5840","$22","9859","$3","1135","$1a","3076","$1b","4951","$23","558","$24","2603","$1e","2076","$25"],"$2f"]
-31:I[52491,["5840","$22","9859","$3","1135","$1a","3076","$1b","4951","$23","558","$24","2603","$1e","2076","$25"],"PageScrollbar"]
+30:I[77646,["5840","$22","674","$3","1135","$1a","3076","$1b","4951","$23","558","$24","2603","$1e","2076","$25"],"$2f"]
+31:I[52491,["5840","$22","674","$3","1135","$1a","3076","$1b","4951","$23","558","$24","2603","$1e","2076","$25"],"PageScrollbar"]
 33:I[6947,[],"OutletBoundary"]
 35:"ViewportBoundary"
 36:I[6947,[],"$35"]
@@ -67,7 +67,7 @@ e:["$","$L21",null,{"href":"/","className":"inline-flex items-center justify-cen
 34:null
 3a:[["$","title","0",{"children":"Animated Wave Light — Background React Component (Tailwind CSS) | Animata"}],["$","meta","1",{"name":"description","content":"WebGL2 OKLab luminous wave with organic edge rim glow, specular hairline, and sparkle particles. Copy-paste production-ready React + Tailwind CSS code for Next.js. Open source, MIT licensed."}],["$","link","2",{"rel":"author","href":"https://codse.com"}],["$","meta","3",{"name":"author","content":"codse"}],["$","link","4",{"rel":"manifest","href":"https://animata.design/site.webmanifest","crossOrigin":"$undefined"}],["$","meta","5",{"name":"keywords","content":"Animata,animated React components,Tailwind CSS animations,Next.js UI,open source UI library,copy paste components,UI micro-interactions,React animation library,Wave Light,background,wave light"}],["$","meta","6",{"name":"creator","content":"Codse Team"}],["$","meta","7",{"name":"robots","content":"index, follow"}],["$","meta","8",{"name":"googlebot","content":"index, follow"}],["$","link","9",{"rel":"canonical","href":"https://animata.design/undefined/docs/background/wave-light/"}],["$","meta","10",{"property":"og:title","content":"Animated Wave Light — Background React Component (Tailwind CSS) | Animata"}],["$","meta","11",{"property":"og:description","content":"WebGL2 OKLab luminous wave with organic edge rim glow, specular hairline, and sparkle particles. Copy-paste production-ready React + Tailwind CSS code for Next.js. Open source, MIT licensed."}],["$","meta","12",{"property":"og:url","content":"https://animata.design/undefined/docs/background/wave-light/"}],["$","meta","13",{"property":"og:site_name","content":"Animata"}],["$","meta","14",{"property":"og:locale","content":"en_US"}],["$","meta","15",{"property":"og:image","content":"https://assets.animata.design/og/animata-og-2026.png"}],["$","meta","16",{"property":"og:image:width","content":"1200"}],["$","meta","17",{"property":"og:image:height","content":"630"}],["$","meta","18",{"property":"og:image:alt","content":"Animated Wave Light — Background React Component (Tailwind CSS) | Animata"}],["$","meta","19",{"property":"og:type","content":"article"}],["$","meta","20",{"name":"twitter:card","content":"summary_large_image"}],["$","meta","21",{"name":"twitter:site","content":"@animatadesign"}],["$","meta","22",{"name":"twitter:creator","content":"@animatadesign"}],["$","meta","23",{"name":"twitter:title","content":"Animated Wave Light — Background React Component (Tailwind CSS) | Animata"}],["$","meta","24",{"name":"twitter:description","content":"WebGL2 OKLab luminous wave with organic edge rim glow, specular hairline, and sparkle particles. Copy-paste production-ready React + Tailwind CSS code for Next.js. Open source, MIT licensed."}],["$","meta","25",{"name":"twitter:image","content":"https://assets.animata.design/og/animata-og-2026.png"}],["$","link","26",{"rel":"shortcut icon","href":"/favicon-16x16.png"}],["$","link","27",{"rel":"icon","href":"/favicon.ico"}],["$","link","28",{"rel":"apple-touch-icon","href":"/apple-touch-icon.png"}],["$","$L3b","29",{}]]
 3c:"ComponentWorkbench"
-3d:I[34823,["9859","$3","1135","$1a","3076","$1b","7931","$4","8632","$1c","6216","$5","8430","$1d","2603","$1e","8951","$1f","3065","$20"],"$3c"]
+3d:I[34823,["674","$3","1135","$1a","3076","$1b","7931","$4","8632","$1c","6216","$5","8430","$1d","2603","$1e","8951","$1f","3065","$20"],"$3c"]
 3e:T42b,"use client";
 
 import { useEffect, useRef } from "react";
@@ -112,12 +112,12 @@ export default function WaveLight({
     </div>
   );
 }
-32:[[["$","script","TechArticle",{"type":"application/ld+json","dangerouslySetInnerHTML":{"__html":"{\"@context\":\"https://schema.org\",\"@type\":\"TechArticle\",\"headline\":\"Animated Wave Light — Background React Component (Tailwind CSS)\",\"name\":\"Wave Light\",\"description\":\"WebGL2 OKLab luminous wave with organic edge rim glow, specular hairline, and sparkle particles. Copy-paste production-ready React + Tailwind CSS code for Next.js. Open source, MIT licensed.\",\"url\":\"undefined/docs/background/wave-light\",\"inLanguage\":\"en-US\",\"isAccessibleForFree\":true,\"author\":{\"@type\":\"Organization\",\"name\":\"Animata\",\"url\":\"https://animata.design\"},\"publisher\":{\"@type\":\"Organization\",\"name\":\"Animata\",\"url\":\"https://animata.design\",\"logo\":{\"@type\":\"ImageObject\",\"url\":\"https://assets.animata.design/og/animata-og-2026.png\"}},\"isPartOf\":{\"@type\":\"WebSite\",\"name\":\"Animata\",\"url\":\"https://animata.design\",\"description\":\"Ship stunning UI faster with ready-made React components.\"},\"articleSection\":\"background\",\"dateModified\":\"2026-12-08T07:15:58.017Z\"}"}}],["$","script","BreadcrumbList",{"type":"application/ld+json","dangerouslySetInnerHTML":{"__html":"{\"@context\":\"https://schema.org\",\"@type\":\"BreadcrumbList\",\"itemListElement\":[{\"@type\":\"ListItem\",\"position\":1,\"name\":\"Home\",\"item\":\"undefined/\"},{\"@type\":\"ListItem\",\"position\":2,\"name\":\"Docs\",\"item\":\"undefined/docs\"},{\"@type\":\"ListItem\",\"position\":3,\"name\":\"Background\",\"item\":\"undefined/docs/background\"},{\"@type\":\"ListItem\",\"position\":4,\"name\":\"Wave Light\",\"item\":\"undefined/docs/background/wave-light\"}]}"}}]],["$","$L3d","/docs/background/wave-light",{"title":"Wave Light","description":"WebGL2 OKLab luminous wave with organic edge rim glow, specular hairline, and sparkle particles.","story":"background-wave-light--primary","previewSize":[480,360],"stageSupport":{"slow":false,"reduceMotion":false},"sourceId":"background/wave-light","sourceCode":"$3e","markdownHref":"/docs/background/wave-light.md","guide":"$L3f","source":"$L40"}]]
+32:[[["$","script","TechArticle",{"type":"application/ld+json","dangerouslySetInnerHTML":{"__html":"{\"@context\":\"https://schema.org\",\"@type\":\"TechArticle\",\"headline\":\"Animated Wave Light — Background React Component (Tailwind CSS)\",\"name\":\"Wave Light\",\"description\":\"WebGL2 OKLab luminous wave with organic edge rim glow, specular hairline, and sparkle particles. Copy-paste production-ready React + Tailwind CSS code for Next.js. Open source, MIT licensed.\",\"url\":\"undefined/docs/background/wave-light\",\"inLanguage\":\"en-US\",\"isAccessibleForFree\":true,\"author\":{\"@type\":\"Organization\",\"name\":\"Animata\",\"url\":\"https://animata.design\"},\"publisher\":{\"@type\":\"Organization\",\"name\":\"Animata\",\"url\":\"https://animata.design\",\"logo\":{\"@type\":\"ImageObject\",\"url\":\"https://assets.animata.design/og/animata-og-2026.png\"}},\"isPartOf\":{\"@type\":\"WebSite\",\"name\":\"Animata\",\"url\":\"https://animata.design\",\"description\":\"Ship stunning UI faster with ready-made React components.\"},\"articleSection\":\"background\",\"dateModified\":\"2026-12-06T11:21:08.184Z\"}"}}],["$","script","BreadcrumbList",{"type":"application/ld+json","dangerouslySetInnerHTML":{"__html":"{\"@context\":\"https://schema.org\",\"@type\":\"BreadcrumbList\",\"itemListElement\":[{\"@type\":\"ListItem\",\"position\":1,\"name\":\"Home\",\"item\":\"undefined/\"},{\"@type\":\"ListItem\",\"position\":2,\"name\":\"Docs\",\"item\":\"undefined/docs\"},{\"@type\":\"ListItem\",\"position\":3,\"name\":\"Background\",\"item\":\"undefined/docs/background\"},{\"@type\":\"ListItem\",\"position\":4,\"name\":\"Wave Light\",\"item\":\"undefined/docs/background/wave-light\"}]}"}}]],["$","$L3d","/docs/background/wave-light",{"title":"Wave Light","description":"WebGL2 OKLab luminous wave with organic edge rim glow, specular hairline, and sparkle particles.","story":"background-wave-light--primary","previewSize":[480,360],"stageSupport":{"slow":false,"reduceMotion":false},"sourceId":"background/wave-light","sourceCode":"$3e","markdownHref":"/docs/background/wave-light.md","guide":"$L3f","source":"$L40"}]]
 3f:["$","div",null,{"className":"mdx","children":"$L41"}]
 40:["$","div",null,{"className":"mdx","children":"$L42"}]
-43:I[54525,["9859","$3","1135","$1a","3076","$1b","7931","$4","8632","$1c","6216","$5","8430","$1d","2603","$1e","8951","$1f","3065","$20"],"CodeWindow"]
-44:I[49514,["9859","$3","1135","$1a","3076","$1b","7931","$4","8632","$1c","6216","$5","8430","$1d","2603","$1e","8951","$1f","3065","$20"],"CopyButton"]
-6e:I[54525,["9859","$3","1135","$1a","3076","$1b","7931","$4","8632","$1c","6216","$5","8430","$1d","2603","$1e","8951","$1f","3065","$20"],"CodeTabs"]
+43:I[54525,["674","$3","1135","$1a","3076","$1b","7931","$4","8632","$1c","6216","$5","8430","$1d","2603","$1e","8951","$1f","3065","$20"],"CodeWindow"]
+44:I[49514,["674","$3","1135","$1a","3076","$1b","7931","$4","8632","$1c","6216","$5","8430","$1d","2603","$1e","8951","$1f","3065","$20"],"CopyButton"]
+6e:I[54525,["674","$3","1135","$1a","3076","$1b","7931","$4","8632","$1c","6216","$5","8430","$1d","2603","$1e","8951","$1f","3065","$20"],"CodeTabs"]
 45:T42c,"use client";
 
 import { useEffect, useRef } from "react";
