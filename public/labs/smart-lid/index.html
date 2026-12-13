@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Smart Lid · 0.9" 1:2 Apple 风格 UI/UX 原型</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23000'/%3E%3Ccircle cx='16' cy='16' r='8' fill='none' stroke='%235AC8FA' stroke-width='2.6'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="style.css?v=20261213-34">
+<link rel="stylesheet" href="style.css?v=20261213-46">
 </head>
 <body>
 <div class="workspace">
@@ -261,20 +261,40 @@
                 <div class="hot-title">HOT</div>
               </div>
 
-              <!-- 覆盖层：充电态（绿色圆环 + 电量） -->
+              <!-- 覆盖层：充电态（屏幕边缘渐变进度，跑向当前电量；低电量转红） -->
               <div class="overlay ov-charge" id="ovCharge">
-                <div class="charge-ring-box">
-                  <svg class="ring-svg" viewBox="0 0 176 176">
-                    <circle class="ring-track green" cx="88" cy="88" r="80"/>
-                    <circle class="ring-progress green" id="chargeCircle" cx="88" cy="88" r="80"
-                            stroke-dasharray="502.66" stroke-dashoffset="80.43"/>
+                <div class="charge-bloom" aria-hidden="true"></div>
+
+                <!-- 边缘进度：从 12 点方向顺时针跑到当前电量，端点停住 -->
+                <div class="charge-edge" aria-hidden="true">
+                  <svg class="charge-edge-svg" viewBox="0 0 240 480">
+                    <defs>
+                      <linearGradient id="chargeEdgeGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                        <stop offset="0%" class="ce-1"/>
+                        <stop offset="52%" class="ce-2"/>
+                        <stop offset="100%" class="ce-3"/>
+                      </linearGradient>
+                      <filter id="chargeEdgeBlur" x="-30%" y="-30%" width="160%" height="160%">
+                        <feGaussianBlur stdDeviation="4.5"/>
+                      </filter>
+                    </defs>
+                    <path class="charge-edge-track"
+                          d="M120 3 H210 A27 27 0 0 1 237 30 V450 A27 27 0 0 1 210 477 H30 A27 27 0 0 1 3 450 V30 A27 27 0 0 1 30 3 H120 Z"/>
+                    <g class="charge-edge-fill" id="chargeEdgeFill">
+                      <path class="charge-edge-glow" pathLength="100" filter="url(#chargeEdgeBlur)"
+                            d="M120 3 H210 A27 27 0 0 1 237 30 V450 A27 27 0 0 1 210 477 H30 A27 27 0 0 1 3 450 V30 A27 27 0 0 1 30 3 H120 Z"/>
+                      <path class="charge-edge-line" id="chargeEdgePath" pathLength="100"
+                            d="M120 3 H210 A27 27 0 0 1 237 30 V450 A27 27 0 0 1 210 477 H30 A27 27 0 0 1 3 450 V30 A27 27 0 0 1 30 3 H120 Z"/>
+                    </g>
+                    <circle class="charge-edge-tip" id="chargeEdgeTip" cx="120" cy="3" r="3.4"/>
                   </svg>
-                  <div class="charge-center">
-                    <svg class="bolt-ic" viewBox="0 0 24 24" fill="currentColor">
-                      <path d="M13.2 2L5 13.4h6.1L9.9 22 19 10.6h-6.1L13.2 2z"/>
-                    </svg>
-                    <div class="charge-pct" id="chargePct">84<span>%</span></div>
-                  </div>
+                </div>
+
+                <div class="charge-center">
+                  <svg class="bolt-ic" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                    <path d="M13.2 2L5 13.4h6.1L9.9 22 19 10.6h-6.1L13.2 2z"/>
+                  </svg>
+                  <div class="charge-pct" id="chargePct">84<span>%</span></div>
                 </div>
               </div>
 
@@ -286,13 +306,198 @@
                 <div class="power-text">请连接电源线后<br>绑定手机</div>
               </div>
 
-              <!-- 覆盖层：喝水提醒 -->
+              <!-- 覆盖层：喝水提醒（四种可切换动效，默认「水滴灌注」） -->
               <div class="overlay ov-remind" id="ovRemind">
-                <div class="remind-aura"></div>
-                <svg class="drop-ic" viewBox="0 0 24 24" fill="currentColor">
-                  <path d="M12 2.6C12 2.6 5.5 10.1 5.5 14.8a6.5 6.5 0 0 0 13 0C18.5 10.1 12 2.6 12 2.6z"/>
-                </svg>
-                <div class="remind-title">DRINK</div>
+                <div class="remind-scene" id="remindScene" data-anim="suction">
+
+                  <!-- 0 · 液态吸水：空吸管 → 水从管底被吸上来 → 杯内水位下降 → 喝空/续杯 -->
+                  <div class="ra ra-suction">
+                    <svg class="ra-art" viewBox="0 0 240 480" aria-hidden="true">
+                      <defs>
+                        <linearGradient id="lsWater" x1="0" y1="0" x2="0" y2="1">
+                          <stop offset="0" stop-color="#D6F8FF" stop-opacity=".92"/><stop offset=".18" stop-color="#8CE0FF" stop-opacity=".88"/><stop offset=".55" stop-color="#2E9EF5" stop-opacity=".8"/><stop offset="1" stop-color="#0451A8" stop-opacity=".9"/>
+                        </linearGradient>
+                        <linearGradient id="lsColumn" x1="0" y1="0" x2="0" y2="1">
+                          <stop offset="0" stop-color="#5AC8FA"/><stop offset=".55" stop-color="#8CE0FF"/><stop offset="1" stop-color="#EAF9FF"/>
+                        </linearGradient>
+                        <clipPath id="lsTubeClip"><rect x="-2.5" y="-500" width="5" height="500"/></clipPath>
+                      </defs>
+
+                      <g transform="translate(150 478) rotate(13)">
+                        <path class="ls-straw-fill" d="M0 0L0 -500"/>
+                        <path class="ls-straw-line" d="M-3.5 0L-3.5 -500"/>
+                        <path class="ls-straw-line" d="M3.5 0L3.5 -500"/>
+                        <g clip-path="url(#lsTubeClip)">
+                          <rect class="ls-column" x="-2.5" y="0" width="5" height="500" rx="2.5"/>
+                        </g>
+                      </g>
+
+                      <g class="ls-sway">
+                        <g class="ls-liquid">
+                          <path class="ls-water" d="M-24 226Q40 222 100 224T240 226T300 226L300 500L-24 500Z"/>
+                          <path class="ls-surface" d="M-24 226Q40 222 100 224T240 226T300 226"/>
+                          <ellipse class="ls-caustic" cx="76" cy="300" rx="42" ry="12"/>
+                          <ellipse class="ls-caustic" cx="190" cy="330" rx="30" ry="9"/>
+                          <ellipse class="ls-caustic b" cx="110" cy="354" rx="24" ry="8"/>
+                          <circle class="ls-bub" cx="118" cy="294" r="2.2"/>
+                          <circle class="ls-bub b2" cx="174" cy="316" r="1.7"/>
+                        </g>
+                      </g>
+                    </svg>
+                    <div class="ls-scrim"></div>
+                    <div class="ra-title">DRINK</div>
+                  </div>
+
+                  <!-- 0 · 吸管杯：弯吸管伸出画面，水位三口下降；几颗水珠落下续满 -->
+                  <div class="ra ra-straw">
+                    <div class="ra-aura" style="top:200px"></div>
+                    <svg class="ra-art" viewBox="0 0 240 480" aria-hidden="true">
+                      <defs>
+                        <clipPath id="sgClip">
+                          <path d="M82 150L86 264q1 16 18 16h32q17 0 18-16l4-114z"/>
+                        </clipPath>
+                        <linearGradient id="sgWater" x1="0" y1="0" x2="0" y2="1">
+                          <stop offset="0" stop-color="#A8ECFF" stop-opacity=".78"/><stop offset="1" stop-color="#0A84FF" stop-opacity=".55"/>
+                        </linearGradient>
+                      </defs>
+
+                      <ellipse class="sg-shadow" cx="120" cy="294" rx="46" ry="6"/>
+
+                      <g>
+                        <!-- 杯身 -->
+                        <g>
+                          <path class="sg-glass" d="M82 150L86 264q1 16 18 16h32q17 0 18-16l4-114z"/>
+                          <ellipse class="sg-rim" cx="120" cy="150" rx="38" ry="6"/>
+                          <g clip-path="url(#sgClip)">
+                            <g class="sg-liquid">
+                              <g class="sg-drift">
+                                <path d="M68 190q9-4 18 0t18 0t18 0t18 0t18 0t18 0v130H68z" fill="url(#sgWater)"/>
+                                <path d="M68 190q9-4 18 0t18 0t18 0t18 0t18 0t18 0" fill="none" stroke="#D9F7FF" stroke-width="2.2"/>
+                              </g>
+                              <circle class="sg-bub" cx="104" cy="252" r="2.4"/>
+                              <circle class="sg-bub b2" cx="132" cy="258" r="1.8"/>
+                            </g>
+                            <path class="sg-gloss" d="M93 160c-1 24-1 60 0 88 4 2 7 2 11 0-1-28-1-64 0-88-3-2-8-2-11 0z"/>
+                          </g>
+                        </g>
+
+                        <!-- 弯吸管 -->
+                        <g>
+                          <path class="sg-straw-edge" d="M128 262L140 200Q142 190 152 188L206 -10"/>
+                          <path class="sg-straw-core" d="M128 262L140 200Q142 190 152 188L206 -10"/>
+                          <path class="sg-straw-hi" d="M124 260L136 200"/>
+                          <circle class="sg-straw-bub" cx="129" cy="258" r="2"/>
+                          <circle class="sg-straw-bub b2" cx="129" cy="258" r="1.6"/>
+                          <circle class="sg-straw-bub b3" cx="129" cy="258" r="1.4"/>
+                        </g>
+
+                        <!-- 续杯水珠 -->
+                        <g class="sg-refill">
+                          <circle class="sg-refill-drop" cx="100" cy="88" r="2.2"/>
+                          <circle class="sg-refill-drop d2" cx="105" cy="84" r="1.8"/>
+                          <circle class="sg-refill-drop d3" cx="96" cy="92" r="1.6"/>
+                        </g>
+
+                        <circle class="sg-drop" cx="148" cy="200" r="2.4"/>
+                      </g>
+                    </svg>
+                    <div class="ra-title">DRINK</div>
+                  </div>
+
+                  <!-- A · 水滴灌注：细描边水滴 → 水位上涨 → 满水发光 → 排空 -->
+                  <div class="ra ra-fill">
+                    <div class="ra-aura" style="top:196px"></div>
+                    <svg class="ra-art" viewBox="0 0 240 480" aria-hidden="true">
+                      <defs>
+                        <clipPath id="rfClip">
+                          <path d="M12 2.6C12 2.6 5.5 10.1 5.5 14.8a6.5 6.5 0 0 0 13 0C18.5 10.1 12 2.6 12 2.6z"/>
+                        </clipPath>
+                        <linearGradient id="rfGrad" x1="0" y1="0" x2="0" y2="1">
+                          <stop offset="0" stop-color="#8CE0FF"/><stop offset="1" stop-color="#0A84FF"/>
+                        </linearGradient>
+                        <radialGradient id="rfShineGrad" cx=".5" cy=".5" r=".5">
+                          <stop offset="0" stop-color="#fff" stop-opacity=".5"/><stop offset="1" stop-color="#fff" stop-opacity="0"/>
+                        </radialGradient>
+                      </defs>
+                      <g transform="translate(72 145) scale(4.4)">
+                        <g clip-path="url(#rfClip)">
+                          <g class="rf-liquid">
+                            <g class="rf-drift">
+                              <path d="M-24 0q3-1.1 6 0t6 0t6 0t6 0t6 0t6 0t6 0t6 0t6 0t6 0t6 0t6 0v30h-72z" fill="url(#rfGrad)"/>
+                              <path d="M-24 0q3-1.1 6 0t6 0t6 0t6 0t6 0t6 0t6 0t6 0t6 0t6 0t6 0t6 0" fill="none" stroke="#C8F2FF" stroke-width=".45" opacity=".9"/>
+                            </g>
+                            <circle class="rf-bubble" cx="9" cy="12" r=".9"/>
+                            <circle class="rf-bubble b2" cx="14" cy="15" r=".7"/>
+                            <circle class="rf-bubble b3" cx="11.5" cy="17" r="1.1"/>
+                          </g>
+                          <g class="rf-shine">
+                            <ellipse cx="8" cy="12" rx="2.4" ry="6" fill="url(#rfShineGrad)" transform="rotate(32 8 12)"/>
+                          </g>
+                        </g>
+                        <path class="rf-outline" d="M12 2.6C12 2.6 5.5 10.1 5.5 14.8a6.5 6.5 0 0 0 13 0C18.5 10.1 12 2.6 12 2.6z"/>
+                      </g>
+                    </svg>
+                    <div class="ra-title">DRINK</div>
+                  </div>
+
+                  <!-- B · 滴水涟漪：大水滴常驻，小水珠从底部脱出落入水面 -->
+                  <div class="ra ra-drip">
+                    <div class="ra-aura" style="top:212px"></div>
+                    <svg class="ra-art" viewBox="0 0 240 480" aria-hidden="true">
+                      <defs>
+                        <linearGradient id="rdGrad" x1="0" y1="0" x2="0" y2="1">
+                          <stop offset="0" stop-color="#8CE0FF"/><stop offset="1" stop-color="#0A84FF"/>
+                        </linearGradient>
+                        <radialGradient id="rdShine" cx=".32" cy=".28" r=".5">
+                          <stop offset="0" stop-color="#fff" stop-opacity=".75"/><stop offset="1" stop-color="#fff" stop-opacity="0"/>
+                        </radialGradient>
+                      </defs>
+                      <ellipse class="rd-water" cx="120" cy="286" rx="64" ry="8.5"/>
+                      <ellipse class="rd-water-2" cx="120" cy="286" rx="96" ry="14"/>
+                      <ellipse class="rd-glowring" cx="120" cy="286" rx="15" ry="4"/>
+                      <ellipse class="rd-ring r1" cx="120" cy="286" rx="15" ry="4"/>
+                      <ellipse class="rd-ring r2" cx="120" cy="286" rx="15" ry="4"/>
+                      <ellipse class="rd-ring r3" cx="120" cy="286" rx="15" ry="4"/>
+                      <g transform="translate(84 160) scale(3)">
+                        <g class="rd-float">
+                          <path d="M12 2.6C12 2.6 5.5 10.1 5.5 14.8a6.5 6.5 0 0 0 13 0C18.5 10.1 12 2.6 12 2.6z" fill="url(#rdGrad)"/>
+                          <ellipse cx="9.4" cy="13.2" rx="2.1" ry="3.1" fill="url(#rdShine)" transform="rotate(-24 9.4 13.2)"/>
+                        </g>
+                      </g>
+                      <circle class="rd-bead" cx="120" cy="219" r="5"/>
+                      <circle class="rd-splash s1" cx="114" cy="278" r="2.4"/>
+                      <circle class="rd-splash s2" cx="127" cy="278" r="2"/>
+                    </svg>
+                    <div class="ra-title">DRINK</div>
+                  </div>
+
+                  <!-- C · 呼吸脉冲：实心水滴 + 三圈错相声呐波，最克制省电 -->
+                  <div class="ra ra-pulse">
+                    <div class="ra-aura" style="top:202px"></div>
+                    <svg class="ra-art" viewBox="0 0 240 480" aria-hidden="true">
+                      <defs>
+                        <linearGradient id="rpGrad" x1="0" y1="0" x2="0" y2="1">
+                          <stop offset="0" stop-color="#8CE0FF"/><stop offset="1" stop-color="#0A84FF"/>
+                        </linearGradient>
+                        <radialGradient id="rpShine" cx=".3" cy=".26" r=".5">
+                          <stop offset="0" stop-color="#fff" stop-opacity=".8"/><stop offset="1" stop-color="#fff" stop-opacity="0"/>
+                        </radialGradient>
+                      </defs>
+                      <ellipse class="rp-ring g" cx="120" cy="202" rx="26" ry="26"/>
+                      <ellipse class="rp-ring r1" cx="120" cy="202" rx="26" ry="26"/>
+                      <ellipse class="rp-ring r2" cx="120" cy="202" rx="26" ry="26"/>
+                      <ellipse class="rp-ring r3" cx="120" cy="202" rx="26" ry="26"/>
+                      <g transform="translate(88 170) scale(2.6667)">
+                        <g class="rp-drop">
+                          <path d="M12 2.6C12 2.6 5.5 10.1 5.5 14.8a6.5 6.5 0 0 0 13 0C18.5 10.1 12 2.6 12 2.6z" fill="url(#rpGrad)"/>
+                          <ellipse cx="9.4" cy="13.2" rx="2.1" ry="3.1" fill="url(#rpShine)" transform="rotate(-24 9.4 13.2)"/>
+                        </g>
+                      </g>
+                    </svg>
+                    <div class="ra-title">DRINK</div>
+                  </div>
+
+                </div>
               </div>
 
               <!-- 覆盖层：纯黑息屏（无任何显示） -->
@@ -463,6 +668,18 @@
       </div>
     </section>
 
+    <!-- 喝水提醒动效 -->
+    <section class="ins-group">
+      <div class="ins-title">喝水提醒动效</div>
+      <div class="seg remind-seg" id="remindSeg">
+        <button data-anim="suction" class="on">液态吸水</button>
+        <button data-anim="fill">灌注</button>
+        <button data-anim="drip">滴落</button>
+        <button data-anim="pulse">脉冲</button>
+      </div>
+      <p class="remind-hint">点选即预览；再次点击「喝水提醒」可收起</p>
+    </section>
+
     <!-- 设备状态（设计稿：未连接电源 / 低电量） -->
     <section class="ins-group">
       <div class="ins-title">设备状态</div>
@@ -484,6 +701,7 @@
       <ul>
         <li><b>纯显示屏幕</b>：0.9"（<code>10.2 × 20.4 mm</code>）无触控，交互条无发光/显示功能。</li>
         <li><b>两步解锁</b>：息屏/锁定时长按 1s 蓄能 → 右滑解锁，<b>必定落在入户页</b>（小宠物 · 水温 · 剩余水量）；顶部颜色点表示点亮状态，低电量时变红、宠物犯困。</li>
+        <li><b>连接电源</b>：屏幕边缘渐变从 12 点顺时针跑到当前电量，正常为绿色；低于 20% 时边缘进度与电量数字一起转红。</li>
         <li><b>左右滑动</b>：解锁后切换视图（首页 · 水温 · 饮水 · UV）。</li>
         <li><b>单击 / 双击</b>：单击执行主操作（首页轻拍宠物有反馈）；双击回首页（在首页则息屏）。</li>
         <li><b>长按 1s</b>：解锁后启停 UV 杀菌；30 秒无操作自动息屏上锁。</li>
@@ -495,6 +713,6 @@
   </aside>
 
 </div>
-<script src="app.js?v=20261213-33"></script>
+    <script src="app.js?v=20261213-41"></script>
 </body>
 </html>

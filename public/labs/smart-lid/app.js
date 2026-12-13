@@ -10,6 +10,8 @@
 
   const RING_C = 2 * Math.PI * 80;  // 主圆环（r=80，stroke 16）≈ 502.655
   const LOCK_C = RING_C;            // 解锁圆环与主圆环同径（r=80）
+  const LOW_BATTERY = 20;           // 低于此电量：连接点 / 充电边缘进度转红
+  const CHARGE_SWEEP_MS = 1300;     // 插电后边缘渐变跑到当前电量的时长
   const GLANCE_WATER_NECK_TOP = 5.2;   // 水温页水量图标：瓶口全满水位（SVG 用户坐标）
   const GLANCE_WATER_BOTTOM = 28.8;    // 空瓶水位（落在瓶身裁剪区之下）
   const BOTTLE_STEP_ML = 20;        // 瓶内水量显示刻度：20ml
@@ -82,9 +84,12 @@
   const ovHot = $("#ovHot");
   const hotTemp = $("#hotTemp");
   const ovCharge = $("#ovCharge");
-  const chargeCircle = $("#chargeCircle");
   const chargePct = $("#chargePct");
+  const chargeEdgeFill = $("#chargeEdgeFill");
+  const chargeEdgePath = $("#chargeEdgePath");
+  const chargeEdgeTip = $("#chargeEdgeTip");
   const ovRemind = $("#ovRemind");
+  const remindScene = $("#remindScene");
   const ovSleep = $("#ovSleep");
   const ovLock = $("#ovLock");
   const lockCircle = $("#lockCircle");
@@ -101,6 +106,7 @@
   const btnReset = $("#btnReset");
   const btnLowBat = $("#btnLowBat");
   const btnPower = $("#btnPower");
+  const remindSegBtns = $$("#remindSeg button");
 
   /* ---------------------- 应用状态 ---------------------- */
   const S = {
@@ -131,6 +137,7 @@
     charging: false,
     unpowered: false,
     reminding: false,
+    remindAnim: "suction", // suction | fill | drip | pulse
   };
 
   /* ---------------------- 全屏居中大图标瞬时反馈 HUD ---------------------- */
@@ -159,7 +166,7 @@
   const MOOD_LABEL = { happy: "好奇", cold: "发抖", hot: "冒汗", sleepy: "困倦" };
 
   function updateHome() {
-    const low = S.battery < 20;
+    const low = S.battery < LOW_BATTERY;
     let mood = "happy";
 
     if (low) mood = "sleepy";
@@ -617,14 +624,104 @@
     }, 1000);
   }
 
+  /* ---------------------- 充电边缘渐变：插电后跑到当前电量 ---------------------- */
+  let chargeRAF = 0;
+  let chargeStartTimer = null;
+  let chargeSettleTimer = null;
+  let chargeLevel = 0;   // 当前已经画到的进度 0..1
+  let chargeTo = 0;
+
+  // 边缘路径 pathLength=100：dashoffset 100 → 0 就是“从 12 点顺时针填满一圈”。
+  // 端点小光点跟着路径走，最后停在当前电量处。
+  function paintCharge(p) {
+    p = Math.max(0, Math.min(1, p));
+    chargeLevel = p;
+    chargeEdgeFill.style.strokeDashoffset = (100 - p * 100).toFixed(2);
+
+    if (p > 0.0001) {
+      const len = chargeEdgePath.getTotalLength();
+      const pt = chargeEdgePath.getPointAtLength(len * p);
+      chargeEdgeTip.setAttribute("cx", pt.x.toFixed(2));
+      chargeEdgeTip.setAttribute("cy", pt.y.toFixed(2));
+      chargeEdgeTip.style.opacity = "1";
+    } else {
+      chargeEdgeTip.style.opacity = "0";
+    }
+  }
+
+  function settleCharge() {
+    ovCharge.classList.remove("settled");
+    void ovCharge.offsetWidth;
+    ovCharge.classList.add("settled");
+    clearTimeout(chargeSettleTimer);
+    chargeSettleTimer = setTimeout(() => ovCharge.classList.remove("settled"), 560);
+  }
+
+  function animateCharge(target, from, duration = CHARGE_SWEEP_MS) {
+    cancelAnimationFrame(chargeRAF);
+    chargeRAF = 0;
+    clearTimeout(chargeSettleTimer);
+    ovCharge.classList.remove("settled");
+
+    const fromP = Math.max(0, Math.min(1, from));
+    chargeTo = Math.max(0, Math.min(1, target));
+
+    // 系统开启“减弱动态效果”时直接落到当前电量，不做长扫动画
+    if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      paintCharge(chargeTo);
+      settleCharge();
+      return;
+    }
+
+    let start = 0;
+    const step = (now) => {
+      if (!start) start = now;
+      const raw = Math.min(1, (now - start) / duration);
+      const p = 1 - Math.pow(1 - raw, 1.45); // 与长按解锁同一条蓄能缓动
+      paintCharge(fromP + (chargeTo - fromP) * p);
+      if (raw < 1) {
+        chargeRAF = requestAnimationFrame(step);
+      } else {
+        chargeRAF = 0;
+        settleCharge();
+      }
+    };
+    chargeRAF = requestAnimationFrame(step);
+  }
+
+  function startChargeSweep() {
+    clearTimeout(chargeStartTimer);
+    paintCharge(0);
+    // 等覆盖层淡入一小拍再起跑，避免动画被开场黑场吃掉
+    chargeStartTimer = setTimeout(() => animateCharge(S.battery / 100, 0), 110);
+  }
+
+  function stopChargeSweep() {
+    clearTimeout(chargeStartTimer);
+    cancelAnimationFrame(chargeRAF);
+    chargeRAF = 0;
+    clearTimeout(chargeSettleTimer);
+    ovCharge.classList.remove("settled");
+    paintCharge(0);
+    chargeTo = 0;
+  }
+
   /* ---------------------- 电量 & 覆盖态 ---------------------- */
   function renderBattery() {
     // 设计稿：平时顶部只留青色连接点，低电量时整点变红
-    const low = S.battery < 20;
+    const low = S.battery < LOW_BATTERY;
     sbLinkDot.classList.toggle("low", low);
     sbLinkDot.title = low ? `Low battery · ${S.battery}%` : "Connected";
     chargePct.innerHTML = `${S.battery}<span>%</span>`;
-    chargeCircle.style.strokeDashoffset = (RING_C * (1 - S.battery / 100)).toFixed(2);
+    ovCharge.classList.toggle("low", low);
+
+    const target = S.battery / 100;
+    if (S.charging) {
+      // 充电中电量变化（例如切到低电演示）时，从当前弧长接着跑到新电量
+      if (Math.abs(chargeTo - target) > 0.0001) animateCharge(target, chargeLevel);
+    } else {
+      paintCharge(target); // 未展示时先把边缘停在当前电量，下次插电重新起跑
+    }
     updateHome();
   }
 
@@ -638,14 +735,39 @@
     return null;
   }
 
+  function renderRemindAnim() {
+    remindScene.dataset.anim = S.remindAnim;
+    remindSegBtns.forEach((btn) => {
+      btn.classList.toggle("on", btn.dataset.anim === S.remindAnim);
+    });
+  }
+
+  function replayRemindAnim() {
+    const ra = remindScene.querySelector(`.ra-${S.remindAnim}`);
+    if (!ra) return;
+    ra.getAnimations({ subtree: true }).forEach((a) => {
+      try { a.currentTime = 0; } catch (e) {}
+    });
+  }
+
+  let prevOverlayId = null;
+
   function renderOverlays() {
     const ov = activeOverlay();
+    if (ov === "remind" && prevOverlayId !== "remind") replayRemindAnim();
+    prevOverlayId = ov;
+    const wasCharge = ovCharge.classList.contains("show");
     ovSleep.classList.toggle("show", ov === "sleep");
     ovLock.classList.toggle("show", ov === "lock");
     ovCharge.classList.toggle("show", ov === "charge");
+    ovCharge.classList.toggle("low", S.battery < LOW_BATTERY);
     ovPower.classList.toggle("show", ov === "unpowered");
     ovRemind.classList.toggle("show", ov === "remind");
     ovHot.classList.toggle("show", ov === "hot");
+
+    // 每次插电（进入充电覆盖态）都把边缘从 0 跑到当前电量；退出时收起
+    if (ov === "charge" && !wasCharge) startChargeSweep();
+    else if (ov !== "charge" && wasCharge) stopChargeSweep();
 
     // 设计稿：锁屏/息屏不显示状态栏；其余覆盖态保留右上角连接点但不显示页码点
     statusBar.style.opacity = (ov === "sleep" || ov === "lock") ? "0" : "1";
@@ -663,7 +785,7 @@
     let color = getThermalInfo(S.temp).aura;
     if (ov === "sleep") color = "rgba(0, 0, 0, 0)";
     else if (ov === "lock") color = S.unlockStep === 1 ? "rgba(90, 200, 250, .14)" : "rgba(255, 255, 255, .04)";
-    else if (ov === "charge") color = "rgba(48, 209, 88, .15)";
+    else if (ov === "charge") color = S.battery < LOW_BATTERY ? "rgba(255, 69, 58, .16)" : "rgba(48, 209, 88, .15)";
     else if (ov === "remind") color = "rgba(90, 200, 250, .18)";
     else if (ov === "hot") color = "rgba(255, 69, 58, .20)";
     else if (S.page === 2) color = "rgba(90, 200, 250, .14)";
@@ -1106,10 +1228,30 @@
 
   btnRemind.addEventListener("click", () => {
     S.sleeping = false;
+    S.locked = false;
+    S.unlockStep = 0;
+    resetLockVisual();
     S.charging = false;
     S.reminding = !S.reminding;
     renderOverlays();
     resetIdleTimer();
+  });
+
+  remindSegBtns.forEach((btn) => {
+    btn.addEventListener("click", () => {
+      S.remindAnim = btn.dataset.anim;
+      S.sleeping = false;
+      S.locked = false;
+      S.unlockStep = 0;
+      resetLockVisual();
+      S.charging = false;
+      S.unpowered = false;
+      S.reminding = true;
+      renderRemindAnim();
+      renderOverlays();
+      replayRemindAnim();
+      resetIdleTimer();
+    });
   });
 
   btnCharge.addEventListener("click", () => {
@@ -1217,6 +1359,7 @@
   renderHydration(false);
   renderUV();
   renderBattery();
+  renderRemindAnim();
   renderOverlays();
   setPage(0);
   setMode("focus");
