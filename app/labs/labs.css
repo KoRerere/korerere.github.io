@@ -1,6 +1,7 @@
 /*
  * Standalone shell for /labs. This page shows one prototype and shares nothing with the
  * component library: no site chrome, no theme tokens, no shared typography.
+ * The palette follows the prototype's own paper-and-ink workbench.
  */
 
 .labs-shell {
@@ -8,10 +9,10 @@
   flex-direction: column;
   min-height: 100vh;
   overflow: hidden;
-  background: #050506;
-  color: #eceae5;
-  color-scheme: dark;
-  font-family: ui-monospace, "SF Mono", Menlo, monospace;
+  background: #f1ece2;
+  color: #1b1815;
+  color-scheme: light;
+  font-family: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
 }
 
 /* Dynamic viewport units where supported, so mobile browser chrome cannot clip the frame. */
@@ -25,38 +26,12 @@
   display: flex;
   flex: 0 0 auto;
   align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  height: 46px;
-  padding: 0 12px 0 16px;
-  border-bottom: 1px solid rgb(255 255 255 / 8%);
-  background: #08080a;
-}
-
-.labs-bar__title {
-  display: flex;
-  align-items: baseline;
-  gap: 12px;
-  min-width: 0;
-  margin: 0;
-  font-size: 10.5px;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-}
-
-.labs-bar__mark {
-  flex: 0 0 auto;
-  color: #f4f1ea;
-  font-weight: 600;
-}
-
-.labs-bar__spec {
-  overflow: hidden;
-  color: rgb(236 234 229 / 42%);
-  font-size: 10px;
-  letter-spacing: 0.1em;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  justify-content: flex-end;
+  gap: 6px;
+  height: 44px;
+  padding: 0 10px;
+  border-bottom: 1px solid rgb(27 24 21 / 10%);
+  background: #f8f5ef;
 }
 
 .labs-bar__actions {
@@ -70,10 +45,10 @@
 .labs-bar__open {
   position: relative;
   padding: 7px 10px;
-  border: 1px solid rgb(255 255 255 / 14%);
+  border: 1px solid rgb(27 24 21 / 18%);
   border-radius: 3px;
   background: transparent;
-  color: rgb(236 234 229 / 78%);
+  color: rgb(27 24 21 / 72%);
   font: inherit;
   font-size: 10px;
   letter-spacing: 0.14em;
@@ -88,14 +63,14 @@
 
 .labs-bar__button:hover,
 .labs-bar__open:hover {
-  border-color: rgb(255 255 255 / 34%);
-  background: rgb(255 255 255 / 4%);
-  color: #fff;
+  border-color: rgb(27 24 21 / 40%);
+  background: rgb(27 24 21 / 4%);
+  color: #1b1815;
 }
 
 .labs-bar__button:focus-visible,
 .labs-bar__open:focus-visible {
-  outline: 1px solid #5ac8fa;
+  outline: 1px solid #0b5c9e;
   outline-offset: 2px;
 }
 
@@ -113,7 +88,7 @@
   position: relative;
   flex: 1 1 auto;
   min-height: 0;
-  background: #050506;
+  background: #f1ece2;
 }
 
 /* Absolute fill: percentage heights are unreliable inside a flex item. */
@@ -129,11 +104,7 @@
 @media (width <= 640px) {
   .labs-bar {
     height: 42px;
-    padding: 0 8px 0 12px;
-  }
-
-  .labs-bar__spec {
-    display: none;
+    padding: 0 8px;
   }
 
   .labs-bar__button,

@@ -28,17 +28,13 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#08080a",
+  themeColor: "#f8f5ef",
 };
 
 export default function LabsPage() {
   return (
     <main className="labs-shell">
       <header className="labs-bar">
-        <p className="labs-bar__title">
-          <span className="labs-bar__mark">Smart Lid</span>
-          <span className="labs-bar__spec">0.9″ · 1:2 · 10.2 × 20.4 mm</span>
-        </p>
         <div className="labs-bar__actions">
           <ShareButton />
           <a className="labs-bar__open" href={DEMO_PATH} target="_blank" rel="noreferrer">

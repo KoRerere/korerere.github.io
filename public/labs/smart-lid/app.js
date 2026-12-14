@@ -36,7 +36,6 @@
   const statusBar = $("#statusBar");
   const pageDots = $("#pageDots");
   const dots = $$("#pageDots i");
-  const ambientAura = $("#ambientAura");
   const hudFlash = $("#hudFlash");
   const hudIcon = $("#hudIcon");
   const hudText = $("#hudText");
@@ -448,16 +447,15 @@
     views.forEach((v, i) => v.classList.toggle("active", i === S.page));
     dots.forEach((d, i) => d.classList.toggle("on", i === S.page));
     pageSegBtns.forEach((b, i) => b.classList.toggle("on", i === S.page));
-    updateAmbient();
     resetIdleTimer();
   }
 
   /* ---------------------- 水温渲染 ---------------------- */
   function getThermalInfo(t) {
-    if (t <= 15) return { zone: "cold", label: "COLD", aura: "rgba(90, 200, 250, .14)" };
-    if (t <= 55) return { zone: "warm", label: "IDEAL", aura: "rgba(90, 200, 250, .09)" };
-    if (t < 75)  return { zone: "hot",  label: "WARM", aura: "rgba(255, 159, 10, .13)" };
-    return { zone: "danger", label: "HOT", aura: "rgba(255, 69, 58, .18)" };
+    if (t <= 15) return { zone: "cold", label: "COLD" };
+    if (t <= 55) return { zone: "warm", label: "IDEAL" };
+    if (t < 75)  return { zone: "hot",  label: "WARM" };
+    return { zone: "danger", label: "HOT" };
   }
 
   function setTemp(t) {
@@ -477,11 +475,12 @@
       </svg></span>`;
 
     tempSlider.value = S.temp;
-    simTempVal.textContent = `${S.temp}°C`;
+    tempSlider.style.setProperty("--p", `${knobPct(S.temp).toFixed(1)}%`);
+    simTempVal.innerHTML = `${S.temp}<span class="u">°C</span>`;
+    simTempVal.dataset.zone = info.zone;
     tempPresets.forEach((b) => b.classList.toggle("on", Number(b.dataset.temp) === S.temp));
 
     renderOverlays();
-    updateAmbient();
     updateHome();
     resetIdleTimer();
   }
@@ -585,7 +584,6 @@
       uvCircle.style.strokeDashoffset = RING_C.toFixed(2);
       uvStatus.textContent = "UV 关闭";
     }
-    updateAmbient();
   }
 
   function toggleUV() {
@@ -777,21 +775,6 @@
     btnPower.classList.toggle("active", S.unpowered);
     btnSleep.classList.toggle("active", S.sleeping || S.locked);
     btnRemind.classList.toggle("active", S.reminding);
-    updateAmbient();
-  }
-
-  function updateAmbient() {
-    const ov = activeOverlay();
-    let color = getThermalInfo(S.temp).aura;
-    if (ov === "sleep") color = "rgba(0, 0, 0, 0)";
-    else if (ov === "lock") color = S.unlockStep === 1 ? "rgba(90, 200, 250, .14)" : "rgba(255, 255, 255, .04)";
-    else if (ov === "charge") color = S.battery < LOW_BATTERY ? "rgba(255, 69, 58, .16)" : "rgba(48, 209, 88, .15)";
-    else if (ov === "remind") color = "rgba(90, 200, 250, .18)";
-    else if (ov === "hot") color = "rgba(255, 69, 58, .20)";
-    else if (S.page === 2) color = "rgba(90, 200, 250, .14)";
-    else if (S.page === 3) color = S.uvRunning ? "rgba(191, 90, 242, .20)" : "rgba(191, 90, 242, .10)";
-
-    ambientAura.style.background = `radial-gradient(circle, ${color} 0%, rgba(0, 0, 0, 0) 68%)`;
   }
 
   function wake() {
