@@ -297,22 +297,41 @@ html, body {
   left: 0;
   right: 0;
   height: 52px;
-  z-index: 10;
+  z-index: 25;
   pointer-events: none;
   transition: opacity .35s var(--ease);
 }
+.sb-time {
+  position: absolute;
+  top: 14px;
+  left: 18px;
+  font-family: var(--font);
+  font-size: 24px;
+  font-weight: 600;
+  line-height: 26px;
+  letter-spacing: 1.4px;
+  color: rgba(245, 245, 247, .86);
+  font-variant-numeric: tabular-nums;
+}
 .sb-dot {
   position: absolute;
-  top: 24px;
-  right: 24px;
+  top: 18px;
+  right: 18px;
   width: 16px;
   height: 16px;
   border-radius: 50%;
   background: var(--cyan);
   transition: background .4s var(--ease);
+  box-shadow: 0 0 10px rgba(90, 200, 250, .8);
 }
 .sb-dot.low {
   background: var(--red);
+  box-shadow: 0 0 10px rgba(255, 69, 58, .8);
+}
+/* 低电量提示页沿用设计稿的青色连接点，红色只用于普通页面的低电状态 */
+.status-bar.on-lowbat .sb-dot {
+  background: var(--cyan);
+  box-shadow: 0 0 10px rgba(90, 200, 250, .8);
 }
 
 .pager {
@@ -345,7 +364,7 @@ html, body {
   border-radius: 20px;
 }
 
-/* ---------- View 0 · 入户页（Figma 17-48：蓝色小宠物 + 水温） ---------- */
+/* ---------- View 1 · 入户页（Figma 17-48：蓝色小宠物 + 水温） ---------- */
 .v-home { padding: 0; }
 
 .pet-glow {
@@ -390,7 +409,7 @@ html, body {
   transform-origin: center;
 }
 .bot-breathe { animation: botBreathe 6.5s var(--wos-breathe) infinite; }
-.bot-avatar { transition: opacity .4s var(--ease); }
+.bot-avatar { transition: opacity .6s var(--ease), filter .6s var(--ease); }
 .bot-body { fill: url(#botBodyGrad); }
 
 .bot-eye-unit { transition: opacity .2s var(--ease); }
@@ -443,35 +462,57 @@ html, body {
   32%           { transform: translateX(1.2px); }
 }
 
-/* 困：眼睛合上 + Zzz + 呼吸放慢 */
-.pet-stage[data-mood="sleepy"] .bot-eye-mood { transform: scaleY(.12); }
+/* 困：打盹循环（JS 驱动眼皮下垂 / 点头 / 惊醒），身体软软地呼吸，Zzz 在睡着时飘出 */
+.pet-stage[data-mood="sleepy"] .bot-eye-mood { transform: none; }
 .pet-stage[data-mood="sleepy"] .bot-eye { animation: none; }
-.pet-stage[data-mood="sleepy"] .bot-breathe { animation-duration: 9s; }
-.pet-stage[data-mood="sleepy"] .bot-avatar { opacity: .82; }
+.pet-stage[data-mood="sleepy"] .bot-breathe {
+  transform-origin: 50% 100%;
+  animation: botSnooze 4.2s var(--wos-breathe) infinite;
+}
+.pet-stage[data-mood="sleepy"] .bot-avatar { opacity: .9; filter: saturate(.82) brightness(.92); }
+.bot-pop { will-change: transform; }
+@keyframes botSnooze {
+  0%, 100% { transform: scale(1, 1); }
+  50%      { transform: scale(1.018, .978); }
+}
 .pet-zzz {
   position: absolute;
-  top: 36px;
-  right: 6px;
+  top: 10px;
+  left: 166px;
+  width: 60px;
+  height: 70px;
   z-index: 3;
   display: none;
   font-family: var(--font-round);
-  font-weight: 700;
-  color: #c6e6f7;
+  font-weight: 800;
+  color: #cfeaff;
   pointer-events: none;
+  opacity: 0;
+  transition: opacity .9s var(--ease);
 }
 .pet-stage[data-mood="sleepy"] .pet-zzz { display: block; }
+.pet-stage[data-mood="sleepy"].dozing .pet-zzz { opacity: 1; }
 .pet-zzz span {
-  display: block;
-  font-size: 18px;
+  position: absolute;
+  left: 0;
+  bottom: 0;
   line-height: 1;
   opacity: 0;
-  animation: zzzFloat 2.8s ease-in-out infinite;
+  text-shadow: 0 0 6px rgba(110, 192, 246, .55);
+  animation: zzzDrift 3.3s cubic-bezier(.3, .1, .4, 1) infinite;
 }
-.pet-zzz span:nth-child(2) { margin: 2px 0 0 13px; font-size: 12px; animation-delay: 1s; }
-@keyframes zzzFloat {
-  0%   { opacity: 0; transform: translateY(6px); }
-  30%  { opacity: .85; }
-  100% { opacity: 0; transform: translateY(-16px); }
+.pet-zzz span:nth-child(1) { font-size: 10px; }
+.pet-zzz span:nth-child(2) { font-size: 13px; animation-delay: 1.1s; }
+.pet-zzz span:nth-child(3) { font-size: 17px; animation-delay: 2.2s; }
+@keyframes zzzDrift {
+  0%   { opacity: 0;   transform: translate(0, 0) rotate(-6deg) scale(.6); }
+  18%  { opacity: .95; }
+  50%  {               transform: translate(14px, -24px) rotate(-16deg) scale(.95); }
+  75%  { opacity: .7; }
+  100% { opacity: 0;   transform: translate(22px, -50px) rotate(-8deg) scale(1.1); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pet-zzz span { animation-duration: 6s; }
 }
 
 /* 轻拍：眼睛眯起 + 爱心上浮 */
@@ -560,7 +601,7 @@ html, body {
 .home-temp .drop { width: 22px; height: 22px; color: var(--zone-drop); transition: color .4s var(--ease); }
 
 /* 入户页水量：整宽进度条（Figma 17-48：183 × 12，左右 29 / 28）
-   轨道/填充与第二页水量卡同一套（#5ac8fa2e + 蓝青渐变），宽度由瓶内剩余水量驱动 */
+   轨道/填充与水温页水量卡同一套（#5ac8fa2e + 蓝青渐变），宽度由瓶内剩余水量驱动 */
 .home-water-bar {
   position: absolute;
   top: 396px;
@@ -584,7 +625,126 @@ html, body {
   .home-water-bar .hw-fill { transition: none; }
 }
 
-/* ---------- View 1 · 水温 ---------- */
+/* ---------- View 0 · 杯盖状态（光环） ---------- */
+.v-lid {
+  --lid-ring: rgba(245, 245, 247, .38);
+  --lid-glow: transparent;
+  padding: 0;
+}
+/* 未盖好 / 半开 / 开盖：红色等长光环（试色） */
+.v-lid[data-lid="loose"],
+.v-lid[data-ring="blue"] {
+  --lid-ring: #FF453A;
+  --lid-glow: rgba(255, 69, 58, .35);
+}
+.v-lid.holding {
+  --lid-ring: #69E7FF;
+  --lid-glow: rgba(105, 231, 255, .35);
+}
+
+.lid-halo {
+  position: absolute;
+  top: 88px;
+  left: 10px;
+  width: 220px;
+  height: 220px;
+  color: var(--lid-ring);
+}
+.lid-halo-svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+  transform: rotate(-90deg);
+}
+#lidRaysBreathe {
+  transform-box: view-box;
+  transform-origin: 110px 110px;
+}
+#lidRays {
+  transform-box: view-box;
+  transform-origin: 110px 110px;
+}
+.v-lid[data-ring="blue"]:not(.holding) #lidRaysBreathe {
+  animation: lid-rays-breathe 4.2s ease-in-out infinite alternate;
+}
+/* 长按时：光环换成与解锁页一致的等宽蓄能圆环 */
+.v-lid.holding #lidRaysBreathe { opacity: 0; }
+.lid-hold-track,
+.lid-hold-progress {
+  fill: none;
+  stroke-width: 16;
+  opacity: 0;
+}
+.lid-hold-track { stroke: rgba(255, 255, 255, .2); }
+.lid-hold-progress {
+  stroke-linecap: round;
+  transition: stroke-dashoffset .12s linear;
+}
+.v-lid.holding .lid-hold-track,
+.v-lid.holding .lid-hold-progress { opacity: 1; }
+@keyframes lid-rays-breathe {
+  from { transform: scale(1); }
+  to   { transform: scale(1.018); }
+}
+@keyframes lid-ring-spin {
+  to { transform: rotate(360deg); }
+}
+.lid-ray {
+  stroke: var(--lid-ring);
+  stroke-width: 4;
+  stroke-linecap: round;
+  filter: drop-shadow(0 0 5px var(--lid-glow));
+  transition: stroke .3s var(--ease), filter .3s var(--ease), opacity .12s linear;
+}
+.lid-ray.hold-hidden { opacity: 0; }
+.lid-core {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+.lid-state {
+  font-family: var(--font);
+  font-size: 42px;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: .02em;
+  color: var(--ink);
+}
+.lid-lock {
+  position: absolute;
+  top: 352px;
+  left: 24px;
+  right: 24px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  font-size: 30px; /* 已开锁 / 已锁定：放大，和解锁页文字同级 */
+  font-weight: 500;
+  color: var(--red);
+  transition: color .3s var(--ease);
+}
+.lid-lock-ic {
+  width: 32px;
+  height: 32px;
+  flex: none;
+  color: currentColor;
+  transition: color .3s var(--ease);
+}
+.lid-lock-closed { display: none; }
+.lid-lock.locked { color: var(--green); }
+.lid-lock.locked .lid-lock-open { display: none; }
+.lid-lock.locked .lid-lock-closed { display: block; }
+@media (prefers-reduced-motion: reduce) {
+  .lid-ray { transition: none; }
+  .v-lid[data-ring="blue"] #lidRaysBreathe { animation: none; }
+}
+
+/* ---------- View 2 · 水温 ---------- */
 .v-temp { padding: 0; }
 
 /* 区温语义色（数字 / 温度液滴 / 卡片液滴） */
@@ -732,7 +892,7 @@ html, body {
   transition: width .82s var(--wos-snappy);
 }
 
-/* ---------- View 2 · 饮水 ---------- */
+/* ---------- View 3 · 饮水 ---------- */
 .v-hydro { padding: 0; }
 
 .ring-box {
@@ -807,7 +967,8 @@ html, body {
   background: linear-gradient(180deg, #64D2FF 0%, #0A84FF 100%);
   transition: height .72s var(--wos-snappy), opacity .45s var(--wos-page);
 }
-.hbar-chart i.dim { background: #5ac8fa33; }
+/* 未点亮的柱子：不要用 .dim，它是页面上规格标注的全局类（position:absolute）会把柱子顶出卡片 */
+.hbar-chart i.is-off { background: #5ac8fa33; }
 .hbar-foot {
   display: flex;
   justify-content: space-between;
@@ -821,7 +982,7 @@ html, body {
 }
 .hbar-plus { color: var(--cyan); }
 
-/* ---------- View 3 · UV ---------- */
+/* ---------- View 4 · UV ---------- */
 .v-uv { padding: 0; }
 
 .uv-stage {
@@ -930,7 +1091,7 @@ html, body {
   top: 454px;
   left: 50%;
   transform: translateX(-50%);
-  width: 64px;
+  width: 82px;
   height: 10px;
   display: flex;
   gap: 8px;
@@ -965,11 +1126,11 @@ html, body {
   transition: opacity .44s var(--wos-snappy), transform .5s var(--wos-snappy);
 }
 
-/* 防烫（设计稿：告警 48 · 数值 96 · HOT 24） */
+/* 防烫（设计稿 3:1394：告警 120 · 数值 192 · 文案「温度高 / 请稍候饮用」364） */
 .ov-hot { padding: 0; }
 .hot-ic {
   position: absolute;
-  top: 100px;
+  top: 120px;
   left: 50%;
   transform: translateX(-50%);
   width: 48px;
@@ -978,7 +1139,7 @@ html, body {
 }
 .hot-temp {
   position: absolute;
-  top: 172px;
+  top: 192px;
   left: 0;
   right: 0;
   display: flex;
@@ -1007,13 +1168,53 @@ html, body {
 .hot-unit .drop { width: 32px; height: 32px; color: #FE3939; }
 .hot-title {
   position: absolute;
-  top: 316px;
+  top: 364px;
   left: 50%;
   transform: translateX(-50%);
   font-size: 24px;
   font-weight: 600;
-  letter-spacing: 2.4px;
+  line-height: 1.4;
+  text-align: center;
+  white-space: nowrap;
   color: #fff;
+}
+
+/* 杯盖未盖好（手动模拟告警页） */
+.ov-lidwarn { padding: 0; }
+.lidwarn-ic {
+  position: absolute;
+  top: 154px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 52px;
+  height: 52px;
+  color: var(--red);
+}
+.lidwarn-title {
+  position: absolute;
+  top: 230px;
+  left: 0;
+  right: 0;
+  text-align: center;
+  font-family: var(--font);
+  font-size: 32px;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: 0;
+  color: var(--red);
+}
+.lidwarn-sub {
+  position: absolute;
+  top: 279px;
+  left: 0;
+  right: 0;
+  text-align: center;
+  font-family: var(--font);
+  font-size: 24px;
+  font-weight: 500;
+  line-height: 1.2;
+  letter-spacing: 0;
+  color: var(--ink-2);
 }
 
 /* 充电中：屏幕边缘渐变进度 · 插电后从 12 点顺时针跑到当前电量 */
@@ -1074,19 +1275,19 @@ html, body {
 /* 未充到的一段只留极淡的边，让屏幕边界保持完整 */
 .charge-edge-track {
   stroke: var(--charge-soft);
-  stroke-width: 3;
+  stroke-width: 5;
 }
 
 /* 进度：pathLength=100，dashoffset 由 JS 逐帧推进（与长按解锁同一条缓动） */
 .charge-edge-fill { stroke-dasharray: 100; stroke-dashoffset: 100; }
 .charge-edge-glow {
   stroke: url(#chargeEdgeGrad);
-  stroke-width: 10;
+  stroke-width: 14;
   opacity: .44;
 }
 .charge-edge-line {
   stroke: url(#chargeEdgeGrad);
-  stroke-width: 3;
+  stroke-width: 5;
   stroke-linecap: round;
 }
 .charge-edge-tip {
@@ -1112,22 +1313,28 @@ html, body {
   justify-content: center;
   gap: 4px;
 }
+/* 图标与字号字重同低电量页（设计稿 Icon / zap，40px @2×） */
 .bolt-ic {
-  width: 42px;
-  height: 42px;
+  width: 40px;
+  height: 40px;
+  flex: none;
   color: var(--charge-ink);
   filter: drop-shadow(0 0 10px var(--charge-glow));
 }
 .charge-pct {
   font-family: var(--font);
-  font-size: 48px;
+  display: flex;
+  align-items: baseline;
+  gap: 2px;
+  font-size: 40px;
   font-weight: 600;
   line-height: 1;
+  white-space: nowrap;
   color: var(--charge-ink);
   font-variant-numeric: tabular-nums;
   text-shadow: 0 0 18px var(--charge-glow);
 }
-.charge-pct span { font-size: 24px; font-weight: 700; opacity: .85; margin-left: 1px; }
+.charge-pct span { font-size: 24px; font-weight: 700; opacity: .85; }
 
 /* 进度跑到当前电量后，中心轻轻收一下，像长按解锁完成时的那一下 */
 .ov-charge.settled .charge-center { animation: charge-settle .52s var(--wos-snappy); }
@@ -1146,11 +1353,11 @@ html, body {
 .ov-power { padding: 0; }
 .power-ic {
   position: absolute;
-  top: 144px;
+  top: 151px;
   left: 50%;
   transform: translateX(-50%);
-  width: 64px;
-  height: 64px;
+  width: 66px;
+  height: 66px;
   color: #8E8E93;
 }
 .power-text {
@@ -1161,9 +1368,102 @@ html, body {
   font-size: 24px;
   font-weight: 400;
   line-height: 1.4;
-  letter-spacing: 2.4px;
+  letter-spacing: 0;
   color: #fff;
   text-align: center;
+}
+
+/* 低电量提示（设计稿 37:196，120×240 @1× → 240×480 @2×）：无状态栏，闪电 + 电量 + 电池电量低 */
+.ov-lowbat { padding: 0; }
+.lowbat-center {
+  position: absolute;
+  top: calc(50% - 13px);
+  left: 50%;
+  transform: translate(-50%, -50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 20px;
+}
+.lowbat-main {
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 8px;
+}
+.lowbat-bolt {
+  width: 40px;
+  height: 40px;
+  color: var(--red);
+  flex: none;
+}
+.lowbat-pct {
+  display: flex;
+  align-items: baseline;
+  gap: 2px;
+  font-family: var(--font);
+  font-size: 40px;
+  font-weight: 600;
+  line-height: 1;
+  color: var(--red);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.lowbat-pct span {
+  font-size: 24px;
+  font-weight: 700;
+  opacity: .85;
+}
+.lowbat-label {
+  font-family: var(--font);
+  font-size: 24px;
+  font-weight: 600;
+  line-height: 1.4;
+  color: #fff;
+  text-align: center;
+  white-space: nowrap;
+}
+
+/* UV 时长调整（长按 UV 弹出）：太阳 58 · 时长 36 · 胶囊按钮 · 滑动提示 */
+.ov-uvadj { padding: 0; }
+.uvadj-ic {
+  position: absolute;
+  top: 132px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 65px;
+  height: 65px;
+  color: var(--violet);
+}
+.uvadj-value {
+  position: absolute;
+  top: 217px;
+  left: 0;
+  right: 0;
+  text-align: center;
+  font-family: var(--font);
+  font-size: 36px;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: .7px;
+  color: var(--violet);
+  font-variant-numeric: tabular-nums;
+  transition: transform .16s var(--wos-snappy);
+}
+.uvadj-value.bump { transform: scale(1.06); }
+.uvadj-pill.uv-pill-btn { top: 280px; }
+.uvadj-hint {
+  position: absolute;
+  top: 402px;
+  left: 0;
+  right: 0;
+  text-align: center;
+  font-family: var(--font);
+  font-size: 24px;
+  font-weight: 400;
+  line-height: 1.2;
+  letter-spacing: 0;
+  color: var(--ink);
 }
 
 /* ---------- 喝水提醒：四种可切换动效 ---------- */
@@ -1262,8 +1562,7 @@ html, body {
 .ls-liquid { animation: ls-level 5s cubic-bezier(.3,.7,.2,1) forwards; }
 .ls-water { fill: url(#lsWater); }
 .ls-surface { fill: none; stroke: #E8FBFF; stroke-width: 2.2; stroke-linecap: round; }
-.ls-caustic { fill: #D6F8FF; opacity: .16; filter: blur(4px); }
-.ls-caustic.b { opacity: .1; }
+.ls-sheen { fill: none; stroke: #E8FBFF; stroke-width: 14; stroke-linecap: round; opacity: .14; filter: blur(5px); }
 .ls-bub { fill: rgba(235,252,255,.85); transform-box: fill-box; transform-origin: center; animation: ls-bub 3s ease-in infinite; }
 .ls-bub.b2 { animation-delay: 1.2s; }
 .ls-straw-fill { stroke: rgba(220,248,255,.05); stroke-width: 7; fill: none; stroke-linecap: round; }
@@ -1289,7 +1588,11 @@ html, body {
 }
 
 /* A · 水滴灌注 */
-.rf-outline { fill: none; stroke: rgba(255, 255, 255, .26); stroke-width: .72; stroke-linejoin: round; animation: rf-edge 3.8s infinite; }
+/* 实心水滴：空的部分是一层很淡的蓝，水用首页小机器人的蓝色渐变，边线随灌满亮起 */
+.rf-body { fill: rgba(90, 200, 250, .1); }
+.rf-outline { fill: none; stroke: rgba(110, 192, 246, .38); stroke-width: .5; stroke-linejoin: round; animation: rf-edge 3.8s infinite; }
+.ra-fill .ra-title { top: 284px; }
+.rf-aura { background: radial-gradient(circle, rgba(53, 133, 248, .26) 0%, rgba(53, 133, 248, 0) 68%); }
 .rf-liquid { transform: translateY(21px); animation: rf-level 3.8s var(--ease-out) infinite; }
 .rf-drift { animation: rf-drift 1.5s linear infinite; }
 .rf-bubble { fill: rgba(220, 247, 255, .9); transform-box: fill-box; transform-origin: center; animation: rf-bubble 1.9s ease-in infinite; }
@@ -1317,9 +1620,9 @@ html, body {
   100% { opacity: 0; }
 }
 @keyframes rf-edge {
-  0%, 44% { stroke: rgba(255, 255, 255, .26); }
-  50%, 78% { stroke: rgba(140, 224, 255, .9); }
-  86%, 100% { stroke: rgba(255, 255, 255, .26); }
+  0%, 44% { stroke: rgba(110, 192, 246, .38); }
+  50%, 78% { stroke: rgba(170, 222, 255, .95); }
+  86%, 100% { stroke: rgba(110, 192, 246, .38); }
 }
 
 /* B · 滴水涟漪 */
@@ -1527,7 +1830,11 @@ html, body {
 .hud-flash[data-tone="violet"] .hud-text { color: var(--violet); }
 .hud-flash[data-tone="green"] .hud-icon,
 .hud-flash[data-tone="green"] .hud-text { color: var(--green); }
+.hud-flash[data-tone="amber"] .hud-icon,
+.hud-flash[data-tone="amber"] .hud-text { color: var(--amber); }
 .hud-flash[data-tone="muted"] .hud-icon { color: rgba(245, 245, 247, .62); }
+.hud-flash[data-tone="red"] .hud-icon,
+.hud-flash[data-tone="red"] .hud-text { color: var(--red); }
 .hud-flash[data-tone="muted"] .hud-text { color: var(--ink); }
 
 /* 屏幕下方：极细无显示物理触摸凹槽（无发光、无显示、无文字） */
@@ -2114,9 +2421,9 @@ html, body {
 }
 .act-btn.active .ic { color: var(--page-ink-2); }
 
+/* 分段 tabs：有几个选项就平分整条宽度 */
 .seg {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  display: flex;
   gap: 2px;
   padding: 3px;
   border-radius: 10px;
@@ -2124,6 +2431,8 @@ html, body {
   border: 1px solid var(--page-line);
 }
 .seg button {
+  flex: 1 1 0;
+  min-width: 0;
   height: 30px;
   padding: 0 4px;
   border: none;
@@ -2229,3 +2538,24 @@ html, body {
 @media (min-width: 1100px) {
   .viewport-3d { transform: scale(1.28); transform-origin: 50% 100%; }
 }
+
+/* 「未盖好杯盖」勾选项：控制杯盖页是否出现 */
+.ins-check { display: flex; align-items: center; gap: 8px; margin-top: 10px; font-size: 13px; color: var(--page-ink); cursor: pointer; user-select: none; }
+.ins-check input { width: 15px; height: 15px; margin: 0; accent-color: currentColor; cursor: pointer; }
+.page-dots i.off { display: none; }
+#pageSeg button.off { display: none; }
+
+/* 未连接电源页不显示时间 */
+.status-bar.no-time .sb-time { visibility: hidden; }
+
+/* 杯盖锁定 / 开锁（仅已盖好时显示） */
+.lock-seg { margin-top: 8px; }
+.seg[hidden] { display: none; }
+
+/* 低电关机：沿用低电量页排版，空电池轻轻闪两下；3 秒后内容淡出成纯黑（已关机） */
+.ov-shutdown { padding: 0; background: #000; }
+.shutdown-bat-level { animation: shutdown-blink 1s steps(1, end) infinite; animation-play-state: paused; }
+.ov-shutdown.show .shutdown-bat-level { animation-play-state: running; }
+@keyframes shutdown-blink { 0%, 49% { opacity: 1; } 50%, 100% { opacity: 0; } }
+.shutdown-center { transition: opacity .7s var(--ease), transform .7s var(--ease); }
+.ov-shutdown.off .shutdown-center { opacity: 0; transform: translate(-50%, -50%) scale(.94); }
