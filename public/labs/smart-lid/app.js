@@ -34,11 +34,24 @@
   const pager = $("#pager");
   const views = $$("#pager .view");
   const statusBar = $("#statusBar");
+  const sbTime = $("#sbTime");
   const pageDots = $("#pageDots");
   const dots = $$("#pageDots i");
   const hudFlash = $("#hudFlash");
   const hudIcon = $("#hudIcon");
   const hudText = $("#hudText");
+
+  // 杯盖
+  const vLid = $("#viewLid");
+  const lidState = $("#lidState");
+  const simLidVal = $("#simLidVal");
+  const lidSegBtns = $$("#lidSeg button");
+  const lidLockSeg = $("#lidLockSeg");
+  const lidLockSegBtns = $$("#lidLockSeg button");
+  const lidLock = $("#lidLock");
+  const lidRays = $("#lidRays");
+  const lidHoldCircle = $("#lidHoldCircle");
+  const lidLockState = $("#lidLockState");
 
   // 入户页
   const petStage = $("#petStage");
@@ -47,6 +60,9 @@
   const botEyeR = $("#botEyeR");
   const botEyeMatL = $("#botEyeMatL");
   const botEyeMatR = $("#botEyeMatR");
+  const botLidL = $("#botLidL");
+  const botLidR = $("#botLidR");
+  const botPop = $(".bot-pop", petStage);
   const homeTemp = $("#homeTemp");
   const homeTempBlock = $("#homeTempBlock");
 
@@ -82,7 +98,15 @@
   // 覆盖层
   const ovHot = $("#ovHot");
   const hotTemp = $("#hotTemp");
+  const ovLidWarn = $("#ovLidWarn");
   const ovCharge = $("#ovCharge");
+  const ovLowBat = $("#ovLowBat");
+  const ovShutdown = $("#ovShutdown");
+  const shutdownPct = $("#shutdownPct");
+  const lowBatPct = $("#lowBatPct");
+  const ovUvAdjust = $("#ovUvAdjust");
+  const uvAdjustSec = $("#uvAdjustSec");
+  const uvAdjustValue = $("#uvAdjustValue");
   const chargePct = $("#chargePct");
   const chargeEdgeFill = $("#chargeEdgeFill");
   const chargeEdgePath = $("#chargeEdgePath");
@@ -101,15 +125,19 @@
   const btnSip = $("#btnSip");
   const btnRemind = $("#btnRemind");
   const btnCharge = $("#btnCharge");
+  const btnFull = $("#btnFull");
   const btnSleep = $("#btnSleep");
   const btnReset = $("#btnReset");
   const btnLowBat = $("#btnLowBat");
+  const btnShutdown = $("#btnShutdown");
   const btnPower = $("#btnPower");
   const remindSegBtns = $$("#remindSeg button");
 
   /* ---------------------- 应用状态 ---------------------- */
   const S = {
-    page: 0,           // 0:水温 1:饮水 2:UV
+    page: 0,           // 0:杯盖 1:入户 2:水温 3:饮水 4:UV
+    lid: "closed",     // closed | half | open
+    lidLocked: false,
     temp: 45,          // °C
     hotDismissed: false,
     drankMl: 1250,
@@ -123,13 +151,16 @@
     uvRunning: false,
     uvDone: false,
     uvLeft: 60,
+    uvTotal: 60,
+    uvAdjust: 60,
+    uvAdjustOpen: false,
     uvTimer: null,
 
     // 视图与 3D 旋转
     mode: "focus",     // focus | lid3d
     rotY: 0,
 
-    // 环境覆盖态（优先级：sleep > lock > charge > unpowered > remind > hot）
+    // 环境覆盖态（优先级：sleep > lock > lowbat > uvadj > charge > unpowered > remind > hot）
     sleeping: false,
     locked: false,
     unlockStep: 0,     // 0: 需长按 1s  1: 已验证，需右滑解锁
@@ -137,6 +168,8 @@
     unpowered: false,
     reminding: false,
     remindAnim: "suction", // suction | fill | drip | pulse
+    lowBatAck: false,
+    shutdown: null,       // null | "warn"（即将关机提示）| "off"（已关机黑屏）     // 低电提示是否已被用户确认收起
   };
 
   /* ---------------------- 全屏居中大图标瞬时反馈 HUD ---------------------- */
@@ -148,16 +181,119 @@
     check: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 13l4.5 4.5L19.5 7"/></svg>`,
     bell: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>`,
     bellOff: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M3 3l18 18"/></svg>`,
+    lid: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 11h15v6.5a3 3 0 0 1-3 3h-9a3 3 0 0 1-3-3V11Z"/><path d="M3.5 11V9.2a1.7 1.7 0 0 1 1.7-1.7h13.6a1.7 1.7 0 0 1 1.7 1.7V11"/><path d="M12 7.5V11"/></svg>`,
+    lock: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="10.6" width="14" height="10" rx="2.2"/><path d="M8.2 10.6V7.9a3.8 3.8 0 0 1 7.6 0v2.7"/><circle cx="12" cy="15.4" r="1.1" fill="currentColor" stroke="none"/></svg>`,
+    lockOpen: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="10.6" width="14" height="10" rx="2.2"/><path d="M8.2 10.6V7.9a3.8 3.8 0 0 1 7.3-1.5"/></svg>`,
   };
+
+  // 电池图标：内部电量条按当前电量填充
+  function batteryIcon(pct) {
+    const w = Math.max(1.2, (Math.max(0, Math.min(100, pct)) / 100) * 13.6);
+    return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="7.5" width="17" height="9" rx="2.4"/><path d="M21.5 10.6v2.8"/><rect x="4.2" y="9.2" width="${w.toFixed(2)}" height="5.6" rx="1.2" fill="currentColor" stroke="none"/></svg>`;
+  }
 
   let hudTimer = null;
   function showHud(iconKey, text, tone = "default", duration = 900) {
-    hudIcon.innerHTML = HUD_ICONS[iconKey] || "";
+    hudIcon.innerHTML = iconKey === "battery" ? batteryIcon(S.battery) : (HUD_ICONS[iconKey] || "");
     hudText.textContent = text;
     hudFlash.dataset.tone = tone;
     hudFlash.classList.add("show");
     clearTimeout(hudTimer);
     hudTimer = setTimeout(() => hudFlash.classList.remove("show"), duration);
+  }
+
+  /* ---------------------- 杯盖状态 ---------------------- */
+  const LID_RAY_COUNT = 88; // 保持原来圆点的数量
+  const LID_RAY_INNER = 88;
+  const LID_META = {
+    closed: { word: "未盖好", label: "已盖好", tone: "green" },
+    half: { word: "半开", label: "半开半关", tone: "amber" },
+    open: { word: "开盖", label: "开盖", tone: "cyan" },
+    loose: { word: "未盖好", label: "未盖好", tone: "red" },
+  };
+
+  function setLidRaysShape(shape) {
+    const isWave = shape === "wave";
+    const lines = lidRays.children;
+    for (let i = 0; i < lines.length; i++) {
+      const a = (i / LID_RAY_COUNT) * Math.PI * 2;
+      const cos = Math.cos(a);
+      const sin = Math.sin(a);
+      // 长短交替：一圈 5 组主波浪 + 11 组细碎波纹
+      const wave = isWave ? Math.sin(a * 5) * 4.4 + Math.sin(a * 11) * 1.3 : 0;
+      const outer = 99 + wave;
+      lines[i].setAttribute("x2", (110 + cos * outer).toFixed(2));
+      lines[i].setAttribute("y2", (110 + sin * outer).toFixed(2));
+    }
+  }
+
+  function setLidHoldReveal(progress) {
+    const p = Math.max(0, Math.min(1, progress));
+    // 与解锁页同款：灰色轨道 + 渐变进度环，从 12 点顺时针蓄满
+    lidHoldCircle.style.strokeDashoffset = (LOCK_C * (1 - p)).toFixed(2);
+    const visible = Math.round(Math.max(0, Math.min(1, progress)) * LID_RAY_COUNT);
+    Array.from(lidRays.children).forEach((ray, i) => {
+      ray.classList.toggle("hold-hidden", i >= visible);
+    });
+  }
+
+  function buildLidRays() {
+    const ns = "http://www.w3.org/2000/svg";
+    for (let i = 0; i < LID_RAY_COUNT; i++) {
+      const a = (i / LID_RAY_COUNT) * Math.PI * 2;
+      const cos = Math.cos(a);
+      const sin = Math.sin(a);
+      const line = document.createElementNS(ns, "line");
+      line.setAttribute("x1", (110 + cos * LID_RAY_INNER).toFixed(2));
+      line.setAttribute("y1", (110 + sin * LID_RAY_INNER).toFixed(2));
+      line.setAttribute("class", "lid-ray");
+      lidRays.appendChild(line);
+    }
+    setLidRaysShape("uniform"); // 每根条一样长
+  }
+
+  function renderLid() {
+    const meta = LID_META[S.lid];
+    vLid.dataset.lid = S.lid;
+    const blueRing = (S.lid === "half" || S.lid === "open") && !S.lidLocked;
+    vLid.dataset.ring = blueRing ? "blue" : "gray";
+    vLid.setAttribute("aria-label", `杯盖状态：${meta.label}，${S.lidLocked ? "已锁定" : "已开锁"}`);
+    lidState.textContent = meta.word;
+    simLidVal.textContent = meta.label;
+    lidSegBtns.forEach((btn) => btn.classList.toggle("on", btn.dataset.lid === S.lid));
+    const holding = vLid.classList.contains("holding");
+    setLidRaysShape("uniform"); // 不再用波浪长短条，所有条等长
+    if (!holding) {
+      setLidHoldReveal(1);
+      // 松手后把进度环归零（环本身只在长按时可见）
+      lidHoldCircle.style.strokeDashoffset = LOCK_C.toFixed(2);
+    }
+    lidLock.classList.toggle("locked", S.lidLocked);
+    lidLockState.textContent = S.lidLocked ? "已锁定" : "已开锁";
+    // 演示控制：只有已盖好时才出现「锁定 / 开锁」
+    lidLockSeg.hidden = S.lid === "loose";
+    lidLockSegBtns.forEach((btn) => btn.classList.toggle("on", (btn.dataset.locked === "1") === S.lidLocked));
+  }
+
+  function setLidState(state, announce = true) {
+    if (!LID_META[state] || S.lid === state) return false;
+    S.lid = state;
+    renderLid();
+    renderLidPrompt();
+    if (state !== "loose" && S.page === 0) setPage(1);
+    if (announce && state !== "loose") showHud("lid", LID_META[state].label, LID_META[state].tone, 1000);
+    renderOverlays();
+    return true;
+  }
+
+  function toggleLidLock() {
+    S.lidLocked = !S.lidLocked;
+    renderLid();
+    if (S.lidLocked) {
+      showHud("lock", "已锁定", "green", 1000);
+    } else {
+      showHud("lockOpen", "已开锁", "cyan", 1000);
+    }
   }
 
   /* ---------------------- 入户页：宠物情绪 + 水温 ---------------------- */
@@ -173,12 +309,18 @@
     else if (S.temp <= 15) mood = "cold";
 
     petStage.dataset.mood = mood;
+    syncSleepy(mood === "sleepy");
     petSprite.setAttribute("aria-label", `饮水小机器人，${MOOD_LABEL[mood]}`);
     homeTemp.textContent = String(S.temp);
     homeTempBlock.setAttribute("aria-label", `水温 ${S.temp} 摄氏度`);
   }
 
   function petHome() {
+    if (sleepyOn) {
+      // 困的时候戳它：猛地一抖半睁眼，然后又慢慢睡回去
+      sleepyStart = performance.now() - (SLEEPY_CYCLE - 2900);
+      return;
+    }
     petStage.classList.remove("petted");
     void petStage.offsetWidth;
     petStage.classList.add("petted");
@@ -314,6 +456,10 @@
   }
 
   function nextGaze() {
+    if (sleepyOn) {
+      scheduleGaze(2000); // 打盹时视线由 sleepyFrame 接管
+      return;
+    }
     if (document.hidden) {
       scheduleGaze(1200);
       return;
@@ -341,6 +487,7 @@
   }
 
   function gazeAt(index, hold) {
+    if (sleepyOn) return;
     setGazePose(index, 900);
     scheduleGaze(hold);
   }
@@ -352,6 +499,116 @@
     renderEyes(gazeCurrent);
     scheduleGaze(1800);
     scheduleBlink(4000 + Math.random() * 3000);
+  }
+
+  /* ---------------------- 困倦：打盹循环 ---------------------- */
+  // 原创动作，参考“软球体伙伴”的气质：眼皮从上往下慢慢垂、头一点一点往下沉，
+  // 睡着后飘 Zzz，过一会儿猛地一抖半睁眼，再继续往下垂。一圈约 7.6s。
+  // 眼皮 = 每只眼在自身坐标里的裁切矩形：open 1 → 全睁；0 → 只剩眼底一弯“碗”形。
+  const LID_OPEN_Y = -20;   // 完全不裁
+  const LID_SHUT_Y = 9.6;   // 只留眼底 ≈ 5px 高的弧
+  const LID_TILT = 7;       // 眼皮外侧下垂（度）
+  const SLEEPY_GAZE = { yaw: -4, pitch: 0, roll: 5, wx: 1.14 };
+  const SLEEPY_NOD_PITCH = -10; // 点头时视线再往下沉
+  const SLEEPY_CYCLE = 7600;
+  // [ms, open, nod] —— 段间用 smoothstep 过渡；惊醒那一段单独用快速缓出
+  const SLEEPY_KEYS = [
+    [0, 0.06, 1],
+    [380, 0.56, 0],     // 一抖：半睁眼、头抬起
+    [1300, 0.5, 0.05],
+    [1520, 0.12, 0.1],  // 慢慢眨一下（撑不住）
+    [1900, 0.44, 0.12],
+    [2900, 0.4, 0.22],
+    [4700, 0.16, 0.7],  // 眼皮往下坠，头往下点
+    [5150, 0.24, 0.6],  // 再撑一下
+    [6200, 0.05, 1],    // 睡着
+    [7600, 0.06, 1],
+  ];
+  let sleepyOn = false;
+  let sleepyRAF = 0;
+  let sleepyStart = 0;
+  let sleepyFromGaze = null;
+  let lidOpen = 1;
+
+  const smooth = (t) => t * t * (3 - 2 * t);
+  const lerp = (a, b, t) => a + (b - a) * t;
+
+  function sleepySample(ms) {
+    const p = ms % SLEEPY_CYCLE;
+    for (let i = 0; i < SLEEPY_KEYS.length - 1; i++) {
+      const [t0, o0, n0] = SLEEPY_KEYS[i];
+      const [t1, o1, n1] = SLEEPY_KEYS[i + 1];
+      if (p <= t1) {
+        const u = (p - t0) / (t1 - t0);
+        const e = i === 0 ? 1 - Math.pow(1 - u, 3) : smooth(u);
+        return { open: lerp(o0, o1, e), nod: lerp(n0, n1, e) };
+      }
+    }
+    return { open: 0.06, nod: 1 };
+  }
+
+  function setLids(open) {
+    lidOpen = open;
+    const y = lerp(LID_SHUT_Y, LID_OPEN_Y, open);
+    const tilt = LID_TILT * Math.min(1, (1 - open) * 1.6);
+    botLidL.setAttribute("y", y.toFixed(2));
+    botLidR.setAttribute("y", y.toFixed(2));
+    botLidL.setAttribute("transform", `rotate(${(-tilt).toFixed(2)} 0 ${y.toFixed(2)})`);
+    botLidR.setAttribute("transform", `rotate(${tilt.toFixed(2)} 0 ${y.toFixed(2)})`);
+  }
+
+  function sleepyFrame(now) {
+    const el = now - sleepyStart;
+    // 进入困倦时先从当前视线 / 全睁眼过渡 900ms，再进入循环（从“慢慢垂”那段开始）
+    const blend = smooth(Math.min(1, el / 900));
+    const { open, nod } = sleepySample(el + 2900);
+    const g = {
+      yaw: SLEEPY_GAZE.yaw,
+      pitch: SLEEPY_GAZE.pitch + SLEEPY_NOD_PITCH * nod,
+      roll: SLEEPY_GAZE.roll + 3 * nod,
+      wx: SLEEPY_GAZE.wx,
+    };
+    const f = sleepyFromGaze;
+    gazeCurrent = {
+      yaw: lerp(f.yaw, g.yaw, blend),
+      pitch: lerp(f.pitch, g.pitch, blend),
+      roll: lerp(f.roll, g.roll, blend),
+      wx: lerp(f.wx, g.wx, blend),
+    };
+    renderEyes(gazeCurrent);
+    setLids(lerp(1, open, blend));
+    // 头跟着点：整体往下沉一点并轻微歪头
+    const n = nod * blend;
+    botPop.style.transform = `translateY(${(n * 2.6).toFixed(2)}px) rotate(${(n * -2.5).toFixed(2)}deg)`;
+    petStage.classList.toggle("dozing", blend >= 1 && open < 0.2);
+    sleepyRAF = requestAnimationFrame(sleepyFrame);
+  }
+
+  function syncSleepy(on) {
+    if (on === sleepyOn) return;
+    sleepyOn = on;
+    cancelAnimationFrame(sleepyRAF);
+    cancelAnimationFrame(gazeRAF);
+    if (on) {
+      petStage.classList.remove("blinking", "wink-l", "wink-r", "petted");
+      sleepyFromGaze = { ...gazeCurrent };
+      sleepyStart = performance.now();
+      sleepyRAF = requestAnimationFrame(sleepyFrame);
+      return;
+    }
+    // 醒来：眼皮 260ms 抬起，头回正，视线恢复漂移
+    petStage.classList.remove("dozing");
+    botPop.style.transform = "";
+    const from = lidOpen;
+    const t0 = performance.now();
+    const wake = (now) => {
+      const t = Math.min(1, (now - t0) / 260);
+      setLids(lerp(from, 1, 1 - Math.pow(1 - t, 3)));
+      if (t < 1 && !sleepyOn) sleepyRAF = requestAnimationFrame(wake);
+    };
+    sleepyRAF = requestAnimationFrame(wake);
+    animateGazeTo(BASE_GAZE, 700);
+    scheduleGaze(1400);
   }
 
   /* 眨眼：任意视线方向都会眨；比 bloub 的 1.9–4.6s 更克制，改成 5–9s */
@@ -419,6 +676,7 @@
     S.sleeping = true;
     S.locked = true;
     S.unlockStep = 0;
+    S.uvAdjustOpen = false;
     resetLockVisual();
     renderOverlays();
   }
@@ -431,7 +689,7 @@
 
   function resetIdleTimer() {
     clearTimeout(idleTimer);
-    if (S.sleeping || S.charging || S.uvRunning) return;
+    if (S.shutdown || S.sleeping || S.charging || S.uvRunning) return;
     const delay = S.locked ? LOCK_IDLE_MS : AUTO_SLEEP_MS;
     idleTimer = setTimeout(() => {
       if (!S.sleeping && !S.charging && !S.uvRunning) {
@@ -441,8 +699,22 @@
   }
 
   /* ---------------------- 页面切换 ---------------------- */
+  // 杯盖页（第 0 页）只在杯盖「未盖好」时存在
+  function lidPrompt() {
+    return S.lid === "loose";
+  }
+
+  function firstPage() {
+    return lidPrompt() ? 0 : 1;
+  }
+
+  function renderLidPrompt() {
+    dots[0].classList.toggle("off", !lidPrompt());
+    pageSegBtns[0].classList.toggle("off", !lidPrompt());
+  }
+
   function setPage(index) {
-    S.page = Math.max(0, Math.min(3, index));
+    S.page = Math.max(firstPage(), Math.min(4, index));
     pager.style.setProperty("--page", S.page);
     views.forEach((v, i) => v.classList.toggle("active", i === S.page));
     dots.forEach((d, i) => d.classList.toggle("on", i === S.page));
@@ -519,7 +791,7 @@
     const bottleLevel = Math.min(1, Math.max(0, bottleLeftMl / S.bottleTotalMl));
     const waterY = bottleWaterY(bottleLevel);
 
-    // 水位宽度：第二页水量卡和入户页进度条共用一个百分比，永远同步
+    // 水位宽度：水温页水量卡和入户页进度条共用一个百分比，永远同步
     const levelPct = `${(bottleLevel * 100).toFixed(1)}%`;
     glanceNum.innerHTML = `${bottleLeftMl}<span>ml</span>`;
     glanceFill.style.width = levelPct;
@@ -535,7 +807,7 @@
     const sips = Math.max(1, Math.min(6, Math.round(S.drankMl / 250)));
     const heights = [60, 100, 63, 30, 83, 100];
     hydroBars.forEach((bar, idx) => {
-      bar.classList.toggle("dim", idx >= sips);
+      bar.classList.toggle("is-off", idx >= sips);
       bar.style.setProperty("--h", `${heights[idx]}%`);
     });
 
@@ -566,6 +838,11 @@
   }
 
   /* ---------------------- UV 杀菌 ---------------------- */
+  const UV_MIN = 10;
+  const UV_MAX = 300;
+  const UV_STEP = 10;
+  let uvBumpTimer = null;
+
   function renderUV() {
     uvStage.classList.toggle("running", S.uvRunning);
     uvStage.classList.toggle("done", S.uvDone);
@@ -574,7 +851,8 @@
     uvSec.innerHTML = `${S.uvLeft}<span>s</span>`;
 
     if (S.uvRunning) {
-      const progress = (60 - S.uvLeft) / 60;
+      const total = S.uvTotal || 60;
+      const progress = (total - S.uvLeft) / total;
       uvCircle.style.strokeDashoffset = (RING_C * (1 - progress)).toFixed(2);
       uvStatus.textContent = "UV 开启";
     } else if (S.uvDone) {
@@ -586,21 +864,59 @@
     }
   }
 
-  function toggleUV() {
+  function renderUvAdjust() {
+    uvAdjustSec.textContent = String(S.uvAdjust);
+  }
+
+  function openUvAdjust() {
+    S.uvAdjustOpen = true;
+    S.uvAdjust = 60; // 每次弹出默认 60s
+    renderUvAdjust();
+    setPage(4);
+    renderOverlays();
+    resetIdleTimer();
+  }
+
+  function adjustUv(delta) {
+    const next = Math.max(UV_MIN, Math.min(UV_MAX, S.uvAdjust + delta));
+    if (next === S.uvAdjust) return;
+    S.uvAdjust = next;
+    renderUvAdjust();
+    uvAdjustValue.classList.remove("bump");
+    void uvAdjustValue.offsetWidth;
+    uvAdjustValue.classList.add("bump");
+    clearTimeout(uvBumpTimer);
+    uvBumpTimer = setTimeout(() => uvAdjustValue.classList.remove("bump"), 180);
+    resetIdleTimer();
+  }
+
+  function startUvFromAdjust() {
+    const duration = S.uvAdjust;
+    S.uvAdjustOpen = false;
+    renderOverlays();
+    toggleUV(duration);
+    resetIdleTimer();
+  }
+
+  function toggleUV(duration) {
     if (S.uvRunning) {
       clearInterval(S.uvTimer);
       S.uvRunning = false;
       S.uvDone = false;
       S.uvLeft = 60;
+      S.uvTotal = 60;
       renderUV();
       showHud("uvOff", "UV 关闭", "violet", 1750);
       resetIdleTimer();
       return;
     }
 
+    if (typeof duration === "number") {
+      S.uvTotal = Math.max(UV_MIN, Math.min(UV_MAX, Math.round(duration)));
+    }
     S.uvRunning = true;
     S.uvDone = false;
-    S.uvLeft = 60;
+    S.uvLeft = S.uvTotal || 60;
     clearTimeout(idleTimer); // UV 杀菌进行中保持亮屏
     renderUV();
     showHud("uv", "UV 开启", "violet", 1500);
@@ -708,6 +1024,7 @@
   function renderBattery() {
     // 设计稿：平时顶部只留青色连接点，低电量时整点变红
     const low = S.battery < LOW_BATTERY;
+    if (!low) S.lowBatAck = false;
     sbLinkDot.classList.toggle("low", low);
     sbLinkDot.title = low ? `Low battery · ${S.battery}%` : "Connected";
     chargePct.innerHTML = `${S.battery}<span>%</span>`;
@@ -724,8 +1041,11 @@
   }
 
   function activeOverlay() {
+    if (S.shutdown) return "shutdown";
     if (S.sleeping) return "sleep";
     if (S.locked) return "lock";
+    if (S.battery < LOW_BATTERY && !S.lowBatAck) return "lowbat";
+    if (S.uvAdjustOpen) return "uvadj";
     if (S.charging) return "charge";
     if (S.unpowered) return "unpowered";
     if (S.reminding) return "remind";
@@ -749,6 +1069,7 @@
   }
 
   let prevOverlayId = null;
+  let prevCharging = false;
 
   function renderOverlays() {
     const ov = activeOverlay();
@@ -757,9 +1078,16 @@
     const wasCharge = ovCharge.classList.contains("show");
     ovSleep.classList.toggle("show", ov === "sleep");
     ovLock.classList.toggle("show", ov === "lock");
+    ovLowBat.classList.toggle("show", ov === "lowbat");
+    ovShutdown.classList.toggle("show", ov === "shutdown");
+    ovShutdown.classList.toggle("off", S.shutdown === "off");
+    shutdownPct.innerHTML = `${S.battery}<span>%</span>`;
+    lowBatPct.innerHTML = `${S.battery}<span>%</span>`;
+    ovUvAdjust.classList.toggle("show", ov === "uvadj");
     ovCharge.classList.toggle("show", ov === "charge");
     ovCharge.classList.toggle("low", S.battery < LOW_BATTERY);
     ovPower.classList.toggle("show", ov === "unpowered");
+    ovLidWarn.classList.toggle("show", ov === "lidwarn");
     ovRemind.classList.toggle("show", ov === "remind");
     ovHot.classList.toggle("show", ov === "hot");
 
@@ -767,8 +1095,17 @@
     if (ov === "charge" && !wasCharge) startChargeSweep();
     else if (ov !== "charge" && wasCharge) stopChargeSweep();
 
-    // 设计稿：锁屏/息屏不显示状态栏；其余覆盖态保留右上角连接点但不显示页码点
-    statusBar.style.opacity = (ov === "sleep" || ov === "lock") ? "0" : "1";
+    // 拔出电源：弹出当前电量约 1.6 秒（低电量时为红色）
+    if (prevCharging && !S.charging && !S.sleeping && !S.locked && !S.shutdown) {
+      showHud("battery", `${S.battery}%`, S.battery < LOW_BATTERY ? "red" : "default", 1600);
+    }
+    prevCharging = S.charging;
+
+    // 设计稿：锁屏/息屏不显示状态栏；其余覆盖态保留时钟与连接点，但不显示页码点
+    statusBar.classList.toggle("on-lowbat", ov === "lowbat");
+    // 未连接电源页：不显示时间，只保留右上角连接点
+    statusBar.classList.toggle("no-time", ov === "unpowered");
+    statusBar.style.opacity = (ov === "sleep" || ov === "lock" || ov === "uvadj" || ov === "lidwarn" || ov === "lowbat" || ov === "shutdown") ? "0" : "1";
     pageDots.style.opacity = ov !== null ? "0" : "1";
 
     btnCharge.classList.toggle("active", S.charging);
@@ -778,11 +1115,16 @@
   }
 
   function wake() {
+    const wasLocked = S.sleeping || S.locked;
     S.sleeping = false;
     S.locked = false;
     S.unpowered = false;
+    S.uvAdjustOpen = false;
+    if (S.battery < LOW_BATTERY) S.lowBatAck = true;
     S.unlockStep = 0;
+    if (wasLocked) S.lidLocked = false;
     resetLockVisual();
+    renderLid();
     renderOverlays();
     resetIdleTimer();
   }
@@ -790,16 +1132,20 @@
   function completeUnlock() {
     S.sleeping = false;
     S.locked = false;
+    S.lidLocked = false;
     S.unlockStep = 0;
     resetLockVisual();
-    setPage(0); // 每次解锁都回到入户页
+    // 杯盖未盖好时开锁先提示杯盖页，否则直接进首页
+    setPage(lidPrompt() ? 0 : 1);
     gazeAt(1, 1700); // 解锁后先看向正前方
+    renderLid();
     renderOverlays();
     resetIdleTimer();
   }
 
   /* ---------------------- 核心手势处理（轻触 / 滑动 / 长按） ---------------------- */
   function onTap() {
+    if (S.shutdown) return; // 已关机 / 即将关机：触摸无响应，只能接电源
     const ov = activeOverlay();
     // 息屏或锁定时：点击不会直接解锁，只点亮锁定引导界面
     if (ov === "sleep") {
@@ -815,6 +1161,16 @@
       resetIdleTimer();
       return;
     }
+    if (ov === "lowbat") {
+      S.lowBatAck = true;
+      renderOverlays();
+      resetIdleTimer();
+      return;
+    }
+    if (ov === "uvadj") {
+      startUvFromAdjust();
+      return;
+    }
     if (ov === "charge") {
       S.charging = false;
       renderOverlays();
@@ -824,6 +1180,10 @@
     if (ov === "unpowered") {
       S.unpowered = false;
       renderOverlays();
+      resetIdleTimer();
+      return;
+    }
+    if (ov === "lidwarn") {
       resetIdleTimer();
       return;
     }
@@ -841,17 +1201,22 @@
     resetIdleTimer();
     // 常规页面轻触
     if (S.page === 0) {
-      petHome(); // 入户页：轻拍宠物，冒爱心
+      // 未盖好提示页：轻触返回首页
+      setPage(1);
+      return;
     } else if (S.page === 1) {
-      // 水温页直接看大数字即可，无需弹小提示条
+      petHome(); // 入户页：轻拍宠物，冒爱心
     } else if (S.page === 2) {
-      logSip(250);
+      // 水温页直接看大数字即可，无需弹小提示条
     } else if (S.page === 3) {
+      logSip(250);
+    } else if (S.page === 4) {
       showHud("uv", S.uvRunning ? "长按关闭" : "长按启动", "violet", 1300);
     }
   }
 
   function onSwipe(dir) {
+    if (S.shutdown) return; // 已关机 / 即将关机：触摸无响应，只能接电源
     // dir: +1 向左滑(下一页)，-1 向右滑(上一页 / 右滑解锁)
     const ov = activeOverlay();
     if (ov === "sleep") {
@@ -870,6 +1235,17 @@
       } else {
         resetIdleTimer();
       }
+      return;
+    }
+    if (ov === "lowbat") {
+      S.lowBatAck = true;
+      renderOverlays();
+      resetIdleTimer();
+      return;
+    }
+    if (ov === "uvadj") {
+      // 右滑增加 10s，左滑减少 10s
+      adjustUv(dir === -1 ? UV_STEP : -UV_STEP);
       return;
     }
     if (ov === "remind") {
@@ -896,14 +1272,29 @@
       resetIdleTimer();
       return;
     }
+    if (ov === "lidwarn") {
+      resetIdleTimer();
+      return;
+    }
     setPage(S.page + dir);
   }
 
   function onDoubleTap() {
+    if (S.shutdown) return; // 已关机 / 即将关机：触摸无响应，只能接电源
     const ov = activeOverlay();
     if (ov === "sleep" || ov === "lock") {
       S.sleeping = false;
       S.locked = true;
+      renderOverlays();
+      resetIdleTimer();
+      return;
+    }
+    if (ov === "lidwarn") {
+      resetIdleTimer();
+      return;
+    }
+    if (ov === "uvadj") {
+      S.uvAdjustOpen = false;
       renderOverlays();
       resetIdleTimer();
       return;
@@ -913,25 +1304,27 @@
       S.unpowered = false;
       S.reminding = false;
       if (ov === "hot") S.hotDismissed = true;
+      if (ov === "lowbat") S.lowBatAck = true;
       renderOverlays();
-      setPage(0);
+      setPage(1);
       return;
     }
     // 已在入户页则双击息屏上锁；其他页则一键回到入户页
-    if (S.page === 0) {
+    if (S.page === 1) {
       enterSleep();
     } else {
-      setPage(0);
+      setPage(1);
     }
   }
 
   function onTripleTap() {
+    if (S.shutdown) return; // 已关机 / 即将关机：触摸无响应，只能接电源
     const ov = activeOverlay();
-    if (ov === "sleep" || ov === "lock") return;
+    if (ov === "sleep" || ov === "lock" || ov === "lidwarn") return;
     enterSleep();
   }
 
-  function onHoldComplete() {
+  function onHoldComplete(doneMode) {
     // 若在息屏或锁定态（第一步），长按 1s 完成 → 进入等待右滑态
     if (S.sleeping || S.locked) {
       S.sleeping = false;
@@ -946,26 +1339,44 @@
       return;
     }
 
+    if (activeOverlay() === "lowbat") {
+      S.lowBatAck = true;
+      renderOverlays();
+      resetIdleTimer();
+      return;
+    }
+
+    if (doneMode === "lid") {
+      toggleLidLock();
+      resetIdleTimer();
+      return;
+    }
+
     if (S.charging) S.charging = false;
     if (S.unpowered) S.unpowered = false;
     if (S.reminding) S.reminding = false;
     renderOverlays();
 
-    if (S.page !== 3) {
-      setPage(3);
+    if (S.page !== 4) {
+      setPage(4);
     }
-    toggleUV();
+    if (S.uvRunning) {
+      toggleUV();
+    } else {
+      openUvAdjust();
+    }
   }
 
   /* ---------------------- 无显示极细触摸条手势（单击 / 连点 / 长按 / 左右滑） ---------------------- */
   const LOCK_HOLD_MS = 1000; // 两步解锁第一步：长按 1s（watchOS 水中锁定蓄能）
   const UV_HOLD_MS = 1000;   // UV 杀菌长按 1s
+  const LID_HOLD_MS = 1000;  // 杯盖页长按 1s：锁定 / 开锁杯盖
   const MULTI_TAP_MS = 230;
   const TAP_MAX_MS = 300;    // 超过这个按压时长就视为“长按未完成”，松手只留在当前页
   let holdRAF = null;
   let holdStart = 0;
   let holdDone = false;
-  let holdMode = null; // "lock" | "uv"
+  let holdMode = null; // "lock" | "lid" | "uv"
   let tapCount = 0;
   let tapTimer = null;
 
@@ -991,13 +1402,17 @@
   }
 
   function startHold() {
+    if (S.shutdown) return; // 已关机 / 即将关机：触摸无响应，只能接电源
     // 若已经处于等待右滑态，不再启动长按蓄力
     if (S.locked && S.unlockStep === 1) return;
+    if (activeOverlay() === "lidwarn") return;
     // 任何上一次没清干净的蓄力循环，先取消，避免旧计时提前触发
     if (holdRAF) {
       cancelAnimationFrame(holdRAF);
       holdRAF = null;
     }
+    if (activeOverlay() === "lowbat") return;
+    if (activeOverlay() === "uvadj") return;
 
     holdStart = performance.now();
     holdDone = false;
@@ -1014,11 +1429,17 @@
       }
       ovLock.classList.add("holding");
     } else {
-      holdMode = "uv";
-      uvStage.classList.add("holding");
+      if (S.page === 0 && activeOverlay() === null) {
+        holdMode = "lid";
+        vLid.classList.add("holding");
+        setLidHoldReveal(0);
+      } else {
+        holdMode = "uv";
+        uvStage.classList.add("holding");
+      }
     }
 
-    const duration = holdMode === "lock" ? LOCK_HOLD_MS : UV_HOLD_MS;
+    const duration = holdMode === "lock" ? LOCK_HOLD_MS : holdMode === "lid" ? LID_HOLD_MS : UV_HOLD_MS;
 
     function step(now) {
       const raw = Math.min(1, (now - holdStart) / duration);
@@ -1028,7 +1449,9 @@
       if (holdMode === "lock") {
         ovLock.style.setProperty("--p", p.toFixed(4));
         lockCircle.style.strokeDashoffset = (LOCK_C * (1 - p)).toFixed(2);
-      } else if (S.page === 3 && activeOverlay() === null) {
+      } else if (holdMode === "lid") {
+        setLidHoldReveal(p);
+      } else if (S.page === 4 && activeOverlay() === null) {
         uvPillFill.style.width = `${(p * 100).toFixed(1)}%`;
         if (!S.uvRunning) {
           uvCircle.style.strokeDashoffset = (RING_C * (1 - p)).toFixed(2);
@@ -1037,8 +1460,9 @@
 
       if (raw >= 1) {
         holdDone = true;
+        const doneMode = holdMode;
         stopHold(false);
-        onHoldComplete();
+        onHoldComplete(doneMode);
         return;
       }
       holdRAF = requestAnimationFrame(step);
@@ -1049,18 +1473,21 @@
   function stopHold(restoreVisual = true) {
     cancelAnimationFrame(holdRAF);
     holdRAF = null;
+    const wasLid = holdMode === "lid";
     ovLock.classList.remove("holding");
     uvStage.classList.remove("holding");
+    vLid.classList.remove("holding");
     uvPillFill.style.width = "0%";
     if (restoreVisual) {
       if (holdMode === "lock" && S.unlockStep === 0) {
         ovLock.style.setProperty("--p", "0");
         lockCircle.style.strokeDashoffset = LOCK_C.toFixed(2);
-      } else if (S.page === 3 && !S.uvRunning) {
+      } else if (S.page === 4 && !S.uvRunning) {
         renderUV();
       }
     }
     holdMode = null;
+    if (wasLid && restoreVisual) renderLid();
   }
 
   function bindTouchGroove(trackEl) {
@@ -1106,7 +1533,7 @@
       }
       if (swiped && activeOverlay() === null) {
         let offset = dx;
-        if ((S.page === 0 && dx > 0) || (S.page === 3 && dx < 0)) {
+        if ((S.page === firstPage() && dx > 0) || (S.page === 4 && dx < 0)) {
           offset = dx * 0.28;
         }
         pager.style.setProperty("--drag", `${offset.toFixed(1)}px`);
@@ -1181,6 +1608,25 @@
   });
 
   /* ---------------------- 右侧场景模拟器绑定 ---------------------- */
+  lidSegBtns.forEach((btn) => {
+    btn.addEventListener("click", () => {
+      // 只改杯盖状态，不唤醒屏幕：下次开锁时才提示
+      setLidState(btn.dataset.lid);
+      resetIdleTimer();
+    });
+  });
+
+  // 已盖好时的锁定 / 开锁：点亮屏幕并全屏提示约 1 秒
+  lidLockSegBtns.forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const want = btn.dataset.locked === "1";
+      if (S.sleeping || S.locked) wake();
+      if (S.lidLocked !== want) toggleLidLock();
+      else showHud(want ? "lock" : "lockOpen", want ? "已锁定" : "已开锁", want ? "green" : "cyan", 1000);
+      resetIdleTimer();
+    });
+  });
+
   tempSlider.addEventListener("input", (e) => setTemp(Number(e.target.value)));
 
   tempPresets.forEach((btn) => {
@@ -1189,7 +1635,7 @@
       S.charging = false;
       S.reminding = false;
       setTemp(Number(btn.dataset.temp));
-      if (S.temp < 75) setPage(1);
+      if (S.temp < 75) setPage(2);
     });
   });
 
@@ -1205,7 +1651,7 @@
   });
 
   btnSip.addEventListener("click", () => {
-    setPage(2);
+    setPage(3);
     logSip(250);
   });
 
@@ -1213,6 +1659,7 @@
     S.sleeping = false;
     S.locked = false;
     S.unlockStep = 0;
+    S.uvAdjustOpen = false;
     resetLockVisual();
     S.charging = false;
     S.reminding = !S.reminding;
@@ -1226,6 +1673,7 @@
       S.sleeping = false;
       S.locked = false;
       S.unlockStep = 0;
+      S.uvAdjustOpen = false;
       resetLockVisual();
       S.charging = false;
       S.unpowered = false;
@@ -1238,10 +1686,38 @@
   });
 
   btnCharge.addEventListener("click", () => {
+    // 关机后接上电源：直接进入充电态
+    if (S.shutdown) {
+      clearTimeout(shutdownTimer);
+      S.shutdown = null;
+      S.charging = false;
+      S.lowBatAck = true; // 插电后直接看充电进度，不再先弹低电量页
+    }
     S.sleeping = false;
     S.reminding = false;
+    S.uvAdjustOpen = false;
     S.charging = !S.charging;
     renderOverlays();
+    resetIdleTimer();
+  });
+
+  btnFull.addEventListener("click", () => {
+    clearTimeout(shutdownTimer);
+    S.shutdown = null;
+    // 充电完成反馈：设计稿「反馈-充电完成」= 绿色对勾 + 100%
+    S.sleeping = false;
+    S.locked = false;
+    S.unlockStep = 0;
+    resetLockVisual();
+    S.reminding = false;
+    S.unpowered = false;
+    S.battery = 100;
+    S.charging = true;
+    S.lowBatAck = false;
+    S.uvAdjustOpen = false;
+    renderBattery();
+    renderOverlays();
+    showHud("check", "100%", "green", 1600);
     resetIdleTimer();
   });
 
@@ -1253,8 +1729,41 @@
     }
   });
 
+  // 低电关机：电量降到保护线 → 「即将关机」3 秒 → 黑屏关机
+  let shutdownTimer = null;
+  const SHUTDOWN_WARN_MS = 3000;
+  btnShutdown.addEventListener("click", () => {
+    clearTimeout(shutdownTimer);
+    clearTimeout(idleTimer);
+    if (S.uvRunning) {
+      clearInterval(S.uvTimer);
+      S.uvRunning = false;
+      renderUV();
+    }
+    S.battery = 1;
+    S.charging = false;
+    prevCharging = false;
+    S.sleeping = false;
+    S.locked = false;
+    S.unlockStep = 0;
+    resetLockVisual();
+    S.reminding = false;
+    S.unpowered = false;
+    S.uvAdjustOpen = false;
+    S.shutdown = "warn";
+    hudFlash.classList.remove("show");
+    renderBattery();
+    renderOverlays();
+    shutdownTimer = setTimeout(() => {
+      S.shutdown = "off";
+      renderOverlays();
+    }, SHUTDOWN_WARN_MS);
+  });
+
   btnLowBat.addEventListener("click", () => {
     S.battery = 15;
+    S.lowBatAck = false;
+    S.uvAdjustOpen = false;
     renderBattery();
     renderOverlays();
     resetIdleTimer();
@@ -1270,22 +1779,33 @@
     S.bottleDrankMl = 250;
     S.lastSipMin = 12;
     S.battery = 84;
+    clearTimeout(shutdownTimer);
+    S.shutdown = null;
+    S.lid = "closed";
+    S.lidLocked = false;
     S.uvRunning = false;
     S.uvDone = false;
     S.uvLeft = 60;
+    S.uvTotal = 60;
+    S.uvAdjust = 60;
+    S.uvAdjustOpen = false;
     S.sleeping = false;
     S.locked = false;
     S.unlockStep = 0;
     S.charging = false;
     S.unpowered = false;
     S.reminding = false;
+    S.lowBatAck = false;
     resetLockVisual();
 
     setTemp(45);
+    renderLid();
     renderHydration(false);
     renderUV();
     renderBattery();
+    prevCharging = false;
     renderOverlays();
+    renderLidPrompt();
     setPage(0);
     gazeAt(0, 1800);
     hudFlash.classList.remove("show");
@@ -1324,6 +1844,7 @@
 
   /* ---------------------- 设备状态：未连接电源 ---------------------- */
   btnPower.addEventListener("click", () => {
+    S.uvAdjustOpen = false;
     if (S.unpowered) {
       S.unpowered = false;
     } else {
@@ -1337,13 +1858,34 @@
     resetIdleTimer();
   });
 
+  /* ---------------------- 顶部软件时钟（设计稿 09:41 起走时） ---------------------- */
+  const CLOCK_START_MIN = 9 * 60 + 41;
+  const clockBase = Date.now();
+
+  function renderClock() {
+    const elapsedMin = Math.floor((Date.now() - clockBase) / 60000);
+    const total = (CLOCK_START_MIN + elapsedMin) % (24 * 60);
+    const hh = String(Math.floor(total / 60)).padStart(2, "0");
+    const mm = String(total % 60).padStart(2, "0");
+    sbTime.textContent = `${hh}:${mm}`;
+  }
+
+  function startClock() {
+    renderClock();
+    setInterval(renderClock, 1000);
+  }
+
   /* ---------------------- 初始化 ---------------------- */
+  startClock();
   setTemp(S.temp);
+  buildLidRays();
+  renderLid();
   renderHydration(false);
   renderUV();
   renderBattery();
   renderRemindAnim();
   renderOverlays();
+  renderLidPrompt();
   setPage(0);
   setMode("focus");
   startGaze();
