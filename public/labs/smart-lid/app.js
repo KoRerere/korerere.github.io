@@ -8,7 +8,7 @@
   const $ = (s, r = document) => r.querySelector(s);
   const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
 
-  const RING_C = 2 * Math.PI * 80;  // 主圆环（r=80，stroke 16）≈ 502.655
+  const RING_C = 2 * Math.PI * 80;  // 主圆环（r=80，stroke 20）≈ 502.655
   const LOCK_C = RING_C;            // 解锁圆环与主圆环同径（r=80）
   const LOW_BATTERY = 20;           // 低于此电量：连接点 / 充电边缘进度转红
   const CHARGE_SWEEP_MS = 1300;     // 插电后边缘渐变跑到当前电量的时长
@@ -94,6 +94,7 @@
 
   // 状态栏
   const sbLinkDot = $("#sbLinkDot");
+  const sbBatt = $("#sbBatt");
 
   // 覆盖层
   const ovHot = $("#ovHot");
@@ -108,9 +109,7 @@
   const uvAdjustSec = $("#uvAdjustSec");
   const uvAdjustValue = $("#uvAdjustValue");
   const chargePct = $("#chargePct");
-  const chargeEdgeFill = $("#chargeEdgeFill");
   const chargeEdgePath = $("#chargeEdgePath");
-  const chargeEdgeTip = $("#chargeEdgeTip");
   const ovRemind = $("#ovRemind");
   const remindScene = $("#remindScene");
   const ovSleep = $("#ovSleep");
@@ -132,6 +131,9 @@
   const btnShutdown = $("#btnShutdown");
   const btnPower = $("#btnPower");
   const remindSegBtns = $$("#remindSeg button");
+
+  // ?screen=xxx：只展示某个界面（overview.html 用），普通打开时为 null
+  const EMBED_SCREEN = new URLSearchParams(location.search).get("screen");
 
   /* ---------------------- 应用状态 ---------------------- */
   const S = {
@@ -196,6 +198,7 @@
   function showHud(iconKey, text, tone = "default", duration = 900) {
     hudIcon.innerHTML = iconKey === "battery" ? batteryIcon(S.battery) : (HUD_ICONS[iconKey] || "");
     hudText.textContent = text;
+    hudText.classList.toggle("num", /^[+\d%]+$/.test(text));
     hudFlash.dataset.tone = tone;
     hudFlash.classList.add("show");
     clearTimeout(hudTimer);
@@ -203,8 +206,10 @@
   }
 
   /* ---------------------- 杯盖状态 ---------------------- */
-  const LID_RAY_COUNT = 88; // 保持原来圆点的数量
-  const LID_RAY_INNER = 88;
+  // Figma 75:506：直径 94、描边 10、虚线 2 / 2（@1x）→ 一圈 74 根，内外半径 84 / 104（@2x）
+  const LID_RAY_COUNT = 74;
+  const LID_RAY_INNER = 84;
+  const LID_RAY_OUTER = 104;
   const LID_META = {
     closed: { word: "未盖好", label: "已盖好", tone: "green" },
     half: { word: "半开", label: "半开半关", tone: "amber" },
@@ -221,7 +226,7 @@
       const sin = Math.sin(a);
       // 长短交替：一圈 5 组主波浪 + 11 组细碎波纹
       const wave = isWave ? Math.sin(a * 5) * 4.4 + Math.sin(a * 11) * 1.3 : 0;
-      const outer = 99 + wave;
+      const outer = LID_RAY_OUTER + wave;
       lines[i].setAttribute("x2", (110 + cos * outer).toFixed(2));
       lines[i].setAttribute("y2", (110 + sin * outer).toFixed(2));
     }
@@ -689,6 +694,7 @@
 
   function resetIdleTimer() {
     clearTimeout(idleTimer);
+    if (EMBED_SCREEN !== null) return; // 总览里的界面不自动息屏
     if (S.shutdown || S.sleeping || S.charging || S.uvRunning) return;
     const delay = S.locked ? LOCK_IDLE_MS : AUTO_SLEEP_MS;
     idleTimer = setTimeout(() => {
@@ -854,13 +860,13 @@
       const total = S.uvTotal || 60;
       const progress = (total - S.uvLeft) / total;
       uvCircle.style.strokeDashoffset = (RING_C * (1 - progress)).toFixed(2);
-      uvStatus.textContent = "UV 开启";
+      uvStatus.textContent = "长按关闭";
     } else if (S.uvDone) {
       uvCircle.style.strokeDashoffset = "0";
-      uvStatus.textContent = "DONE";
+      uvStatus.textContent = "已完成";
     } else {
       uvCircle.style.strokeDashoffset = RING_C.toFixed(2);
-      uvStatus.textContent = "UV 关闭";
+      uvStatus.textContent = "长按开启";
     }
   }
 
@@ -906,7 +912,7 @@
       S.uvLeft = 60;
       S.uvTotal = 60;
       renderUV();
-      showHud("uvOff", "UV 关闭", "violet", 1750);
+      showHud("uvOff", "UV · 关闭", "violet", 1750);
       resetIdleTimer();
       return;
     }
@@ -919,7 +925,7 @@
     S.uvLeft = S.uvTotal || 60;
     clearTimeout(idleTimer); // UV 杀菌进行中保持亮屏
     renderUV();
-    showHud("uv", "UV 开启", "violet", 1500);
+    showHud("uv", "UV · 打开", "violet", 1500);
 
     clearInterval(S.uvTimer);
     S.uvTimer = setInterval(() => {
@@ -930,7 +936,7 @@
         S.uvDone = true;
         S.uvLeft = 0;
         renderUV();
-        showHud("check", "DONE", "green", 1800);
+        showHud("check", "已完成", "green", 1800);
         resetIdleTimer();
       } else {
         renderUV();
@@ -938,7 +944,7 @@
     }, 1000);
   }
 
-  /* ---------------------- 充电边缘渐变：插电后跑到当前电量 ---------------------- */
+  /* ---------------------- 充电边缘进度：插电后跑到当前电量 ---------------------- */
   let chargeRAF = 0;
   let chargeStartTimer = null;
   let chargeSettleTimer = null;
@@ -946,21 +952,10 @@
   let chargeTo = 0;
 
   // 边缘路径 pathLength=100：dashoffset 100 → 0 就是“从 12 点顺时针填满一圈”。
-  // 端点小光点跟着路径走，最后停在当前电量处。
   function paintCharge(p) {
     p = Math.max(0, Math.min(1, p));
     chargeLevel = p;
-    chargeEdgeFill.style.strokeDashoffset = (100 - p * 100).toFixed(2);
-
-    if (p > 0.0001) {
-      const len = chargeEdgePath.getTotalLength();
-      const pt = chargeEdgePath.getPointAtLength(len * p);
-      chargeEdgeTip.setAttribute("cx", pt.x.toFixed(2));
-      chargeEdgeTip.setAttribute("cy", pt.y.toFixed(2));
-      chargeEdgeTip.style.opacity = "1";
-    } else {
-      chargeEdgeTip.style.opacity = "0";
-    }
+    chargeEdgePath.style.strokeDashoffset = (100 - p * 100).toFixed(2);
   }
 
   function settleCharge() {
@@ -1022,10 +1017,12 @@
 
   /* ---------------------- 电量 & 覆盖态 ---------------------- */
   function renderBattery() {
-    // 设计稿：平时顶部只留青色连接点，低电量时整点变红
+    // 设计稿：顶部右侧是连接点 + 具体电量，低电量时一起变红
     const low = S.battery < LOW_BATTERY;
     if (!low) S.lowBatAck = false;
     sbLinkDot.classList.toggle("low", low);
+    sbBatt.classList.toggle("low", low);
+    sbBatt.textContent = `${S.battery}%`;
     sbLinkDot.title = low ? `Low battery · ${S.battery}%` : "Connected";
     chargePct.innerHTML = `${S.battery}<span>%</span>`;
     ovCharge.classList.toggle("low", low);
@@ -1211,7 +1208,7 @@
     } else if (S.page === 3) {
       logSip(250);
     } else if (S.page === 4) {
-      showHud("uv", S.uvRunning ? "长按关闭" : "长按启动", "violet", 1300);
+      showHud("uv", S.uvRunning ? "长按关闭" : "长按开启", "violet", 1300);
     }
   }
 
@@ -1867,7 +1864,7 @@
     const total = (CLOCK_START_MIN + elapsedMin) % (24 * 60);
     const hh = String(Math.floor(total / 60)).padStart(2, "0");
     const mm = String(total % 60).padStart(2, "0");
-    sbTime.textContent = `${hh}:${mm}`;
+    sbTime.textContent = `${hh} : ${mm}`;
   }
 
   function startClock() {
@@ -1889,5 +1886,63 @@
   setPage(0);
   setMode("focus");
   startGaze();
+
+  /* ---------------------- 总览页：把屏幕定格在指定界面 ---------------------- */
+  if (EMBED_SCREEN !== null) {
+    const hold = (...args) => { showHud(...args); clearTimeout(hudTimer); };
+    const lock = (cls, progress) => {
+      S.locked = true;
+      S.unlockStep = cls === "ready" ? 1 : 0;
+      renderOverlays();
+      if (cls) ovLock.classList.add(cls);
+      lockCircle.style.strokeDashoffset = (LOCK_C * (1 - progress)).toFixed(2);
+    };
+    const temp = (t) => { S.hotDismissed = true; setTemp(t); S.hotDismissed = true; renderOverlays(); setPage(2); };
+    const battery = (pct, ack) => { S.battery = pct; S.lowBatAck = ack; renderBattery(); renderOverlays(); };
+    const remind = (anim) => {
+      S.remindAnim = anim;
+      S.reminding = true;
+      renderRemindAnim();
+      renderOverlays();
+      if (anim === "suction") setInterval(replayRemindAnim, 7000); // 这款只播一遍，总览里循环看
+    };
+    const uv = (patch) => { Object.assign(S, patch); renderUV(); setPage(4); };
+    const SCREENS = {
+      "lock": () => lock("", 0),
+      "lock-hold": () => lock("holding", .55),
+      "lock-swipe": () => lock("ready", 1),
+      "home": () => setPage(1),
+      "home-low": () => { battery(15, true); setPage(1); },
+      "lid": () => { S.lid = "loose"; renderLid(); renderLidPrompt(); setPage(0); },
+      "temp-45": () => temp(45),
+      "temp-8": () => temp(8),
+      "temp-66": () => temp(66),
+      "temp-88": () => temp(88),
+      "hydro": () => setPage(3),
+      "uv-off": () => uv({}),
+      "uv-hold": () => { uv({}); uvStage.classList.add("holding"); uvPillFill.style.width = "48%"; uvCircle.style.strokeDashoffset = (RING_C * .52).toFixed(2); },
+      "uv-on": () => uv({ uvRunning: true, uvLeft: 24 }),
+      "uv-done": () => uv({ uvDone: true, uvLeft: 0 }),
+      "uv-adjust": () => openUvAdjust(),
+      "hot": () => setTemp(88),
+      "lid-warn": () => { ovLidWarn.classList.add("show"); statusBar.style.opacity = "0"; },
+      "power": () => { S.unpowered = true; renderOverlays(); },
+      "charge": () => { S.charging = true; renderOverlays(); },
+      "charge-full": () => { S.charging = true; battery(100, false); },
+      "charge-low": () => { S.charging = true; battery(15, true); },
+      "low": () => battery(15, false),
+      "shutdown": () => { S.shutdown = "warn"; battery(1, false); },
+      "hud-sip": () => hold("drop", "+250", "cyan"),
+      "hud-full": () => hold("check", "100%", "green"),
+      "hud-uv-on": () => hold("uv", "UV · 打开", "violet"),
+      "hud-uv-off": () => hold("uvOff", "UV · 关闭", "violet"),
+      "hud-locked": () => hold("lock", "已锁定", "green"),
+      "hud-unlocked": () => hold("lockOpen", "已开锁", "cyan"),
+      "remind": () => remind("suction"),
+    };
+    document.body.prepend(oledFrame);
+    setPage(1);
+    (SCREENS[EMBED_SCREEN] || SCREENS.home)();
+  }
 
 })();

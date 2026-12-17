@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Smart Lid · 全部界面</title>
+<style>
+  :root {
+    --paper: #F8F5EF; --stage: #F1ECE2; --sunken: #ECE6DB; --raised: #FCFAF5;
+    --ink: #1B1815; --ink-3: #6F675B; --line: rgba(27, 24, 21, .10);
+    --s: .75;
+  }
+  * { box-sizing: border-box; margin: 0; }
+  body {
+    background: var(--stage); color: var(--ink);
+    font: 13px/1.5 -apple-system, BlinkMacSystemFont, "PingFang SC", "Helvetica Neue", sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  .bar {
+    position: sticky; top: 0; z-index: 2; min-height: 64px; padding: 12px 28px;
+    display: flex; align-items: center; gap: 8px 20px; flex-wrap: wrap;
+    background: var(--paper); border-bottom: 1px solid var(--line);
+  }
+  h1 { font-size: 15px; font-weight: 600; }
+  .count { color: var(--ink-3); margin-right: auto; }
+  .bar a { color: inherit; text-underline-offset: 3px; }
+  .zoom { display: flex; gap: 2px; padding: 3px; border-radius: 10px; background: var(--sunken); border: 1px solid var(--line); }
+  .zoom button {
+    height: 28px; padding: 0 12px; border: 0; border-radius: 7px; background: none;
+    font: inherit; font-size: 12px; color: var(--ink-3); cursor: pointer;
+  }
+  .zoom button[aria-pressed="true"] { background: var(--raised); color: var(--ink); box-shadow: 0 1px 2px rgba(27, 24, 21, .1); }
+  :focus-visible { outline: 2px solid #0B5C9E; outline-offset: 2px; }
+  main { padding: 28px 28px 64px; display: flex; flex-wrap: wrap; gap: 36px 64px; }
+  h2 { font-size: 14px; font-weight: 600; margin-bottom: 14px; }
+  .row { display: flex; flex-wrap: wrap; gap: 24px 20px; }
+  figure { width: calc(240px * var(--s)); }
+  .screen {
+    width: calc(240px * var(--s)); height: calc(480px * var(--s));
+    border-radius: calc(30px * var(--s)); overflow: hidden; background: #000;
+  }
+  iframe {
+    width: 240px; height: 480px; border: 0; display: block; pointer-events: none;
+    transform: scale(var(--s)); transform-origin: 0 0;
+  }
+  figcaption { margin-top: 10px; font-size: 12.5px; font-weight: 500; }
+  figcaption small { display: block; font-size: 11.5px; font-weight: 400; color: var(--ink-3); }
+</style>
+</head>
+<body>
+<header class="bar">
+  <h1>Smart Lid · 全部界面</h1>
+  <span class="count" id="count"></span>
+  <a href="index.html">打开交互原型</a>
+  <div class="zoom" role="group" aria-label="显示大小">
+    <button data-s=".5">小</button>
+    <button data-s=".75">中</button>
+    <button data-s="1">大</button>
+  </div>
+</header>
+<main id="main"></main>
+<script>
+  // 每一格都是真实的 index.html（?screen=xxx），改样式后这里同步变化
+  const GROUPS = [
+    ["解锁", [
+      ["lock", "长按解锁"], ["lock-hold", "长按中"], ["lock-swipe", "右滑解锁"],
+      ["hud-locked", "反馈 · 已锁定"], ["hud-unlocked", "反馈 · 已开锁"],
+    ]],
+    ["首页与杯盖", [
+      ["home", "首页"], ["home-low", "首页 · 低电量", "电量变红，小宠物犯困"],
+      ["lid", "杯盖页", "未盖好时出现"],
+      ["lid-warn", "未盖好杯盖", "设计稿有，流程里未触发"],
+    ]],
+    ["水温", [
+      ["temp-8", "温度低"], ["temp-45", "正常水温"], ["temp-66", "温热"], ["temp-88", "太热"], ["hot", "温度过高提示"],
+    ]],
+    ["饮水", [
+      ["hydro", "今日饮水"], ["remind", "喝水提醒"], ["hud-sip", "反馈 · 喝水完成"],
+    ]],
+    ["UV 杀菌", [
+      ["uv-off", "未开启"], ["uv-hold", "长按开启中"], ["uv-on", "正在运行"], ["uv-done", "运行完成"],
+      ["uv-adjust", "时长调整"], ["hud-uv-on", "反馈 · 打开"], ["hud-uv-off", "反馈 · 关闭"],
+    ]],
+    ["电源与电量", [
+      ["charge", "充电中"], ["charge-full", "充电中 · 100%"], ["charge-low", "充电中 · 低电量"], ["hud-full", "反馈 · 充电完成"], ["low", "电池电量低"], ["shutdown", "即将关机"], ["power", "未连接电源"],
+    ]],
+  ];
+  const el = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids); return n; };
+  for (const [title, items] of GROUPS) {
+    const row = el("div", { className: "row" });
+    for (const [id, name, note] of items) {
+      const frame = el("iframe", { title: name, tabIndex: -1, loading: "lazy", src: `index.html?screen=${id}` });
+      const cap = el("figcaption", {}, name);
+      if (note) cap.append(el("small", { textContent: note }));
+      row.append(el("figure", {}, el("div", { className: "screen" }, frame), cap));
+    }
+    document.getElementById("main").append(el("section", {}, el("h2", { textContent: title }), row));
+  }
+  document.getElementById("count").textContent = `共 ${GROUPS.reduce((n, g) => n + g[1].length, 0)} 个`;
+
+  const buttons = [...document.querySelectorAll(".zoom button")];
+  const setScale = (s) => {
+    document.documentElement.style.setProperty("--s", s);
+    buttons.forEach((b) => b.setAttribute("aria-pressed", b.dataset.s === s));
+    try { localStorage.setItem("overview-scale", s); } catch {}
+  };
+  buttons.forEach((b) => b.addEventListener("click", () => setScale(b.dataset.s)));
+  let saved = null;
+  try { saved = localStorage.getItem("overview-scale"); } catch {}
+  setScale(buttons.some((b) => b.dataset.s === saved) ? saved : ".75");
+</script>
+</body>
+</html>
