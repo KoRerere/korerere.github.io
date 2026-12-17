@@ -5,7 +5,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Smart Lid · 0.9″ 瓶盖交互原型</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23000'/%3E%3Ccircle cx='16' cy='16' r='8' fill='none' stroke='%235AC8FA' stroke-width='2.6'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="style.css?v=20261214-10">
+<link rel="stylesheet" href="style.css?v=20261217-06">
+<script>
+  // index.html?screen=xxx：只显示某一个界面（总览页 overview.html 用）
+  if (new URLSearchParams(location.search).has("screen")) document.documentElement.dataset.embed = "";
+</script>
 </head>
 <body>
 <svg class="sprite" aria-hidden="true" focusable="false">
@@ -34,6 +38,7 @@
       <span class="brand-sub">0.9″ OLED · 10.2 × 20.4 mm</span>
     </div>
 
+    <a class="overview-link" href="overview.html">全部界面</a>
     <div class="mode-switch" id="modePill" role="group" aria-label="视图模式">
       <button data-mode="focus" class="on">屏幕聚焦</button>
       <button data-mode="lid3d">实机立体</button>
@@ -54,10 +59,13 @@
           <div class="oled-frame" id="oledFrame">
             <div class="oled" id="oled" data-thermal="warm">
 
-              <!-- 顶部极简状态栏：左侧软件时钟，右上角连接点（低电量变红） -->
+              <!-- 顶部极简状态栏：左侧软件时钟，右侧连接点 + 电量百分比（低电量变红） -->
               <header class="status-bar" id="statusBar">
-                <span class="sb-time" id="sbTime">09:41</span>
-                <span class="sb-dot" id="sbLinkDot" title="Connected"></span>
+                <span class="sb-time" id="sbTime">09 : 41</span>
+                <span class="sb-link">
+                  <span class="sb-dot" id="sbLinkDot" title="Connected"></span>
+                  <span class="sb-batt" id="sbBatt">84%</span>
+                </span>
               </header>
 
               <!-- 五页主视图容器（杯盖 + 入户页 + 三页数据） -->
@@ -298,7 +306,7 @@
                   <!-- 手环风格同心胶囊状态/蓄力条 -->
                   <div class="uv-pill-btn" id="uvPillBtn">
                     <div class="uv-pill-fill" id="uvPillFill"></div>
-                    <span class="uv-pill-text" id="uvStatus">UV 关闭</span>
+                    <span class="uv-pill-text" id="uvStatus">长按开启</span>
                   </div>
                 </section>
 
@@ -324,7 +332,7 @@
                     </svg>
                   </span>
                 </div>
-                <div class="hot-title">温度高<br>请稍候饮用</div>
+                <div class="msg-2 hot-title">温度高<span>请稍候饮用</span></div>
               </div>
 
               <!-- 覆盖层：杯盖未盖好（手动模拟状态） -->
@@ -334,43 +342,20 @@
                   <path d="M12 9.5v4.5"/>
                   <circle cx="12" cy="16.8" r=".9" fill="currentColor" stroke="none"/>
                 </svg>
-                <div class="lidwarn-title">未盖好杯盖</div>
-                <div class="lidwarn-sub">请重新盖好</div>
+                <div class="msg-2 lidwarn-title">未盖好杯盖<span>请重新盖好</span></div>
               </div>
 
-              <!-- 覆盖层：充电态（屏幕边缘渐变进度，跑向当前电量；低电量转红） -->
+              <!-- 覆盖层：充电态（Figma 3:1430：屏幕边缘实心描边，跑向当前电量；低电量转红） -->
               <div class="overlay ov-charge" id="ovCharge">
-                <div class="charge-bloom" aria-hidden="true"></div>
-
-                <!-- 边缘进度：从 12 点方向顺时针跑到当前电量，端点停住 -->
-                <div class="charge-edge" aria-hidden="true">
-                  <svg class="charge-edge-svg" viewBox="0 0 240 480">
-                    <defs>
-                      <linearGradient id="chargeEdgeGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-                        <stop offset="0%" class="ce-1"/>
-                        <stop offset="52%" class="ce-2"/>
-                        <stop offset="100%" class="ce-3"/>
-                      </linearGradient>
-                      <filter id="chargeEdgeBlur" x="-30%" y="-30%" width="160%" height="160%">
-                        <feGaussianBlur stdDeviation="4.5"/>
-                      </filter>
-                    </defs>
-                    <path class="charge-edge-track"
-                          d="M120 3 H210 A27 27 0 0 1 237 30 V450 A27 27 0 0 1 210 477 H30 A27 27 0 0 1 3 450 V30 A27 27 0 0 1 30 3 H120 Z"/>
-                    <g class="charge-edge-fill" id="chargeEdgeFill">
-                      <path class="charge-edge-glow" pathLength="100" filter="url(#chargeEdgeBlur)"
-                            d="M120 3 H210 A27 27 0 0 1 237 30 V450 A27 27 0 0 1 210 477 H30 A27 27 0 0 1 3 450 V30 A27 27 0 0 1 30 3 H120 Z"/>
-                      <path class="charge-edge-line" id="chargeEdgePath" pathLength="100"
-                            d="M120 3 H210 A27 27 0 0 1 237 30 V450 A27 27 0 0 1 210 477 H30 A27 27 0 0 1 3 450 V30 A27 27 0 0 1 30 3 H120 Z"/>
-                    </g>
-                    <circle class="charge-edge-tip" id="chargeEdgeTip" cx="120" cy="3" r="4.5"/>
-                  </svg>
-                </div>
+                <!-- 边缘进度：从 12 点方向顺时针跑到当前电量，100% 时正好一整圈 -->
+                <svg class="charge-edge" viewBox="0 0 240 480" aria-hidden="true">
+                  <path class="charge-edge-track" d="M120 4 H210 A26 26 0 0 1 236 30 V450 A26 26 0 0 1 210 476 H30 A26 26 0 0 1 4 450 V30 A26 26 0 0 1 30 4 H120 Z"/>
+                  <path class="charge-edge-line" id="chargeEdgePath" pathLength="100" d="M120 4 H210 A26 26 0 0 1 236 30 V450 A26 26 0 0 1 210 476 H30 A26 26 0 0 1 4 450 V30 A26 26 0 0 1 30 4 H120 Z"/>
+                </svg>
 
                 <div class="charge-center">
-                  <svg class="bolt-ic" viewBox="0 0 24 24" fill="none"
-                       stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    <path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/>
+                  <svg class="bolt-ic" viewBox="0 0 28 28" fill="currentColor" aria-hidden="true">
+                    <path d="M18.5663 4.66666C18.6983 4.29259 18.6993 3.88477 18.5691 3.51005C18.439 3.13533 18.1854 2.81595 17.8499 2.60427C17.5144 2.3926 17.1169 2.30118 16.7227 2.34501C16.3284 2.38883 15.9608 2.56531 15.68 2.8455L5.17995 13.3455C4.93512 13.5902 4.76835 13.902 4.70072 14.2414C4.63309 14.5809 4.66765 14.9328 4.80003 15.2526C4.9324 15.5724 5.15664 15.8458 5.4444 16.0382C5.73215 16.2305 6.07049 16.3333 6.41662 16.3333H11.0856C11.1788 16.3335 11.2706 16.3559 11.3533 16.3988C11.4361 16.4417 11.5073 16.5038 11.5611 16.5798C11.6149 16.6559 11.6497 16.7438 11.6626 16.8361C11.6755 16.9284 11.6661 17.0224 11.6351 17.1103L9.43362 23.3333C9.30156 23.7075 9.30061 24.1155 9.43091 24.4903C9.56121 24.8652 9.81503 25.1846 10.1507 25.3962C10.4864 25.6078 10.8841 25.699 11.2785 25.6549C11.6728 25.6107 12.0405 25.4339 12.3211 25.1533L22.8211 14.6533C23.0656 14.4085 23.2321 14.0967 23.2994 13.7574C23.3668 13.418 23.332 13.0663 23.1996 12.7466C23.0671 12.427 22.8428 12.1538 22.5552 11.9616C22.2675 11.7694 21.9293 11.6667 21.5833 11.6667H16.9201C16.8267 11.6668 16.7346 11.6445 16.6516 11.6016C16.5686 11.5587 16.4971 11.4966 16.4431 11.4203C16.3892 11.344 16.3543 11.2559 16.3415 11.1634C16.3287 11.0708 16.3382 10.9766 16.3695 10.8885L18.5663 4.66666Z"/>
                   </svg>
                   <div class="charge-pct" id="chargePct">84<span>%</span></div>
                 </div>
@@ -387,19 +372,16 @@
                   <path d="M10.5 16.5 13 14"/>
                   <path d="m12 6 6 6 2.3-2.3a2.4 2.4 0 0 0 0-3.4l-2.6-2.6a2.4 2.4 0 0 0-3.4 0Z"/>
                 </svg>
-                <div class="power-text">请连接电源线后<br>绑定手机</div>
+                <div class="msg-2 power-text">请连接电源线<span>再绑定手机</span></div>
               </div>
 
               <!-- 覆盖层：低电量提示（电量 <20%，提示页显示当前电量与“电池电量低”） -->
               <div class="overlay ov-lowbat" id="ovLowBat" role="alert" aria-label="电池电量低">
                 <div class="lowbat-center">
-                  <div class="lowbat-main">
-                    <svg class="lowbat-bolt" viewBox="0 0 24 24" fill="none"
-                         stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                      <path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/>
-                    </svg>
-                    <div class="lowbat-pct" id="lowBatPct">10<span>%</span></div>
-                  </div>
+                  <svg class="lowbat-ic" viewBox="0 0 28 28" fill="currentColor" aria-hidden="true">
+                    <path d="M16.5935 1.18585C17.2505 1.11281 17.9131 1.26492 18.4722 1.61765C19.0314 1.97043 19.4539 2.50277 19.6708 3.12725C19.8607 3.67383 19.884 4.26274 19.7392 4.81915L19.6663 5.05499L17.7442 10.4998H21.5837L21.7991 10.5078C22.2998 10.545 22.7843 10.7117 23.2038 10.992C23.683 11.3123 24.0564 11.7675 24.2771 12.2999C24.4979 12.8327 24.5557 13.4194 24.4434 13.985C24.3311 14.5503 24.0542 15.0697 23.647 15.4775L13.1459 25.9787C12.6783 26.4461 12.0655 26.7402 11.4084 26.8138C10.7512 26.8873 10.0881 26.7358 9.52856 26.3831C8.96912 26.0305 8.54601 25.4981 8.32885 24.8735C8.11168 24.2488 8.11331 23.5683 8.33341 22.9446L10.26 17.4998H6.41593C5.83922 17.4996 5.27525 17.3281 4.79581 17.0076C4.3164 16.687 3.94313 16.2314 3.72257 15.6985C3.50197 15.1655 3.44354 14.5792 3.55622 14.0135C3.66894 13.4477 3.94684 12.9276 4.35489 12.5198H4.35603L14.856 2.01983C15.3239 1.55294 15.9366 1.25897 16.5935 1.18585ZM16.8521 3.50437C16.7207 3.51898 16.5982 3.57847 16.5046 3.67185L16.5035 3.67071L6.00463 14.1707C5.92308 14.2522 5.86768 14.3561 5.84512 14.4692C5.82258 14.5824 5.83404 14.6998 5.87817 14.8064C5.92226 14.9129 5.99658 15.0044 6.09236 15.0685C6.18827 15.1326 6.30169 15.1665 6.41706 15.1665H11.0871C11.2967 15.1667 11.5038 15.205 11.699 15.2781L11.8904 15.3636L12.0692 15.4695C12.2418 15.5869 12.3924 15.7346 12.5136 15.9059C12.675 16.1341 12.7792 16.3981 12.8178 16.6749C12.8564 16.9518 12.8285 17.2339 12.7358 17.4975L12.7346 17.4998L10.5334 23.7228C10.4899 23.8471 10.4902 23.9823 10.5334 24.1067C10.5768 24.2315 10.661 24.3381 10.7727 24.4087C10.8846 24.4792 11.0173 24.5099 11.1487 24.4953C11.2801 24.4805 11.4026 24.4213 11.4962 24.3278L21.9962 13.8289L22.052 13.764C22.1031 13.695 22.1388 13.6153 22.1557 13.5304C22.1781 13.4173 22.1657 13.2997 22.1215 13.1932C22.0773 13.0867 22.0031 12.9951 21.9073 12.9311C21.8114 12.8671 21.6979 12.8332 21.5826 12.8331H16.9205V12.832C16.6407 12.8322 16.3647 12.7667 16.1161 12.6383C15.8671 12.5097 15.6525 12.3225 15.4906 12.0937C15.3289 11.8651 15.2249 11.6009 15.1864 11.3235C15.148 11.0459 15.176 10.7629 15.2696 10.4987L17.4662 4.27797L17.4913 4.1834C17.508 4.08667 17.4999 3.98661 17.4674 3.89288C17.424 3.76797 17.3388 3.66151 17.227 3.59096C17.1153 3.52062 16.9833 3.4899 16.8521 3.50437Z"/>
+                  </svg>
+                  <div class="lowbat-pct" id="lowBatPct">10<span>%</span></div>
                   <div class="lowbat-label">电池电量低</div>
                 </div>
               </div>
@@ -407,15 +389,13 @@
               <!-- 覆盖层：低电关机（沿用低电量页排版：空电池 + 红色电量 + 即将关机 → 3 秒后黑屏关机） -->
               <div class="overlay ov-shutdown" id="ovShutdown" role="alert" aria-label="电量耗尽，即将关机">
                 <div class="lowbat-center shutdown-center">
-                  <div class="lowbat-main">
-                    <svg class="lowbat-bolt shutdown-bat" viewBox="0 0 24 24" fill="none"
-                         stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                      <rect x="2" y="7" width="17" height="10" rx="2.4"/>
-                      <path d="M22 10.5v3"/>
-                      <rect class="shutdown-bat-level" x="4.6" y="9.6" width="1.6" height="4.8" rx=".8" fill="currentColor" stroke="none"/>
-                    </svg>
-                    <div class="lowbat-pct" id="shutdownPct">1<span>%</span></div>
-                  </div>
+                  <svg class="lowbat-ic shutdown-bat" viewBox="0 0 24 24" fill="none"
+                       stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <rect x="2" y="7" width="17" height="10" rx="2.4"/>
+                    <path d="M22 10.5v3"/>
+                    <rect class="shutdown-bat-level" x="4.6" y="9.6" width="1.6" height="4.8" rx=".8" fill="currentColor" stroke="none"/>
+                  </svg>
+                  <div class="lowbat-pct" id="shutdownPct">1<span>%</span></div>
                   <div class="lowbat-label">即将关机</div>
                 </div>
               </div>
@@ -426,7 +406,7 @@
                   <circle cx="12" cy="12" r="3.8"/>
                   <path d="M12 2.2v2.4M12 19.4v2.4M2.2 12h2.4M19.4 12h2.4M5.1 5.1l1.7 1.7M17.2 17.2l1.7 1.7M18.9 5.1l-1.7 1.7M6.8 17.2l-1.7 1.7"/>
                 </svg>
-                <div class="uvadj-value" id="uvAdjustValue">UV: <span id="uvAdjustSec">60</span>s</div>
+                <div class="uvadj-value" id="uvAdjustValue">UV : <span id="uvAdjustSec">60</span>s</div>
                 <div class="uv-pill-btn uvadj-pill" id="uvAdjustPill">
                   <span class="uv-pill-text">点击开启</span>
                 </div>
@@ -469,7 +449,7 @@
                       </g>
                     </svg>
                     <div class="ls-scrim"></div>
-                    <div class="ra-title">DRINK</div>
+                    <div class="ra-title">DRINKING</div>
                   </div>
 
                   <!-- 0 · 吸管杯：弯吸管伸出画面，水位三口下降；几颗水珠落下续满 -->
@@ -525,7 +505,7 @@
                         <circle class="sg-drop" cx="148" cy="200" r="2.4"/>
                       </g>
                     </svg>
-                    <div class="ra-title">DRINK</div>
+                    <div class="ra-title">DRINKING</div>
                   </div>
 
                   <!-- A · 水滴灌注：细描边水滴 → 水位上涨 → 满水发光 → 排空 -->
@@ -560,7 +540,7 @@
                         <path class="rf-outline" d="M12 2.6C12 2.6 5.5 10.1 5.5 14.8a6.5 6.5 0 0 0 13 0C18.5 10.1 12 2.6 12 2.6z"/>
                       </g>
                     </svg>
-                    <div class="ra-title">DRINK</div>
+                    <div class="ra-title">DRINKING</div>
                   </div>
 
                   <!-- B · 滴水涟漪：大水滴常驻，小水珠从底部脱出落入水面 -->
@@ -591,7 +571,7 @@
                       <circle class="rd-splash s1" cx="114" cy="278" r="2.4"/>
                       <circle class="rd-splash s2" cx="127" cy="278" r="2"/>
                     </svg>
-                    <div class="ra-title">DRINK</div>
+                    <div class="ra-title">DRINKING</div>
                   </div>
 
                   <!-- C · 呼吸脉冲：实心水滴 + 三圈错相声呐波，最克制省电 -->
@@ -617,7 +597,7 @@
                         </g>
                       </g>
                     </svg>
-                    <div class="ra-title">DRINK</div>
+                    <div class="ra-title">DRINKING</div>
                   </div>
 
                 </div>
@@ -853,7 +833,7 @@
         </li>
         <li>
           <span class="nk">两步解锁</span>
-          <p>长按 1 秒蓄能，右滑解锁，杯盖未盖好时先落在杯盖页的“已开锁”状态，否则直接进首页；顶部小点表示点亮状态，低电量时变红，小宠物犯困。</p>
+          <p>长按 1 秒蓄能，右滑解锁，杯盖未盖好时先落在杯盖页的“已开锁”状态，否则直接进首页；顶部小点表示点亮状态，旁边是当前电量，低电量时一起变红，小宠物犯困。</p>
         </li>
         <li>
           <span class="nk">连接电源</span>
@@ -881,6 +861,6 @@
 
   </div><!-- /work -->
 </div>
-    <script src="app.js?v=20261214-08"></script>
+    <script src="app.js?v=20261217-06"></script>
 </body>
 </html>
