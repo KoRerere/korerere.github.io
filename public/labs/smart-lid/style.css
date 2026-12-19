@@ -4,31 +4,19 @@
    物理尺寸：0.9 英寸，1:2 宽高比 = 10.22 × 20.45 mm
    ============================================================ */
 
-/* 屏内中文：设计稿用 MiSans，取本机已安装的字重；没装时回落到苹方 */
+/* 字体全部由项目自带，所有设备看到的一致（许可见 fonts/README.md）
+   中文：OPPO Sans 4.0；英文与数字：Inter */
 @font-face {
-  font-family: "MiSans UI";
-  src: local("MiSans Medium"), local("MiSans-Medium");
-  font-weight: 500;
+  font-family: "OPPO Sans Lid";
+  src: url("fonts/OPPOSans-4.0-subset.woff2") format("woff2");
+  font-weight: 100 700;
+  font-display: swap;
   unicode-range: U+2E80-9FFF, U+F900-FAFF, U+FF00-FFEF;
 }
 @font-face {
-  font-family: "MiSans UI";
-  src: local("MiSans Demibold"), local("MiSans-Demibold");
-  font-weight: 600;
-  unicode-range: U+2E80-9FFF, U+F900-FAFF, U+FF00-FFEF;
-}
-@font-face {
-  font-family: "MiSans UI";
-  src: local("MiSans Semibold"), local("MiSans-Semibold");
-  font-weight: 700;
-  unicode-range: U+2E80-9FFF, U+F900-FAFF, U+FF00-FFEF;
-}
-
-@font-face {
-  font-family: "JetBrains Mono";
-  src: url("fonts/JetBrainsMono-latin.woff2") format("woff2");
-  font-weight: 400 800;
-  font-style: normal;
+  font-family: "Inter Lid";
+  src: url("fonts/Inter-latin.woff2") format("woff2");
+  font-weight: 100 900;
   font-display: swap;
 }
 
@@ -50,8 +38,8 @@
   --red: #FF453A;
   --violet: #BF5AF2;
 
-  --font: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "PingFang SC", "Helvetica Neue", sans-serif;
-  --font-round: "SF Pro Rounded", "Arial Rounded MT Bold", "SF Pro Display", -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif;
+  --font: "Inter Lid", "OPPO Sans Lid", -apple-system, "PingFang SC", "Helvetica Neue", sans-serif;
+  --font-round: "Inter Lid", "OPPO Sans Lid", -apple-system, "PingFang SC", "Helvetica Neue", sans-serif;
   /* watchOS 标志性动效曲线：零过冲阻尼弹簧 + Apple 分页缓出，克制顺滑 */
   --wos-page: cubic-bezier(.32, .72, 0, 1);       /* watchOS 翻页/滑动 */
   --wos-snappy: cubic-bezier(.2, .9, .2, 1);      /* watchOS 瞬时反馈/解锁/HUD */
@@ -80,7 +68,7 @@
   --page-line: rgba(27, 24, 21, .10);
   --page-line-strong: rgba(27, 24, 21, .22);
   --page-accent: #0B5C9E;
-  --page-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  --page-mono: "Inter Lid", "OPPO Sans Lid", -apple-system, "PingFang SC", "Helvetica Neue", sans-serif;
 }
 
 /* ============================================================
@@ -295,7 +283,7 @@ html, body {
   background: var(--oled);
   overflow: hidden;
   cursor: default;
-  --font: "SF Pro Display", "MiSans UI", -apple-system, BlinkMacSystemFont, "PingFang SC", "Helvetica Neue", sans-serif;
+  --font: "Inter Lid", "OPPO Sans Lid", -apple-system, "PingFang SC", "Helvetica Neue", sans-serif;
   font-family: var(--font);
 }
 
