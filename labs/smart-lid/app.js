@@ -12,8 +12,8 @@
   const LOCK_C = RING_C;            // 解锁圆环与主圆环同径（r=80）
   const LOW_BATTERY = 20;           // 低于此电量：连接点 / 充电边缘进度转红
   const CHARGE_SWEEP_MS = 1300;     // 插电后边缘渐变跑到当前电量的时长
-  const GLANCE_WATER_NECK_TOP = 5.2;   // 水温页水量图标：瓶口全满水位（SVG 用户坐标）
-  const GLANCE_WATER_BOTTOM = 28.8;    // 空瓶水位（落在瓶身裁剪区之下）
+  const GLANCE_WATER_NECK_TOP = 4.2;   // 水温页水量图标：瓶口全满水位（SVG 用户坐标）
+  const GLANCE_WATER_BOTTOM = 28;    // 空瓶水位（落在瓶身裁剪区之下）
   const BOTTLE_STEP_ML = 20;        // 瓶内水量显示刻度：20ml
 
   /* ---------------------- DOM 引用 ---------------------- */
@@ -89,8 +89,6 @@
   const uvCircle = $("#uvCircle");
   const uvSec = $("#uvSec");
   const uvStatus = $("#uvStatus");
-  const uvPillBtn = $("#uvPillBtn");
-  const uvPillFill = $("#uvPillFill");
 
   // 状态栏
   const sbLinkDot = $("#sbLinkDot");
@@ -175,17 +173,38 @@
   };
 
   /* ---------------------- 全屏居中大图标瞬时反馈 HUD ---------------------- */
+  // UV 打开 / 关闭（Figma 17:123、3:1496，52×52 @1x）：打开 = 太阳原地转；关闭 = 转着被斜线切停（连切 3 次）。
+  // 动画在 style.css 的 .uvt-*；关闭动画停下后的静止画面就是设计稿。
+  function uvToggleIcon(state) {
+    const rays = Array.from({ length: 8 }, (_, i) => {
+      const [inner, outer] = i % 2 ? [15.935, 21.141] : [16.033, 21.233];
+      const cut = i === 3 || i === 7 ? ' class="uvt-cut"' : ""; // 右下、左上：被斜线切掉的两道光
+      return `<line${cut} x1="26" y1="${(26 - inner).toFixed(3)}" x2="26" y2="${(26 - outer).toFixed(3)}" transform="rotate(${i * 45} 26 26)"/>`;
+    }).join("");
+    const slash = `class="uvt-slash" pathLength="1" x1="8.666" y1="8.666" x2="43.333" y2="43.333"`;
+    const off = state === "off";
+    return `<svg class="uvt ${state}" viewBox="0 0 52 52" fill="none" stroke="currentColor" stroke-width="4.333" stroke-linecap="round" aria-hidden="true">
+      ${off ? `<mask id="uvtCut" maskUnits="userSpaceOnUse" x="0" y="0" width="52" height="52">
+        <rect width="52" height="52" fill="#fff" stroke="none"/>
+        <line ${slash} stroke="#000" stroke-width="9.964" stroke-linecap="butt"/>
+      </mask>` : ""}
+      <g class="uvt-rays">${rays}</g>
+      <circle cx="26" cy="26" r="8.233"${off ? ' mask="url(#uvtCut)"' : ""}/>
+      ${off ? `<line ${slash}/>` : ""}
+    </svg>`;
+  }
+
   const HUD_ICONS = {
     drop: `<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.6C12 2.6 5.5 10.1 5.5 14.8a6.5 6.5 0 0 0 13 0C18.5 10.1 12 2.6 12 2.6z"/></svg>`,
     uv: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M19.1 4.9l-1.8 1.8M6.7 17.3l-1.8 1.8"/></svg>`,
-    // 设计稿 3:1496「反馈-UV关闭」：太阳 + 斜杠，紫色
-    uvOff: `<svg viewBox="0 0 32 32" fill="none"><g fill="currentColor"><path d="M16 24.534c.736 0 1.333.597 1.333 1.333v3.2a1.333 1.333 0 0 1-2.666 0v-3.2c0-.736.597-1.333 1.333-1.333Z"/><path d="M4.39 4.39a1.333 1.333 0 0 1 1.886 0l21.333 21.334a1.334 1.334 0 0 1-1.885 1.885L4.39 6.276a1.333 1.333 0 0 1 0-1.885Z"/><path d="M8.124 21.99a1.333 1.333 0 0 1 1.885 1.886l-2.265 2.267a1.333 1.333 0 1 1-1.886-1.885l2.266-2.267Z"/><path d="M12.328 16.664a4 4 0 0 0 3.007 3.007l2.468 2.468a6.4 6.4 0 0 1-7.944-7.944l2.469 2.469Z"/><path d="M16 9.6a6.4 6.4 0 0 1 6.139 8.203l-2.468-2.468A4 4 0 0 0 16.664 12.328l-2.469-2.469A6.4 6.4 0 0 1 16 9.6Z"/><path d="M6.134 14.667a1.333 1.333 0 0 1 0 2.666h-3.2a1.334 1.334 0 0 1 0-2.666h3.2Z"/><path d="M29.066 14.667a1.333 1.333 0 0 1 0 2.666h-3.2a1.334 1.334 0 0 1 0-2.666h3.2Z"/><path d="M24.258 5.858a1.333 1.333 0 1 1 1.885 1.885l-2.267 2.266a1.333 1.333 0 1 1-1.885-1.885l2.267-2.266Z"/><path d="M16 1.6c.736 0 1.333.597 1.333 1.334v3.2a1.333 1.333 0 0 1-2.666 0v-3.2c0-.736.597-1.334 1.333-1.334Z"/></g></svg>`,
+    uvTurnOn: uvToggleIcon("on"),
+    uvTurnOff: uvToggleIcon("off"),
     check: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 13l4.5 4.5L19.5 7"/></svg>`,
     bell: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>`,
     bellOff: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M3 3l18 18"/></svg>`,
     lid: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 11h15v6.5a3 3 0 0 1-3 3h-9a3 3 0 0 1-3-3V11Z"/><path d="M3.5 11V9.2a1.7 1.7 0 0 1 1.7-1.7h13.6a1.7 1.7 0 0 1 1.7 1.7V11"/><path d="M12 7.5V11"/></svg>`,
-    lock: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="10.6" width="14" height="10" rx="2.2"/><path d="M8.2 10.6V7.9a3.8 3.8 0 0 1 7.6 0v2.7"/><circle cx="12" cy="15.4" r="1.1" fill="currentColor" stroke="none"/></svg>`,
-    lockOpen: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="10.6" width="14" height="10" rx="2.2"/><path d="M8.2 10.6V7.9a3.8 3.8 0 0 1 7.3-1.5"/></svg>`,
+    lock: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="10" width="18" height="12" rx="2"/><path d="M7 10V7a5 5 0 0 1 10 0v3"/><circle cx="12" cy="16" r="2.1" fill="currentColor" stroke="none"/></svg>`,
+    lockOpen: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="10" width="18" height="12" rx="2"/><path d="M7 10V7a5 5 0 0 1 9.33-2.5"/><circle cx="12" cy="16" r="2.1" fill="currentColor" stroke="none"/></svg>`,
   };
 
   // 电池图标：内部电量条按当前电量填充
@@ -200,6 +219,7 @@
     hudText.textContent = text;
     hudText.classList.toggle("num", /^[+\d%]+$/.test(text));
     hudFlash.dataset.tone = tone;
+    hudFlash.dataset.icon = iconKey;
     hudFlash.classList.add("show");
     clearTimeout(hudTimer);
     hudTimer = setTimeout(() => hudFlash.classList.remove("show"), duration);
@@ -715,13 +735,22 @@
   }
 
   function renderLidPrompt() {
-    dots[0].classList.toggle("off", !lidPrompt());
+    dots[0].classList.add("off"); // 设计稿：杯盖页不占页码点，始终 4 个点
     pageSegBtns[0].classList.toggle("off", !lidPrompt());
+  }
+
+  // 状态栏 / 页码点的显隐：设计稿里这些界面是整屏画面，不带状态栏
+  const NO_STATUS = new Set(["sleep", "lock", "uvadj", "lidwarn", "lowbat", "shutdown"]);
+  function renderChrome(ov) {
+    const onLid = ov === null && S.page === 0;
+    statusBar.style.opacity = NO_STATUS.has(ov) || onLid ? "0" : "1";
+    pageDots.style.opacity = ov !== null || onLid ? "0" : "1";
   }
 
   function setPage(index) {
     S.page = Math.max(firstPage(), Math.min(4, index));
     pager.style.setProperty("--page", S.page);
+    renderChrome(activeOverlay());
     views.forEach((v, i) => v.classList.toggle("active", i === S.page));
     dots.forEach((d, i) => d.classList.toggle("on", i === S.page));
     pageSegBtns.forEach((b, i) => b.classList.toggle("on", i === S.page));
@@ -852,8 +881,6 @@
   function renderUV() {
     uvStage.classList.toggle("running", S.uvRunning);
     uvStage.classList.toggle("done", S.uvDone);
-    uvPillBtn.classList.toggle("running", S.uvRunning);
-    uvPillBtn.classList.toggle("done", S.uvDone);
     uvSec.innerHTML = `${S.uvLeft}<span>s</span>`;
 
     if (S.uvRunning) {
@@ -912,7 +939,7 @@
       S.uvLeft = 60;
       S.uvTotal = 60;
       renderUV();
-      showHud("uvOff", "UV · 关闭", "violet", 1750);
+      showHud("uvTurnOff", "UV · 关闭", "violet", 4800);
       resetIdleTimer();
       return;
     }
@@ -925,7 +952,7 @@
     S.uvLeft = S.uvTotal || 60;
     clearTimeout(idleTimer); // UV 杀菌进行中保持亮屏
     renderUV();
-    showHud("uv", "UV · 打开", "violet", 1500);
+    showHud("uvTurnOn", "UV · 打开", "violet", 1900);
 
     clearInterval(S.uvTimer);
     S.uvTimer = setInterval(() => {
@@ -1017,15 +1044,15 @@
 
   /* ---------------------- 电量 & 覆盖态 ---------------------- */
   function renderBattery() {
-    // 设计稿：顶部右侧是连接点 + 具体电量，低电量时一起变红
+    // 设计稿：顶部右侧是连接点 + 具体电量，低电量时只有圆点变红（Figma 11:1504）
     const low = S.battery < LOW_BATTERY;
     if (!low) S.lowBatAck = false;
     sbLinkDot.classList.toggle("low", low);
-    sbBatt.classList.toggle("low", low);
     sbBatt.textContent = `${S.battery}%`;
     sbLinkDot.title = low ? `Low battery · ${S.battery}%` : "Connected";
     chargePct.innerHTML = `${S.battery}<span>%</span>`;
     ovCharge.classList.toggle("low", low);
+    ovCharge.classList.toggle("full", S.battery >= 100); // 充满：闪电只灌一次就停住
 
     const target = S.battery / 100;
     if (S.charging) {
@@ -1100,10 +1127,9 @@
 
     // 设计稿：锁屏/息屏不显示状态栏；其余覆盖态保留时钟与连接点，但不显示页码点
     statusBar.classList.toggle("on-lowbat", ov === "lowbat");
-    // 未连接电源页：不显示时间，只保留右上角连接点
+    // 未连接电源页：不显示时间，连接点和电量移到左上角
     statusBar.classList.toggle("no-time", ov === "unpowered");
-    statusBar.style.opacity = (ov === "sleep" || ov === "lock" || ov === "uvadj" || ov === "lidwarn" || ov === "lowbat" || ov === "shutdown") ? "0" : "1";
-    pageDots.style.opacity = ov !== null ? "0" : "1";
+    renderChrome(ov);
 
     btnCharge.classList.toggle("active", S.charging);
     btnPower.classList.toggle("active", S.unpowered);
@@ -1349,6 +1375,15 @@
       return;
     }
 
+    // 时长调整页（Figma 37:297「长按关闭」）：长按退出，不开启
+    if (S.uvAdjustOpen) {
+      S.uvAdjustOpen = false;
+      renderOverlays();
+      renderUV();
+      resetIdleTimer();
+      return;
+    }
+
     if (S.charging) S.charging = false;
     if (S.unpowered) S.unpowered = false;
     if (S.reminding) S.reminding = false;
@@ -1409,7 +1444,6 @@
       holdRAF = null;
     }
     if (activeOverlay() === "lowbat") return;
-    if (activeOverlay() === "uvadj") return;
 
     holdStart = performance.now();
     holdDone = false;
@@ -1449,7 +1483,6 @@
       } else if (holdMode === "lid") {
         setLidHoldReveal(p);
       } else if (S.page === 4 && activeOverlay() === null) {
-        uvPillFill.style.width = `${(p * 100).toFixed(1)}%`;
         if (!S.uvRunning) {
           uvCircle.style.strokeDashoffset = (RING_C * (1 - p)).toFixed(2);
         }
@@ -1474,7 +1507,6 @@
     ovLock.classList.remove("holding");
     uvStage.classList.remove("holding");
     vLid.classList.remove("holding");
-    uvPillFill.style.width = "0%";
     if (restoreVisual) {
       if (holdMode === "lock" && S.unlockStep === 0) {
         ovLock.style.setProperty("--p", "0");
@@ -1920,7 +1952,7 @@
       "temp-88": () => temp(88),
       "hydro": () => setPage(3),
       "uv-off": () => uv({}),
-      "uv-hold": () => { uv({}); uvStage.classList.add("holding"); uvPillFill.style.width = "48%"; uvCircle.style.strokeDashoffset = (RING_C * .52).toFixed(2); },
+      "uv-hold": () => { uv({}); uvStage.classList.add("holding"); uvCircle.style.strokeDashoffset = (RING_C * .52).toFixed(2); },
       "uv-on": () => uv({ uvRunning: true, uvLeft: 24 }),
       "uv-done": () => uv({ uvDone: true, uvLeft: 0 }),
       "uv-adjust": () => openUvAdjust(),
@@ -1934,8 +1966,8 @@
       "shutdown": () => { S.shutdown = "warn"; battery(1, false); },
       "hud-sip": () => hold("drop", "+250", "cyan"),
       "hud-full": () => hold("check", "100%", "green"),
-      "hud-uv-on": () => hold("uv", "UV · 打开", "violet"),
-      "hud-uv-off": () => hold("uvOff", "UV · 关闭", "violet"),
+      "hud-uv-on": () => hold("uvTurnOn", "UV · 打开", "violet"),
+      "hud-uv-off": () => hold("uvTurnOff", "UV · 关闭", "violet"),
       "hud-locked": () => hold("lock", "已锁定", "green"),
       "hud-unlocked": () => hold("lockOpen", "已开锁", "cyan"),
       "remind": () => remind("suction"),
