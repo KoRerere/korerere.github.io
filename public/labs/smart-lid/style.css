@@ -332,8 +332,6 @@ html, body {
   gap: 8px;
   margin-left: auto;
 }
-.sb-batt { transition: color .4s var(--ease); }
-.sb-batt.low { color: var(--red); }
 .sb-dot {
   width: 12px;
   height: 12px;
@@ -341,16 +339,13 @@ html, body {
   border-radius: 50%;
   background: var(--cyan);
   transition: background .4s var(--ease);
-  box-shadow: 0 0 8px rgba(90, 200, 250, .6);
 }
 .sb-dot.low {
   background: var(--red);
-  box-shadow: 0 0 10px rgba(255, 69, 58, .8);
 }
 /* 低电量提示页沿用设计稿的青色连接点，红色只用于普通页面的低电状态 */
 .status-bar.on-lowbat .sb-dot {
   background: var(--cyan);
-  box-shadow: 0 0 10px rgba(90, 200, 250, .8);
 }
 
 .pager {
@@ -386,23 +381,6 @@ html, body {
 /* ---------- View 1 · 入户页（Figma 17-48：蓝色小宠物 + 水温） ---------- */
 .v-home { padding: 0; }
 
-.pet-glow {
-  position: absolute;
-  top: 44px;
-  left: 50%;
-  width: 232px;
-  height: 232px;
-  transform: translateX(-50%);
-  border-radius: 50%;
-  background: radial-gradient(circle, rgba(90, 200, 250, .2) 0%, rgba(90, 200, 250, 0) 70%);
-  filter: blur(12px);
-  pointer-events: none;
-  transition: background .7s var(--ease);
-}
-.oled[data-thermal="cold"] .pet-glow { background: radial-gradient(circle, rgba(90, 200, 250, .28) 0%, rgba(90, 200, 250, 0) 70%); }
-.oled[data-thermal="hot"] .pet-glow { background: radial-gradient(circle, rgba(255, 159, 10, .2) 0%, rgba(255, 159, 10, 0) 70%); }
-.oled[data-thermal="danger"] .pet-glow { background: radial-gradient(circle, rgba(255, 69, 58, .22) 0%, rgba(255, 69, 58, 0) 70%); }
-
 .pet-stage {
   position: absolute;
   top: 72px;
@@ -433,7 +411,7 @@ html, body {
 
 .bot-eye-unit { transition: opacity .2s var(--ease); }
 .bot-eye {
-  fill: #050506;
+  fill: #000;
   transform-box: fill-box;
   transform-origin: center;
 }
@@ -647,12 +625,13 @@ html, body {
 .v-lid {
   --lid-ring: rgba(245, 245, 247, .38);
   --lid-glow: transparent;
+  --lid-red: #EE5744; /* Figma 75:506 专用红，比全局 --red 略橙 */
   padding: 0;
 }
 /* 未盖好 / 半开 / 开盖：红色等长光环（Figma 75:506，无外发光） */
 .v-lid[data-lid="loose"],
 .v-lid[data-ring="blue"] {
-  --lid-ring: var(--red);
+  --lid-ring: var(--lid-red);
 }
 .v-lid.holding {
   --lid-ring: #69E7FF;
@@ -743,7 +722,7 @@ html, body {
   font-size: 36px;
   font-weight: 500;
   line-height: 1.4;
-  color: var(--red);
+  color: var(--lid-red);
   transition: color .3s var(--ease);
 }
 .lid-lock-ic {
@@ -772,21 +751,20 @@ html, body {
 .oled[data-thermal="hot"]  { --zone-num: #FFC266; --zone-drop: #FFC266; }
 .oled[data-thermal="danger"] { --zone-num: #FF453A; --zone-drop: #FE3939; }
 
+/* 设计稿只有「正常水温」有一团很淡的白光（Figma 3:64） */
 .temp-glow {
   position: absolute;
-  top: 62px;
-  left: 50%;
-  width: 112px;
-  height: 112px;
-  transform: translateX(-50%);
+  top: 76px;
+  left: 15px;
+  width: 100px;
+  height: 100px;
   border-radius: 50%;
-  background: radial-gradient(circle, rgba(255, 255, 255, .1) 0%, rgba(255, 255, 255, 0) 70%);
+  background: radial-gradient(closest-side, rgba(255, 255, 255, .12), rgba(255, 255, 255, .068) 25%, rgba(255, 255, 255, .03) 50%, rgba(255, 255, 255, .008) 75%, rgba(255, 255, 255, 0));
+  opacity: 0;
   pointer-events: none;
-  transition: background .6s var(--ease);
+  transition: opacity .6s var(--ease);
 }
-.oled[data-thermal="cold"] .temp-glow { background: radial-gradient(circle, rgba(90, 200, 250, .22) 0%, rgba(90, 200, 250, 0) 70%); }
-.oled[data-thermal="hot"] .temp-glow { background: radial-gradient(circle, rgba(255, 159, 10, .22) 0%, rgba(255, 159, 10, 0) 70%); }
-.oled[data-thermal="danger"] .temp-glow { background: radial-gradient(circle, rgba(255, 69, 58, .26) 0%, rgba(255, 69, 58, 0) 70%); }
+.oled[data-thermal="warm"] .temp-glow { opacity: 1; }
 
 .temp-hero {
   position: absolute;
@@ -821,7 +799,7 @@ html, body {
 .temp-unit .deg {
   font-family: var(--font);
   font-size: 36px;
-  font-weight: 500;
+  font-weight: 600;
   line-height: 1;
   color: #fff;
   opacity: .78;
@@ -1066,43 +1044,18 @@ html, body {
 }
 .uv-sec span { font-size: 28px; font-weight: 700; color: rgba(245, 245, 247, .82); margin-left: 2px; }
 
-.uv-pill-btn {
-  position: absolute;
-  left: 16px;
-  top: 351px;
-  width: 208px;
-  height: 64px;
-  border-radius: 42px;
-  background: #bf5af229;
-  border: 2px solid #bf5af252;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  overflow: hidden;
-  transition: background .3s, border-color .3s;
-}
-.uv-pill-btn.running { background: #bf5af229; border-color: #bf5af252; }
-.uv-pill-btn.done { background: #30d15829; border-color: #30d15852; }
-.uv-pill-fill {
+/* 状态文案（Figma：MiSans 15 Demibold @1x），无按钮底 */
+.uv-status {
   position: absolute;
   left: 0;
-  top: 0;
-  bottom: 0;
-  width: 0%;
-  background: linear-gradient(90deg, #bf5af273, #bf5af2d9);
-  border-radius: 30px;
-  pointer-events: none;
-}
-.uv-pill-btn.done .uv-pill-fill { background: linear-gradient(90deg, #30d15873, #30d158d9); }
-.uv-pill-text {
-  position: relative;
-  z-index: 1;
+  right: 0;
+  top: 345px;
   font-family: var(--font);
   font-size: 30px;
   font-weight: 600;
-  letter-spacing: 0;
-  color: #fff;
   line-height: 1.2;
+  text-align: center;
+  color: #fff;
 }
 
 /* ---------- 页码点 ---------- */
@@ -1198,7 +1151,7 @@ html, body {
   align-items: center;
   justify-content: space-between;
 }
-.hot-unit .deg { font-size: 36px; font-weight: 500; line-height: 1; color: #fff; opacity: .78; }
+.hot-unit .deg { font-size: 36px; font-weight: 600; line-height: 1; color: #fff; opacity: .78; }
 .hot-unit .drop { width: 32px; height: 32px; color: #FE3939; }
 .hot-title { top: 310px; }
 
@@ -1268,6 +1221,20 @@ html, body {
   flex: none;
   color: var(--charge-ink);
 }
+/* 正在充电：暗色闪电从下往上灌满 → 停一下 → 淡出再来；充满（.full）时只灌一次，停在设计稿的实心闪电 */
+.bolt-base { opacity: .28; }
+.ov-charge.full .bolt-base { opacity: 1; }
+.ov-charge.show:not(.full) .bolt-level { animation: bolt-fill 2.4s infinite; }
+.ov-charge.show.full .bolt-level { animation: bolt-fill-once 1.4s cubic-bezier(.45, .05, .35, 1); }
+.ov-charge.show.full .bolt-base { animation: bolt-base-once 1.4s step-end; }
+@keyframes bolt-fill-once { from { transform: translateY(26px); } to { transform: translateY(2px); } }
+@keyframes bolt-base-once { from { opacity: .28; } to { opacity: 1; } }
+@keyframes bolt-fill {
+  0%   { transform: translateY(26px); opacity: 1; animation-timing-function: cubic-bezier(.45, .05, .35, 1); }
+  60%  { transform: translateY(2px); opacity: 1; }
+  80%  { transform: translateY(2px); opacity: 1; animation-timing-function: ease-in-out; }
+  100% { transform: translateY(2px); opacity: 0; }
+}
 .charge-pct {
   font-family: var(--font);
   display: flex;
@@ -1291,6 +1258,7 @@ html, body {
 
 @media (prefers-reduced-motion: reduce) {
   .ov-charge.settled .charge-center { animation: none; }
+  .ov-charge.show :is(.bolt-level, .bolt-base) { animation: none !important; }
 }
 
 /* 请先连接电源线 */
@@ -1347,7 +1315,7 @@ html, body {
   white-space: nowrap;
 }
 
-/* UV 时长调整（长按 UV 弹出）：太阳 58 · 时长 36 · 胶囊按钮 · 滑动提示 */
+/* UV 时长调整（长按 UV 弹出）：太阳 · 时长 · 状态文案 · 滑动提示（Figma 37:297） */
 .ov-uvadj { padding: 0; }
 .uvadj-ic {
   position: absolute;
@@ -1374,7 +1342,7 @@ html, body {
   transition: transform .16s var(--wos-snappy);
 }
 .uvadj-value.bump { transform: scale(1.06); }
-.uvadj-pill.uv-pill-btn { top: 252px; }
+.uvadj-status { top: 252px; }
 .uvadj-hint {
   position: absolute;
   top: 356px;
@@ -1382,7 +1350,7 @@ html, body {
   right: 0;
   text-align: center;
   font-family: var(--font);
-  font-size: 32px;
+  font-size: 28px;
   font-weight: 500;
   line-height: 1.4;
   letter-spacing: 0;
@@ -1478,7 +1446,7 @@ html, body {
   82% { transform: translateY(100px) scale(1.3); opacity: 0; }
   100% { opacity: 0; }
 }
-/* 0 · 液态吸水 */
+/* 0 · 水位下降（无吸管） */
 .ra-suction .ra-title { top: 298px; z-index: 7; }
 .ls-scrim { position: absolute; left: 0; right: 0; bottom: 0; height: 170px; background: linear-gradient(180deg, rgba(0,0,0,0) 0%, rgba(0,0,0,.75) 52%, #000 100%); z-index: 6; pointer-events: none; }
 .ls-sway { transform-box: view-box; transform-origin: 120px 300px; animation: ls-sway 5s ease-in-out infinite; }
@@ -1488,9 +1456,6 @@ html, body {
 .ls-sheen { fill: none; stroke: #E8FBFF; stroke-width: 14; stroke-linecap: round; opacity: .14; filter: blur(5px); }
 .ls-bub { fill: rgba(235,252,255,.85); transform-box: fill-box; transform-origin: center; animation: ls-bub 3s ease-in infinite; }
 .ls-bub.b2 { animation-delay: 1.2s; }
-.ls-straw-fill { stroke: rgba(220,248,255,.05); stroke-width: 7; fill: none; stroke-linecap: round; }
-.ls-straw-line { stroke: rgba(223,247,255,.62); stroke-width: 1.8; fill: none; stroke-linecap: round; }
-.ls-column { fill: url(#lsColumn); animation: ls-column 5s linear forwards; }
 @keyframes ls-sway {
   0%, 100% { transform: rotate(-1.1deg) translate(-1.5px, 0); }
   50% { transform: rotate(1.1deg) translate(1.5px, -2.5px); }
@@ -1498,10 +1463,6 @@ html, body {
 @keyframes ls-level {
   0%, 8% { transform: translateY(0); }
   58%, 100% { transform: translateY(34px); }
-}
-@keyframes ls-column {
-  0%, 8% { transform: translateY(0); }
-  58%, 100% { transform: translateY(-500px); }
 }
 @keyframes ls-bub {
   0% { transform: translateY(18px) scale(.4); opacity: 0; }
@@ -1618,7 +1579,6 @@ html, body {
   .rf-liquid { transform: translateY(-1.5px); }
   .rf-shine, .rf-bubble, .rd-bead, .rd-ring, .rd-splash, .rp-ring { display: none; }
   .sg-bub, .sg-straw-bub, .sg-refill, .sg-drop { display: none; }
-  .ls-column { transform: translateY(-250px); }
   .ls-bub { display: none; }
 }
 
@@ -1761,6 +1721,45 @@ html, body {
 .hud-flash[data-tone="red"] .hud-icon,
 .hud-flash[data-tone="red"] .hud-text { color: var(--red); }
 .hud-flash[data-tone="muted"] .hud-text { color: var(--ink); }
+
+/* UV 打开 / 关闭（Figma 17:123、3:1496）：只有居中的 52px 图标（@2x = 104px），文字只留给读屏 */
+.hud-flash:is([data-icon="uvTurnOn"], [data-icon="uvTurnOff"]) { gap: 0; padding-bottom: 0; }
+.hud-flash:is([data-icon="uvTurnOn"], [data-icon="uvTurnOff"]) .hud-icon { width: 104px; height: 104px; }
+.hud-flash:is([data-icon="uvTurnOn"], [data-icon="uvTurnOff"]) .hud-text {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+/* 转速 60°/s（6 秒一圈）；光线每 45° 重合一次，所以停下时正好对齐设计稿 */
+.uvt { overflow: visible; }
+.uvt-rays { transform-origin: 26px 26px; }
+.uvt-slash { stroke-dasharray: 1 2; }
+/* 打开：全程匀速。转整个 svg 而不是里面的 <g>，由合成器处理，不受页面脚本影响 */
+.uvt.on { animation: uvt-spin 6s linear infinite; }
+/* 关闭：匀速转 → 斜线从左上切到右下，转动随之停住；斜线连切 3 次，最后一次停住不动 */
+.uvt.off .uvt-rays { animation: uvt-stop 1.65s backwards; }
+.uvt.off .uvt-slash { animation: uvt-slash 2.75s cubic-bezier(.45, 0, .85, .4) 1.3s backwards; }
+/* 第一刀完整盖住左上、右下两道光时把它们撤掉，之后斜线滑出也不再出现 */
+.uvt.off .uvt-cut { opacity: 0; animation: uvt-cut 1.9s step-end; }
+@keyframes uvt-cut { from { opacity: 1; } to { opacity: 0; } }
+@keyframes uvt-spin { to { transform: rotate(360deg); } }
+@keyframes uvt-stop {
+  0% { transform: rotate(-90deg); animation-timing-function: linear; }
+  81.818% { transform: rotate(-9deg); animation-timing-function: cubic-bezier(.333, .667, .667, 1); }
+  100% { transform: rotate(0deg); }
+}
+/* 每刀 .55s 切入（先慢后快）→ 停 .15s → .35s 滑出；1.05 = 还没切入，0 = 完整斜线，-1.05 = 从右下滑出 */
+@keyframes uvt-slash {
+  0%, 38.19%, 40%, 78.19%, 80% { stroke-dashoffset: 1.05; }
+  20%, 25.45%, 60%, 65.45%, 100% { stroke-dashoffset: 0; }
+  38.18%, 78.18% { stroke-dashoffset: -1.05; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .uvt, .uvt * { animation: none !important; }
+}
 
 /* 屏幕下方：极细无显示物理触摸凹槽（无发光、无显示、无文字） */
 .touch-strip {
@@ -2471,7 +2470,9 @@ html, body {
 #pageSeg button.off { display: none; }
 
 /* 未连接电源页不显示时间 */
-.status-bar.no-time .sb-time { visibility: hidden; }
+/* 未连接电源（Figma 14:1537）：不显示时间，连接点和电量靠左 */
+.status-bar.no-time .sb-time { display: none; }
+.status-bar.no-time .sb-link { margin-left: 0; }
 
 /* 杯盖锁定 / 开锁（仅已盖好时显示） */
 .lock-seg { margin-top: 8px; }
