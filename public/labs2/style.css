@@ -771,11 +771,10 @@ html, body {
 
 .glance-card {
   position: absolute;
-  top: 322px;
+  top: 352px;
   left: 12px;
   width: 216px;
-  height: 106px;
-  /* 上下 16px：40 行高 + 16 间距 + 16 进度条 + 2 描边正好填满 106px */
+  height: 74px; /* 只留图标和数字，底边位置不变 */
   padding: 16px;
   display: flex;
   flex-direction: column;
@@ -807,19 +806,6 @@ html, body {
   color: #fff;
 }
 .gc-num span { font-size: 28px; font-weight: 500; color: rgba(245, 245, 247, .82); margin-left: 6px; }
-.gc-track {
-  height: 16px;
-  flex: none;
-  border-radius: 8px;
-  background: #5ac8fa2e;
-  overflow: hidden;
-}
-.gc-fill {
-  height: 100%;
-  border-radius: 8px;
-  background: linear-gradient(90deg, var(--blue), var(--cyan));
-  transition: width .82s var(--wos-snappy);
-}
 
 /* ---------- View 3 · 饮水 ---------- */
 .v-hydro { padding: 0; }
