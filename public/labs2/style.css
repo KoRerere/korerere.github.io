@@ -857,12 +857,16 @@ html, body {
   display: flex;
   flex-direction: column;
   gap: 8px;
+  /* 不要背景框，柱子和数字直接放在黑底上 */
+  background: none;
+  border-color: transparent;
+  box-shadow: none;
 }
 .hbar-chart {
   height: 60px;
   display: flex;
   align-items: flex-end;
-  gap: 16px;
+  justify-content: space-between; /* 左右与下面的数字对齐 */
 }
 .hbar-chart i {
   width: 16px;
