@@ -196,6 +196,7 @@
     uvTurnOn: uvToggleIcon("on"),
     uvTurnOff: uvToggleIcon("off"),
     check: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 13l4.5 4.5L19.5 7"/></svg>`,
+    uvDone: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 13l4.5 4.5L19.5 7"/></svg>`,
     bell: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>`,
     bellOff: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M3 3l18 18"/></svg>`,
     lid: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 11h15v6.5a3 3 0 0 1-3 3h-9a3 3 0 0 1-3-3V11Z"/><path d="M3.5 11V9.2a1.7 1.7 0 0 1 1.7-1.7h13.6a1.7 1.7 0 0 1 1.7 1.7V11"/><path d="M12 7.5V11"/></svg>`,
@@ -242,6 +243,8 @@
   }
 
   function edgeState() {
+    const done = { key: "done", tone: "green", p: 1 };
+    if (hudFlash.classList.contains("show") && hudFlash.dataset.icon === "uvDone") return done;
     if (hudFlash.classList.contains("show")) return EDGE_HUD[hudFlash.dataset.icon] || "hud";
     if (edgeHold) return edgeHold;
     const ov = activeOverlay();
@@ -251,7 +254,7 @@
     if (S.page === 0) return "lid";
     if (S.page === 3) return { key: "hydro", tone: "blue", p: Math.min(1, S.drankMl / S.goalMl), motion: "smooth" };
     if (S.page === 4) {
-      if (S.uvDone) return { key: "done", tone: "green", p: 1 };
+      if (S.uvDone) return done;
       if (!S.uvRunning) return { key: "uv-idle", tone: "violet", p: 0 };
       const total = S.uvTotal || 60;
       // 每秒一跳，提前补上这一秒，结束时正好走满
@@ -924,7 +927,7 @@
     if (S.uvRunning) {
       uvStatus.textContent = "长按关闭";
     } else if (S.uvDone) {
-      uvStatus.textContent = "已完成";
+      uvStatus.textContent = "UV 已完成";
     } else {
       uvStatus.textContent = "长按开启";
     }
@@ -997,7 +1000,7 @@
         S.uvDone = true;
         S.uvLeft = 0;
         renderUV();
-        showHud("check", "已完成", "green", 1800);
+        showHud("uvDone", "UV 已完成", "green", 2400); // 可能在别的页面弹出，要写明是 UV
         resetIdleTimer();
       } else {
         renderUV();
@@ -2185,6 +2188,7 @@
       "hud-full": () => hold("check", "100%", "green"),
       "hud-uv-on": () => hold("uvTurnOn", "UV · 打开", "violet"),
       "hud-uv-off": () => hold("uvTurnOff", "UV · 关闭", "violet"),
+      "hud-uv-done": () => hold("uvDone", "UV 已完成", "green"),
       "hud-locked": () => { S.lidLocked = true; renderLid(); hold("lock", "已锁定", "green"); },
       "hud-unlocked": () => hold("lockOpen", "已开锁", "red"),
       "remind": () => remind("pet"),
