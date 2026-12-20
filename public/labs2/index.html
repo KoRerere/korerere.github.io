@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Smart Lid 2 · 0.9″ 瓶盖交互原型</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23000'/%3E%3Ccircle cx='16' cy='16' r='8' fill='none' stroke='%235AC8FA' stroke-width='2.6'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="style.css?v=2.5.1">
+<link rel="stylesheet" href="style.css?v=2.5.2">
 <script>
   // index.html?screen=xxx：只显示某一个界面（总览页 overview.html 用）
   if (new URLSearchParams(location.search).has("screen")) document.documentElement.dataset.embed = "";
@@ -611,9 +611,20 @@
               <!-- 覆盖层：纯黑息屏（无任何显示） -->
               <div class="overlay ov-sleep" id="ovSleep"></div>
 
-              <!-- 覆盖层：两步解锁（长按沿屏幕边缘蓄满 → 右滑解锁） -->
+              <!-- 覆盖层：两步解锁（长按蓄能圆环 → 右滑解锁） -->
               <div class="overlay ov-lock" id="ovLock">
                 <div class="lock-orb-wrap">
+                  <svg class="lock-svg" viewBox="0 0 176 176">
+                    <defs>
+                      <linearGradient id="wlGrad" x1="127.5%" y1="-27.5%" x2="0%" y2="100%">
+                        <stop offset="0%" stop-color="#8CE0FF"/>
+                        <stop offset="100%" stop-color="#0A84FF"/>
+                      </linearGradient>
+                    </defs>
+                    <circle class="lock-track" cx="88" cy="88" r="80"/>
+                    <circle class="lock-progress" id="lockCircle" cx="88" cy="88" r="80"
+                            stroke="url(#wlGrad)" stroke-dasharray="502.66" stroke-dashoffset="502.66"/>
+                  </svg>
                   <div class="lock-core">
                     <svg class="lock-ic closed" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
                       <rect x="3" y="10" width="18" height="12" rx="2"/>
@@ -839,7 +850,7 @@
         </li>
         <li>
           <span class="nk">状态灯环</span>
-          <p>杯盖锁定时绿边，未锁时显示今日饮水进度；UV 打开后变紫边，锁定时则绿、紫轮流呼吸，一轮 <span class="n">4</span> 秒。解锁蓄力、UV 倒计时、今日饮水和充电的进度也都沿屏幕边缘走。</p>
+          <p>杯盖锁定时绿边，未锁时显示今日饮水进度；UV 打开后变紫边，锁定时则绿、紫轮流呼吸，一轮 <span class="n">4</span> 秒。UV 倒计时、今日饮水和充电的进度也都沿屏幕边缘走。</p>
         </li>
         <li>
           <span class="nk">亮屏与解锁</span>
@@ -875,6 +886,6 @@
 
   </div><!-- /work -->
 </div>
-    <script src="app.js?v=2.5.1"></script>
+    <script src="app.js?v=2.5.2"></script>
 </body>
 </html>

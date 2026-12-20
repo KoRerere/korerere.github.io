@@ -106,6 +106,7 @@
   const remindScene = $("#remindScene");
   const ovSleep = $("#ovSleep");
   const ovLock = $("#ovLock");
+  const lockCircle = $("#lockCircle");
   const edgeRing = $("#edgeRing");
   const edgeRun = $(".edge-run");
   const edgeRunLine = $("#edgeRunLine");
@@ -229,7 +230,7 @@
   /* ---------------------- 屏幕边缘的圆环 ---------------------- */
   // 原来各页中间的大圆环都画在屏幕边缘，和充电同一条路径：
   //   首页 / 水温：上锁 = 绿边，未锁 = 今日饮水进度；UV 运行时未锁 = 紫，上锁 = 绿紫轮流呼吸
-  //   饮水：今日进度；UV：蓄力与倒计时；长按解锁：蓄力；未盖好页保留原来的圆环
+  //   饮水：今日进度；UV：蓄力与倒计时；长按解锁、未盖好页保留原来屏幕中间的圆环，不带边
   // 全屏通知不带边，只有「UV 已完成」配一圈绿边。
   let edgeHold = null; // 长按蓄力中：{ tone, p }
   let edgeKey = "";    // 当前画的是哪一种进度，换了就重新起跑
@@ -248,7 +249,6 @@
     }
     if (edgeHold) return edgeHold;
     const ov = activeOverlay();
-    if (ov === "lock") return { key: "lock", tone: "blue", p: S.unlockStep === 1 ? 1 : 0 };
     if (ov === "uvadj") return "uv";
     if (ov !== null) return "off";
     if (S.page === 0) return "off"; // 未盖好页保留原来的圆环，不带边
@@ -803,7 +803,7 @@
   function resetLockVisual() {
     ovLock.classList.remove("ready", "holding");
     ovLock.style.setProperty("--p", "0");
-    edgeHold = null;
+    lockCircle.style.strokeDashoffset = LOCK_C.toFixed(2);
   }
 
   function resetIdleTimer() {
@@ -1622,6 +1622,7 @@
       S.unlockStep = 1;
       ovLock.classList.remove("holding");
       ovLock.style.setProperty("--p", "1");
+      lockCircle.style.strokeDashoffset = "0";
       ovLock.classList.add("ready");
       renderOverlays();
       resetIdleTimer();
@@ -1723,7 +1724,7 @@
 
     if (S.locked) {
       holdMode = "lock";
-      // 亮屏后按住：立刻转到锁屏，沿屏幕边缘展示 1s 蓄力
+      // 亮屏后按住：立刻转到锁屏，实时展示 1s 蓄能圆环
       if (S.peek) askUnlock();
       ovLock.classList.add("holding");
     } else {
@@ -1746,7 +1747,7 @@
 
       if (holdMode === "lock") {
         ovLock.style.setProperty("--p", p.toFixed(4));
-        holdEdge("blue", raw);
+        lockCircle.style.strokeDashoffset = (LOCK_C * (1 - p)).toFixed(2);
       } else if (holdMode === "lid") {
         setLidHoldReveal(p);
       } else if (activeOverlay() === null && !S.uvRunning) {
@@ -1776,6 +1777,7 @@
     if (restoreVisual) {
       if (holdMode === "lock" && S.unlockStep === 0) {
         ovLock.style.setProperty("--p", "0");
+        lockCircle.style.strokeDashoffset = LOCK_C.toFixed(2);
       } else if (S.page === 4 && !S.uvRunning) {
         renderUV();
       }
@@ -2188,9 +2190,9 @@
     const lock = (cls, progress) => {
       S.locked = true;
       S.unlockStep = cls === "ready" ? 1 : 0;
-      if (progress) edgeHold = { key: "hold", tone: "blue", p: progress };
       renderOverlays();
       if (cls) ovLock.classList.add(cls);
+      lockCircle.style.strokeDashoffset = (LOCK_C * (1 - progress)).toFixed(2);
     };
     const temp = (t) => { S.hotDismissed = true; setTemp(t); S.hotDismissed = true; renderOverlays(); setPage(2); };
     const battery = (pct, ack) => { S.battery = pct; S.lowBatAck = ack; renderBattery(); renderOverlays(); };
