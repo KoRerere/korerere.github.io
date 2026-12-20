@@ -41,6 +41,8 @@
 
   // 杯盖
   const vLid = $("#viewLid");
+  const lidRays = $("#lidRays");
+  const lidHoldCircle = $("#lidHoldCircle");
   const lidState = $("#lidState");
   const simLidVal = $("#simLidVal");
   const lidSegBtns = $$("#lidSeg button");
@@ -229,7 +231,7 @@
   /* ---------------------- 屏幕边缘的圆环 ---------------------- */
   // 原来各页中间的大圆环都画在屏幕边缘，和充电同一条路径：
   //   首页 / 水温：杯盖锁的状态，上锁绿、未锁红；UV 运行时未锁 = 紫，上锁 = 绿紫轮流呼吸
-  //   饮水：今日进度；UV：蓄力与倒计时；长按解锁：蓄力；杯盖页：未盖好的红色虚线
+  //   饮水：今日进度；UV：蓄力与倒计时；长按解锁：蓄力；未盖好页保留原来的圆环
   // 所有全屏通知（锁定 / 开锁、UV 打开 / 关闭 / 完成等）都不带边。
   let edgeHold = null; // 长按蓄力中：{ tone, p }
   let edgeKey = "";    // 当前画的是哪一种进度，换了就重新起跑
@@ -248,7 +250,7 @@
     if (ov === "lock") return { key: "lock", tone: "blue", p: S.unlockStep === 1 ? 1 : 0 };
     if (ov === "uvadj") return "uv";
     if (ov !== null) return "off";
-    if (S.page === 0) return "lid";
+    if (S.page === 0) return "off"; // 未盖好页保留原来的圆环，不带边
     if (S.page === 3) return { key: "hydro", tone: "blue", p: Math.min(1, S.drankMl / S.goalMl), motion: "smooth" };
     if (S.page === 4) {
       if (S.uvDone) return { key: "done", tone: "green", p: 1 };
@@ -288,12 +290,57 @@
   }
 
   /* ---------------------- 杯盖状态 ---------------------- */
+  // Figma 75:506：直径 94、描边 10、虚线 2 / 2（@1x）→ 一圈 74 根，内外半径 84 / 104（@2x）
+  const LID_RAY_COUNT = 74;
+  const LID_RAY_INNER = 84;
+  const LID_RAY_OUTER = 104;
+  const LOCK_C = 2 * Math.PI * 80; // 长按蓄能圆环 r=80
   const LID_META = {
     closed: { word: "未盖好", label: "已盖好", tone: "green" },
     half: { word: "半开", label: "半开半关", tone: "amber" },
     open: { word: "开盖", label: "开盖", tone: "cyan" },
     loose: { word: "未盖好", label: "未盖好", tone: "red" },
   };
+
+  function setLidRaysShape(shape) {
+    const isWave = shape === "wave";
+    const lines = lidRays.children;
+    for (let i = 0; i < lines.length; i++) {
+      const a = (i / LID_RAY_COUNT) * Math.PI * 2;
+      const cos = Math.cos(a);
+      const sin = Math.sin(a);
+      // 长短交替：一圈 5 组主波浪 + 11 组细碎波纹
+      const wave = isWave ? Math.sin(a * 5) * 4.4 + Math.sin(a * 11) * 1.3 : 0;
+      const outer = LID_RAY_OUTER + wave;
+      lines[i].setAttribute("x2", (110 + cos * outer).toFixed(2));
+      lines[i].setAttribute("y2", (110 + sin * outer).toFixed(2));
+    }
+  }
+
+  function setLidHoldReveal(progress) {
+    const p = Math.max(0, Math.min(1, progress));
+    // 与解锁页同款：灰色轨道 + 渐变进度环，从 12 点顺时针蓄满
+    lidHoldCircle.style.strokeDashoffset = (LOCK_C * (1 - p)).toFixed(2);
+    const visible = Math.round(Math.max(0, Math.min(1, progress)) * LID_RAY_COUNT);
+    Array.from(lidRays.children).forEach((ray, i) => {
+      ray.classList.toggle("hold-hidden", i >= visible);
+    });
+  }
+
+  function buildLidRays() {
+    const ns = "http://www.w3.org/2000/svg";
+    for (let i = 0; i < LID_RAY_COUNT; i++) {
+      const a = (i / LID_RAY_COUNT) * Math.PI * 2;
+      const cos = Math.cos(a);
+      const sin = Math.sin(a);
+      const line = document.createElementNS(ns, "line");
+      line.setAttribute("x1", (110 + cos * LID_RAY_INNER).toFixed(2));
+      line.setAttribute("y1", (110 + sin * LID_RAY_INNER).toFixed(2));
+      line.setAttribute("class", "lid-ray");
+      lidRays.appendChild(line);
+    }
+    setLidRaysShape("uniform"); // 每根条一样长
+  }
 
   function renderLid() {
     const meta = LID_META[S.lid];
@@ -304,6 +351,13 @@
     lidState.textContent = meta.word;
     simLidVal.textContent = meta.label;
     lidSegBtns.forEach((btn) => btn.classList.toggle("on", btn.dataset.lid === S.lid));
+    const holding = vLid.classList.contains("holding");
+    setLidRaysShape("uniform"); // 不再用波浪长短条，所有条等长
+    if (!holding) {
+      setLidHoldReveal(1);
+      // 松手后把进度环归零（环本身只在长按时可见）
+      lidHoldCircle.style.strokeDashoffset = LOCK_C.toFixed(2);
+    }
     lidLock.classList.toggle("locked", S.lidLocked);
     lidLockState.textContent = S.lidLocked ? "已锁定" : "已开锁";
     // 演示控制：只有已盖好时才出现「锁定 / 开锁」
@@ -1681,6 +1735,8 @@
     } else {
       if (S.page === 0 && activeOverlay() === null) {
         holdMode = "lid";
+        vLid.classList.add("holding");
+        setLidHoldReveal(0);
       } else {
         holdMode = "uv";
         uvStage.classList.add("holding");
@@ -1698,7 +1754,7 @@
         ovLock.style.setProperty("--p", p.toFixed(4));
         holdEdge("blue", raw);
       } else if (holdMode === "lid") {
-        holdEdge(S.lidLocked ? "red" : "green", raw);
+        setLidHoldReveal(p);
       } else if (activeOverlay() === null && !S.uvRunning) {
         holdEdge("violet", raw); // 任何页面长按都是去开 UV
       }
@@ -1722,6 +1778,7 @@
     edgeHold = null;
     ovLock.classList.remove("holding");
     uvStage.classList.remove("holding");
+    vLid.classList.remove("holding");
     if (restoreVisual) {
       if (holdMode === "lock" && S.unlockStep === 0) {
         ovLock.style.setProperty("--p", "0");
@@ -2120,6 +2177,7 @@
   /* ---------------------- 初始化 ---------------------- */
   startClock();
   setTemp(S.temp);
+  buildLidRays();
   renderLid();
   renderHydration(false);
   renderUV();
