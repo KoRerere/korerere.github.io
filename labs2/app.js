@@ -71,7 +71,6 @@
   const tempValue = $("#tempValue");
   const thermalKnob = $("#thermalKnob");
   const glanceNum = $("#glanceNum");
-  const homeWaterFill = $("#homeWaterFill");
   const glanceWater = $("#glanceWater");
 
   // 饮水页
@@ -230,7 +229,7 @@
 
   /* ---------------------- 屏幕边缘的圆环 ---------------------- */
   // 原来各页中间的大圆环都画在屏幕边缘，和充电同一条路径：
-  //   首页 / 水温：杯盖锁的状态，上锁绿、未锁红；UV 运行时未锁 = 紫，上锁 = 绿紫轮流呼吸
+  //   首页 / 水温：上锁 = 绿边，未锁 = 今日饮水进度；UV 运行时未锁 = 紫，上锁 = 绿紫轮流呼吸
   //   饮水：今日进度；UV：蓄力与倒计时；长按解锁：蓄力；未盖好页保留原来的圆环
   // 所有全屏通知（锁定 / 开锁、UV 打开 / 关闭 / 完成等）都不带边。
   let edgeHold = null; // 长按蓄力中：{ tone, p }
@@ -251,7 +250,8 @@
     if (ov === "uvadj") return "uv";
     if (ov !== null) return "off";
     if (S.page === 0) return "off"; // 未盖好页保留原来的圆环，不带边
-    if (S.page === 3) return { key: "hydro", tone: "blue", p: Math.min(1, S.drankMl / S.goalMl), motion: "smooth" };
+    const hydro = { key: "hydro", tone: "blue", p: Math.min(1, S.drankMl / S.goalMl), motion: "smooth" };
+    if (S.page === 3) return hydro;
     if (S.page === 4) {
       if (S.uvDone) return { key: "done", tone: "green", p: 1 };
       if (!S.uvRunning) return { key: "uv-idle", tone: "violet", p: 0 };
@@ -259,13 +259,13 @@
       // 每秒一跳，提前补上这一秒，结束时正好走满
       return { key: "uv", tone: "violet", p: Math.min(1, (total - S.uvLeft + 1) / total), motion: "ticking" };
     }
+    // 首页 / 水温
     if (S.uvRunning) return S.lidLocked ? "both" : "uv";
-    return "lock";
+    return S.lidLocked ? "lock" : hydro;
   }
 
   function renderEdge() {
     const st = edgeState();
-    edgeRing.dataset.lock = S.lidLocked ? "locked" : "open";
     if (typeof st === "string") {
       edgeRing.dataset.mode = st === "hud" ? "off" : st;
       if (st !== "hud") edgeKey = ""; // 通知只是盖住，收起后进度接着走
@@ -920,10 +920,7 @@
     const bottleLevel = Math.min(1, Math.max(0, bottleLeftMl / S.bottleTotalMl));
     const waterY = bottleWaterY(bottleLevel);
 
-    // 水位宽度：水温页瓶子水位和入户页进度条共用一个百分比，永远同步
-    const levelPct = `${(bottleLevel * 100).toFixed(1)}%`;
     glanceNum.innerHTML = `${bottleLeftMl}<span>ml</span>`;
-    homeWaterFill.style.width = levelPct;
     if (glanceWater) glanceWater.style.transform = `translateY(${waterY.toFixed(2)}px)`;
 
     renderEdge(); // 今日进度画在屏幕边缘

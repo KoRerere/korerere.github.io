@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Smart Lid 2 · 0.9″ 瓶盖交互原型</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23000'/%3E%3Ccircle cx='16' cy='16' r='8' fill='none' stroke='%235AC8FA' stroke-width='2.6'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="style.css?v=2.4.8">
+<link rel="stylesheet" href="style.css?v=2.5.0">
 <script>
   // index.html?screen=xxx：只显示某一个界面（总览页 overview.html 用）
   if (new URLSearchParams(location.search).has("screen")) document.documentElement.dataset.embed = "";
@@ -186,11 +186,7 @@
                     </span>
                   </div>
 
-                  <!-- 水量：Figma 17-48 是整宽进度条（只给水位，不给数字）
-                       填充与水温页水量卡同源：瓶内剩余 / 总容量 -->
-                  <div class="home-water-bar" id="homeWaterBar" aria-hidden="true">
-                    <i class="hw-fill" id="homeWaterFill" style="width:48%"></i>
-                  </div>
+                  <!-- 今日饮水进度画在屏幕边缘（edgeRing），这里不再放横条 -->
                 </section>
 
                 <!-- 1 · 水温（七段数字 + 温区刻度条 + 底部水滴胶囊） -->
@@ -647,8 +643,8 @@
               </div>
 
               <!-- 全屏居中大图标瞬时反馈（替代小提示条，0.9" 清晰可读） -->
-              <!-- 状态灯环：上锁绿 / 未锁红 / UV 紫；UV 运行时与锁的颜色轮流呼吸。充电、息屏时不显示 -->
-              <div class="edge-ring" id="edgeRing" data-mode="off" data-lock="open" aria-hidden="true">
+              <!-- 状态灯环：上锁绿 / 未锁显示今日饮水进度 / UV 紫；UV 运行时与锁的颜色轮流呼吸。充电、息屏时不显示 -->
+              <div class="edge-ring" id="edgeRing" data-mode="off" aria-hidden="true">
                 <svg class="edge-layer edge-lock" viewBox="0 0 240 480"><path pathLength="100" d="M120 4 H210 A26 26 0 0 1 236 30 V450 A26 26 0 0 1 210 476 H30 A26 26 0 0 1 4 450 V30 A26 26 0 0 1 30 4 H120 Z"/></svg>
                 <svg class="edge-layer edge-uv" viewBox="0 0 240 480"><path pathLength="100" d="M120 4 H210 A26 26 0 0 1 236 30 V450 A26 26 0 0 1 210 476 H30 A26 26 0 0 1 4 450 V30 A26 26 0 0 1 30 4 H120 Z"/></svg>
                 <!-- 进度：长按蓄力、UV 倒计时、今日饮水，和充电一样从 12 点顺时针沿边走 -->
@@ -759,7 +755,7 @@
         <button data-locked="1">锁定</button>
         <button data-locked="0" class="on">开锁</button>
       </div>
-      <p class="ins-hint">已盖好：点「锁定 / 开锁」，屏幕全屏提示「已锁定 / 已开锁」约 1 秒，之后边缘保持绿色 / 红色。未盖好：下次开锁先提示杯盖页，可在杯盖页长按触摸条（或按 H）锁定 / 开锁</p>
+      <p class="ins-hint">已盖好：点「锁定 / 开锁」，屏幕全屏提示「已锁定 / 已开锁」约 1 秒，之后上锁保持绿边，开锁显示今日饮水进度。未盖好：下次开锁先提示杯盖页，可在杯盖页长按触摸条（或按 H）锁定 / 开锁</p>
     </section>
 
     <!-- 水温 -->
@@ -846,7 +842,7 @@
         </li>
         <li>
           <span class="nk">状态灯环</span>
-          <p>杯盖锁定时绿边，未锁时红边，一直亮；UV 打开后变紫边，锁定时则绿、紫轮流呼吸，一轮 <span class="n">4</span> 秒。解锁蓄力、UV 倒计时、今日饮水和充电的进度也都沿屏幕边缘走。</p>
+          <p>杯盖锁定时绿边，未锁时显示今日饮水进度；UV 打开后变紫边，锁定时则绿、紫轮流呼吸，一轮 <span class="n">4</span> 秒。解锁蓄力、UV 倒计时、今日饮水和充电的进度也都沿屏幕边缘走。</p>
         </li>
         <li>
           <span class="nk">亮屏与解锁</span>
@@ -882,6 +878,6 @@
 
   </div><!-- /work -->
 </div>
-    <script src="app.js?v=2.4.8"></script>
+    <script src="app.js?v=2.5.0"></script>
 </body>
 </html>
