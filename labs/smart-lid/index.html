@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Smart Lid · 0.9″ 瓶盖交互原型</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23000'/%3E%3Ccircle cx='16' cy='16' r='8' fill='none' stroke='%235AC8FA' stroke-width='2.6'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="style.css?v=20261219-3">
+<link rel="stylesheet" href="style.css?v=20261220-13">
 <script>
   // index.html?screen=xxx：只显示某一个界面（总览页 overview.html 用）
   if (new URLSearchParams(location.search).has("screen")) document.documentElement.dataset.embed = "";
@@ -413,9 +413,53 @@
                 <div class="uvadj-hint">左右滑动调整</div>
               </div>
 
-              <!-- 覆盖层：喝水提醒（四种可切换动效，默认「水滴灌注」） -->
+              <!-- 覆盖层：喝水提醒（默认「小蓝喝水」，旧的水面等动效保留备用） -->
               <div class="overlay ov-remind" id="ovRemind">
-                <div class="remind-scene" id="remindScene" data-anim="suction">
+                <div class="remind-scene" id="remindScene" data-anim="pet">
+
+                  <!-- 默认 · 小蓝喝水：口渴 → 拿出一杯水 → 几口喝完、颜色恢复 → 精神（JS 驱动，见 app.js「提醒：小蓝喝水」） -->
+                  <div class="ra ra-pet">
+                    <svg class="ra-art" viewBox="0 0 240 480" aria-hidden="true">
+                      <defs>
+                        <linearGradient id="pdBlue" gradientUnits="userSpaceOnUse" x1="-72" y1="0" x2="72" y2="0">
+                          <stop offset="0" stop-color="#0A84FF"/><stop offset="1" stop-color="#5AC8FA"/>
+                        </linearGradient>
+                        <linearGradient id="pdDry" gradientUnits="userSpaceOnUse" x1="-72" y1="0" x2="72" y2="0">
+                          <stop offset="0" stop-color="#3E5568"/><stop offset="1" stop-color="#6F8A9B"/>
+                        </linearGradient>
+                        <linearGradient id="pdWater" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="58" y2="0">
+                          <stop offset="0" stop-color="#0A84FF"/><stop offset="1" stop-color="#5AC8FA"/>
+                        </linearGradient>
+                        <clipPath id="pdMouthIn"><ellipse rx="8" ry="9.5"/></clipPath>
+                        <clipPath id="pdBall"><circle r="72"/></clipPath>
+                        <clipPath id="pdLidClipL" clipPathUnits="userSpaceOnUse"><rect id="pdLidL" x="-16" y="-20" width="32" height="44"/></clipPath>
+                        <clipPath id="pdLidClipR" clipPathUnits="userSpaceOnUse"><rect id="pdLidR" x="-16" y="-20" width="32" height="44"/></clipPath>
+                        <clipPath id="pdCupIn"><path d="M1 0L7 62Q8 70 16 70H42Q50 70 51 62L57 0Z"/></clipPath>
+                      </defs>
+                      <g id="pdBody">
+                        <circle r="72" fill="url(#pdDry)"/>
+                        <g clip-path="url(#pdBall)">
+                          <path id="pdFillBack" fill="#5AC8FA" opacity=".38"/>
+                          <path id="pdFill" fill="url(#pdBlue)"/>
+                          <g id="pdMouth"><ellipse rx="10" ry="11.5"/><ellipse cx="-1" cy="9" rx="7.5" ry="6" fill="#FF6B62" clip-path="url(#pdMouthIn)"/></g>
+                          <g id="pdEyeL"><g id="pdEyeMatL"><rect x="-6.696" y="-14.832" width="13.392" height="29.664" rx="6.696" clip-path="url(#pdLidClipL)"/></g><path class="pd-joy" d="M-10 4.5Q0 -9 10 4.5"/></g>
+                          <g id="pdEyeR"><g id="pdEyeMatR"><rect x="-6.696" y="-14.832" width="13.392" height="29.664" rx="6.696" clip-path="url(#pdLidClipR)"/></g><path class="pd-joy" d="M-10 4.5Q0 -9 10 4.5"/></g>
+                        </g>
+                      </g>
+                      <path class="pd-heart" d="M0 -2.5c-2.4-4-8-2.4-8 1.6 0 3.2 8 8 8 8s8-4.8 8-8c0-4-5.6-5.6-8-1.6Z"/>
+                      <path class="pd-heart" d="M0 -2.5c-2.4-4-8-2.4-8 1.6 0 3.2 8 8 8 8s8-4.8 8-8c0-4-5.6-5.6-8-1.6Z"/>
+                      <path class="pd-heart" d="M0 -2.5c-2.4-4-8-2.4-8 1.6 0 3.2 8 8 8 8s8-4.8 8-8c0-4-5.6-5.6-8-1.6Z"/>
+                      <path id="pdSweat" fill="#6FD6FF" d="M0 0c0 0-7 9-7 13.5a7 7 0 0 0 14 0C7 9 0 0 0 0Z"/>
+                      <g id="pdCup">
+                        <path class="pd-gap" d="M1 0L7 62Q8 70 16 70H42Q50 70 51 62L57 0Z"/>
+                        <g clip-path="url(#pdCupIn)"><g id="pdLevel"><path id="pdSurf" fill="url(#pdWater)"/></g></g>
+                        <path class="pd-glass" d="M1 0L7 62Q8 70 16 70H42Q50 70 51 62L57 0"/>
+                        <circle class="pd-paw" cx="2" cy="40" r="11.5"/>
+                        <circle class="pd-paw" cx="56" cy="40" r="11.5"/>
+                      </g>
+                    </svg>
+                    <div class="ra-title pd-title">该喝水啦</div>
+                  </div>
 
                   <!-- 0 · 水位下降：保温杯没有吸管，只有水面轻晃、水位下降 -->
                   <div class="ra ra-suction">
@@ -852,6 +896,6 @@
 
   </div><!-- /work -->
 </div>
-    <script src="app.js?v=20261219-3"></script>
+    <script src="app.js?v=20261220-13"></script>
 </body>
 </html>

@@ -8,7 +8,7 @@
    中文：OPPO Sans 4.0；英文与数字：Inter */
 @font-face {
   font-family: "OPPO Sans Lid";
-  src: url("fonts/OPPOSans-4.0-subset.woff2") format("woff2");
+  src: url("fonts/OPPOSans-4.0-subset.woff2?v=2") format("woff2");
   font-weight: 100 700;
   font-display: swap;
   unicode-range: U+2E80-9FFF, U+F900-FAFF, U+FF00-FFEF;
@@ -562,7 +562,6 @@ html, body {
   line-height: .9;
   letter-spacing: 0;
   color: var(--zone-num);
-  font-variant-numeric: tabular-nums;
   white-space: nowrap;
   transition: color .4s var(--ease);
 }
@@ -772,7 +771,6 @@ html, body {
   line-height: .9;
   letter-spacing: 0;
   color: var(--zone-num);
-  font-variant-numeric: tabular-nums;
   white-space: nowrap;
   transition: color .4s var(--ease);
 }
@@ -859,7 +857,6 @@ html, body {
   font-weight: 600;
   line-height: 1;
   letter-spacing: 0;
-  font-variant-numeric: tabular-nums;
   color: #fff;
 }
 .gc-num span { font-size: 28px; font-weight: 500; color: rgba(245, 245, 247, .82); margin-left: 6px; }
@@ -917,7 +914,6 @@ html, body {
   letter-spacing: -1.5px;
   line-height: 1;
   color: var(--ink);
-  font-variant-numeric: tabular-nums;
 }
 .ring-pct span { font-size: 32px; font-weight: 500; color: var(--cyan); margin-left: 2px; letter-spacing: 0; }
 .ring-sub {
@@ -926,7 +922,6 @@ html, body {
   font-weight: 600;
   line-height: 1.2;
   color: rgba(245, 245, 247, .62);
-  font-variant-numeric: tabular-nums;
 }
 
 .hydro-bars-card {
@@ -963,7 +958,6 @@ html, body {
   font-weight: 600;
   line-height: 39px;
   color: rgba(245, 245, 247, .82);
-  font-variant-numeric: tabular-nums;
 }
 .hbar-plus { color: var(--cyan); }
 
@@ -1028,7 +1022,7 @@ html, body {
   line-height: 1;
   letter-spacing: 0;
   color: var(--ink);
-  font-variant-numeric: tabular-nums;
+  font-variant-numeric: tabular-nums; /* UV 倒计时 / 调时：等宽，跳数字时不左右移动 */
 }
 .uv-sec span { font-size: 28px; font-weight: 700; color: rgba(245, 245, 247, .82); margin-left: 2px; }
 
@@ -1129,7 +1123,6 @@ html, body {
   line-height: .9;
   letter-spacing: 0;
   color: var(--red);
-  font-variant-numeric: tabular-nums;
 }
 .hot-unit {
   width: 42px;
@@ -1326,7 +1319,7 @@ html, body {
   line-height: 1.1;
   letter-spacing: 0;
   color: var(--violet);
-  font-variant-numeric: tabular-nums;
+  font-variant-numeric: tabular-nums; /* UV 倒计时 / 调时：等宽，跳数字时不左右移动 */
   transition: transform .16s var(--wos-snappy);
 }
 .uvadj-value.bump { transform: scale(1.06); }
@@ -1353,7 +1346,17 @@ html, body {
 .remind-scene[data-anim="drip"]  .ra-drip,
 .remind-scene[data-anim="pulse"] .ra-pulse { opacity: 1; visibility: visible; }
 .remind-scene[data-anim="straw"] .ra-straw { opacity: 1; visibility: visible; }
-.remind-scene[data-anim="suction"] .ra-suction { opacity: 1; visibility: visible; }
+.remind-scene[data-anim="suction"] .ra-suction,
+.remind-scene[data-anim="pet"] .ra-pet { opacity: 1; visibility: visible; }
+
+/* 默认 · 小蓝喝水（姿态由 JS 逐帧给）；进场不做淡入，由首页那只直接变过来 */
+.ov-remind.show:has([data-anim="pet"]) { transition: none; }
+.ra-pet .pd-title { top: 336px; font-size: 40px; letter-spacing: 0; text-indent: 0; }
+.pd-gap { fill: #0B1C27; stroke: #000; stroke-width: 9; stroke-linejoin: round; }
+.pd-joy { fill: none; stroke: #000; stroke-width: 6.5; stroke-linecap: round; opacity: 0; }
+.pd-heart { fill: #FF453A; opacity: 0; }
+.pd-glass { fill: none; stroke: #F5F5F7; stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
+.pd-paw { stroke: #000; stroke-width: 3.5; }
 
 .ra-art { position: absolute; inset: 0; width: 240px; height: 480px; overflow: visible; }
 .ra-title {
@@ -2457,10 +2460,8 @@ html, body {
 .page-dots i.off { display: none; }
 #pageSeg button.off { display: none; }
 
-/* 未连接电源页不显示时间 */
-/* 未连接电源（Figma 14:1537）：不显示时间，连接点和电量靠左 */
+/* 未连接电源页：不显示时间，连接点和电量仍固定在右上角，与其他页面一致 */
 .status-bar.no-time .sb-time { display: none; }
-.status-bar.no-time .sb-link { margin-left: 0; }
 
 /* 杯盖锁定 / 开锁（仅已盖好时显示） */
 .lock-seg { margin-top: 8px; }

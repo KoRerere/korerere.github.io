@@ -167,7 +167,7 @@
     charging: false,
     unpowered: false,
     reminding: false,
-    remindAnim: "suction", // suction | fill | drip | pulse
+    remindAnim: "pet", // pet | suction | fill | drip | pulse
     lowBatAck: false,
     shutdown: null,       // null | "warn"（即将关机提示）| "off"（已关机黑屏）     // 低电提示是否已被用户确认收起
   };
@@ -317,7 +317,7 @@
     if (S.lidLocked) {
       showHud("lock", "已锁定", "green", 1000);
     } else {
-      showHud("lockOpen", "已开锁", "cyan", 1000);
+      showHud("lockOpen", "已开锁", "red", 1000);
     }
   }
 
@@ -1084,7 +1084,198 @@
     });
   }
 
+  /* ---------------------- 提醒：小蓝喝水 ---------------------- */
+  // 一轮 10.6s：口渴 → 拿杯 → 喝四口（颜色从下往上恢复）→ 放杯、开心蹦两下 → 慢慢又渴
+  const PD_LOOP = 10600;
+  const PD_GULPS = [3500, 4120, 4740, 5360];
+  const pd = {};
+  ["Body", "Mouth", "Fill", "FillBack", "EyeL", "EyeR", "EyeMatL", "EyeMatR", "LidL", "LidR", "Sweat", "Cup", "Level", "Surf"]
+    .forEach((k) => (pd[k] = $(`#pd${k}`)));
+  const pdPaws = $$(".pd-paw");
+  const pdJoy = $$(".pd-joy");
+  const pdHearts = $$(".pd-heart");
+  let pdRAF = 0;
+  let pdStart = 0;
+  const PD_IN = 900; // 进场过渡
+  const pdTitle = $(".pd-title");
+  let pdHome = BASE_GAZE;
+
+  // 关键帧取样：[[ms, v], ...]，段间 smoothstep
+  function pdKey(t, keys) {
+    if (t <= keys[0][0]) return keys[0][1];
+    for (let i = 1; i < keys.length; i++) {
+      if (t <= keys[i][0]) {
+        const [t0, v0] = keys[i - 1];
+        const [t1, v1] = keys[i];
+        return lerp(v0, v1, smooth((t - t0) / (t1 - t0)));
+      }
+    }
+    return keys[keys.length - 1][1];
+  }
+
+  // 到 t 为止喝下的比例（0–1），按口递进
+  function pdDrunk(t) {
+    return PD_GULPS.reduce((s, g) => s + smooth(Math.max(0, Math.min(1, (t - g) / 620))), 0) / PD_GULPS.length;
+  }
+
+  // 身体里的水量：比入口慢半拍，把一口一口抹成连续上涨
+  function pdVolume(t) {
+    if (t >= 9800) return 1 - smooth(Math.min(1, (t - 9800) / 800));
+    let s = 0;
+    for (let i = 0; i < 10; i++) s += pdDrunk(t - i * 62);
+    return s / 10;
+  }
+
+  // 圆里装多少水 → 水面多高：两头窄涨得快，中间宽涨得慢
+  function pdSurfaceY(v) {
+    let lo = -1;
+    let hi = 1;
+    for (let i = 0; i < 14; i++) {
+      const m = (lo + hi) / 2;
+      const filled = (Math.acos(m) - m * Math.sqrt(1 - m * m)) / Math.PI;
+      if (filled > v) lo = m;
+      else hi = m;
+    }
+    return ((lo + hi) / 2) * 72;
+  }
+
+  // pre：进场过渡，1 = 首页那只小蓝的样子，0 = 口渴的样子
+  function pdPose(t, pre = 0) {
+    // 每一口：咽下去时身体轻轻一缩一鼓；喝掉的量按口递进
+    let gulp = 0;
+    PD_GULPS.forEach((g) => {
+      const u = (t - g) / 520;
+      if (u > 0 && u < 1) gulp = Math.sin(u * Math.PI);
+    });
+    const drunk = pdDrunk(t);
+
+    // 身体：始终是正圆；口渴时整体略往下沉、均匀喘气；喝完弹一下
+    const dry = pdKey(t, [[0, 1], [2000, 1], [2600, .35], [3400, .2], [5900, 0], [9900, 0], [10600, 1]]);
+    const pant = Math.sin((t / 1000) * 2 * Math.PI * .7) * .012 * dry;
+    const hop = pdKey(t, [[6950, 0], [7080, -.35], [7290, 1], [7510, 0], [7610, -.28], [7800, .75], [8000, 0], [8090, -.14], [8240, 0]]);
+    const sy = 1 + pant - .015 * gulp + .04 * hop;
+    const sx = 1 + pant + .012 * gulp - .025 * hop;
+    const x = pdKey(t, [[1800, 120], [2350, 94], [6500, 94], [7000, 120]]);
+    const y = 200 + 5 * dry + 72 * (1 - sy) - 12 * Math.max(0, hop) - 45 * pre;
+    const lean = pdKey(t, [[0, 3], [2000, 3], [2700, 0], [3400, -5], [5880, -9], [6500, 0], [9900, 0], [10600, 3]])
+      + 6 * Math.sin((t - 7080) / 1000 * 2 * Math.PI * 1.1) * pdKey(t, [[7000, 0], [7200, 1], [7900, 1], [8240, 0]]);
+    pd.Body.setAttribute("transform", `translate(${x.toFixed(2)} ${y.toFixed(2)}) rotate(${(lean * (1 - pre)).toFixed(2)}) scale(${sx.toFixed(4)} ${sy.toFixed(4)})`);
+
+    // 颜色恢复：水面始终水平（抵消身体倾斜），两层波浪错开走；涨得快时起伏大，越靠近头脚越平
+    const lv = Math.max(pre, pdVolume(t));
+    const rate = pre ? .5 : Math.min(1, Math.abs(pdVolume(t) - pdVolume(t - 60)) * 26);
+    const ySurf = lv <= .001 ? 82 : lv >= .999 ? -90 : pdSurfaceY(lv);
+    const half = Math.sqrt(Math.max(0, 1 - (ySurf / 72) ** 2));
+    const amp = half * (1.2 + 2.2 * rate);
+    const slope = -Math.tan(lean * (1 - pre) * D2R);
+    const surface = (lift, p1, p2) => {
+      let d = "M-80 90";
+      for (let px = -80; px <= 80; px += 5) {
+        const wv = amp * (Math.sin(px * .043 + t * .0046 + p1) + .45 * Math.sin(px * .081 - t * .0063 + p2));
+        d += `L${px} ${(ySurf - lift + wv + px * slope).toFixed(2)}`;
+      }
+      return `${d}L80 90Z`;
+    };
+    pd.Fill.setAttribute("d", surface(0, 0, 0));
+    pd.FillBack.setAttribute("d", surface(half * (3 + 2 * rate), 2.4, 1.3));
+
+    // 眼睛：垂着看地 → 发现杯子 → 闭眼喝 → 睁大 → 回到首页的神态
+    const gaze = {
+      yaw: pdKey(t, [[0, -8], [1900, -8], [2400, 30], [2900, 24], [3300, 8], [5900, 8], [6900, 0], [8500, 0], [9000, -19.5], [9900, -19.5], [10600, -8]]),
+      pitch: pdKey(t, [[0, -11], [1900, -11], [2350, -6], [3300, 13], [5900, 15], [6700, 4], [8500, 4], [9000, 14], [9900, 14], [10600, -11]]),
+      roll: pdKey(t, [[0, 4], [1900, 4], [2350, -6], [3300, 0], [8500, 0], [9000, 18.5], [9900, 18.5], [10600, 4]]),
+      wx: 1.06,
+    };
+    if (pre) for (const k in gaze) gaze[k] = lerp(gaze[k], pdHome[k], pre);
+    const open = lerp(1, pdKey(t, [[0, .34], [700, .4], [1000, .12], [1250, .38], [1900, .34], [2200, 1], [9900, 1], [10600, .34]]), 1 - pre);
+    const shut = pdKey(t, [[3150, 0], [3420, 1], [5900, 1], [6250, 0]]);
+    const joy = pdKey(t, [[6960, 0], [7100, 1], [8600, 1], [8760, 0]]); // 笑眼
+    const wide = pdKey(t, [[2150, 0], [2350, 1], [3100, 0]]);
+    const lidY = lerp(LID_SHUT_Y, LID_OPEN_Y, open);
+    const tilt = LID_TILT * Math.min(1, (1 - open) * 1.6);
+    eyePoses(gaze).forEach((p, i) => {
+      const s = i ? "R" : "L";
+      const w = gaze.wx * lerp(1, 1.35, shut) * (1 + .06 * wide);
+      const k = lerp(1, .25, shut) * (1 + .1 * wide) * Math.max(.05, 1 - 2 * joy);
+      pd[`EyeMat${s}`].style.opacity = joy > .48 ? 0 : 1;
+      pdJoy[i].style.opacity = joy > .48 ? 1 : 0;
+      pdJoy[i].setAttribute("transform", `scale(1 ${Math.min(1, Math.max(0, joy * 2 - .9)).toFixed(3)})`);
+      pd[`Eye${s}`].setAttribute("transform", `translate(${p.x.toFixed(2)} ${p.y.toFixed(2)})`);
+      pd[`EyeMat${s}`].setAttribute("transform", `matrix(${(p.a * w).toFixed(4)} ${(p.b * w).toFixed(4)} ${(p.c * k).toFixed(4)} ${(p.d * k).toFixed(4)} 0 0)`);
+      pd[`Lid${s}`].setAttribute("y", lidY.toFixed(2));
+      pd[`Lid${s}`].setAttribute("transform", `rotate(${(i ? tilt : -tilt).toFixed(2)} 0 ${lidY.toFixed(2)})`);
+    });
+
+    // 汗珠
+    const sw = (t - 350) / 1300;
+    pd.Sweat.setAttribute("transform", `translate(194 ${(138 + 16 * sw * sw).toFixed(2)})`);
+    pd.Sweat.style.opacity = sw <= 0 || sw >= 1 ? 0 : Math.min(1, sw * 6, (1 - sw) * 5);
+
+    // 嘴：杯子靠近时张开，每咽一口收一下，放下杯子后合上消失
+    const mouth = pdKey(t, [[2780, 0], [3120, 1], [5900, 1], [6200, 0]]);
+    const MX = 10; // 两眼正下方（与喝水时的 yaw 8 对应）
+    const MY = 20;
+    pd.Mouth.setAttribute("transform", `translate(${MX} ${MY}) rotate(-3) scale(${(mouth * (1 - .1 * gulp)).toFixed(3)} ${(mouth * (1 - .38 * gulp)).toFixed(3)})`);
+    pd.Mouth.style.opacity = mouth < .02 ? 0 : 1;
+
+    // 喝完：三颗小爱心依次飘起
+    [[178, 122, 7240, 1.25], [54, 130, 7460, 1], [196, 150, 7700, .9]].forEach(([hx, hy, t0, k], i) => {
+      const q = (t - t0) / 1150;
+      const on = q > 0 && q < 1;
+      pdHearts[i].style.opacity = on ? Math.min(1, q * 6, (1 - q) * 2.6) : 0;
+      if (on) pdHearts[i].setAttribute("transform", `translate(${(hx + 4 * Math.sin(q * 5)).toFixed(2)} ${(hy - 38 * (1 - (1 - q) ** 2)).toFixed(2)}) scale(${(k * Math.min(1, .4 + q * 4)).toFixed(3)})`);
+    });
+
+    // 水杯：以靠嘴的杯沿为轴。倾斜后水面始终水平，并贴着杯沿 —— 越仰，剩得越少
+    // 从身后拿出来（先在身体后面，完全露出后再到身前），喝完原路收回
+    // 喝的时候杯沿搭在下唇上，跟着身体一起仰
+    const hold = pdKey(t, [[2620, 0], [3200, 1], [5900, 1], [6330, 0]]);
+    const lr = lean * D2R;
+    const lipX = x + (MX + 12) * Math.cos(lr) - (MY + 7) * Math.sin(lr);
+    const lipY = y + (MX + 12) * Math.sin(lr) + (MY + 7) * Math.cos(lr);
+    const cx = lerp(pdKey(t, [[1900, 92], [2500, 174], [6430, 174], [6950, 96]]), lipX, hold);
+    const cy = lerp(pdKey(t, [[1900, 190], [2500, 206], [6430, 206], [6950, 190]]), lipY, hold);
+    const behind = t < 2560 || t > 6380;
+    if (behind !== pd.behind) {
+      pd.behind = behind;
+      pd.Body.parentNode.insertBefore(pd.Cup, behind ? pd.Body : null);
+    }
+    const tiltUp = pdKey(t, [[2800, 0], [3350, 28]]) + 36 * drunk;
+    const ang = -tiltUp * (1 - pdKey(t, [[5920, 0], [6350, 1]]));
+    const level = t < 5920 ? lerp(16, 1.5, Math.min(1, tiltUp / 28)) + 18 * drunk ** 4 : lerp(19.5, 62, pdKey(t, [[5920, 0], [6350, 1]]));
+    const slosh = t < 3500 ? 2.4 : 1.6;
+    pd.Cup.style.opacity = t > 1900 && t < 6950 ? 1 : 0;
+    pd.Cup.setAttribute("transform", `translate(${cx.toFixed(2)} ${cy.toFixed(2)}) rotate(${ang.toFixed(2)}) scale(.9)`);
+    pd.Level.setAttribute("transform", `rotate(${(-ang).toFixed(2)})`);
+    let w = "M-90 140";
+    for (let px = -90; px <= 140; px += 6) w += `L${px} ${(level + slosh * Math.sin(px * .11 + t * .006)).toFixed(2)}`;
+    pd.Surf.setAttribute("d", `${w}L140 140Z`);
+    const mix = (p, q) => Math.round(lerp(p, q, lv));
+    pdPaws.forEach((n) => n.setAttribute("fill", `rgb(${mix(111, 78)} ${mix(138, 184)} ${mix(155, 252)})`));
+  }
+
+  function pdFrame(now) {
+    const el = now - pdStart - PD_IN;
+    const pre = el < 0 ? 1 - smooth(Math.min(1, Math.max(0, 1 + el / PD_IN))) : 0;
+    pdTitle.style.opacity = 1 - pre;
+    pdPose(el < 0 ? 0 : el % PD_LOOP, pre);
+    pdRAF = requestAnimationFrame(pdFrame);
+  }
+
+  function syncPetDrink(on) {
+    cancelAnimationFrame(pdRAF);
+    pdRAF = 0;
+    if (!on) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return pdPose(4400);
+    pdStart = performance.now();
+    pdHome = { ...gazeCurrent }; // 从首页此刻的视线接过来
+    pdTitle.style.opacity = 0;
+    pdPose(0, 1);
+    pdRAF = requestAnimationFrame(pdFrame);
+  }
+
   function replayRemindAnim() {
+    syncPetDrink(S.remindAnim === "pet");
     const ra = remindScene.querySelector(`.ra-${S.remindAnim}`);
     if (!ra) return;
     ra.getAnimations({ subtree: true }).forEach((a) => {
@@ -1098,6 +1289,7 @@
   function renderOverlays() {
     const ov = activeOverlay();
     if (ov === "remind" && prevOverlayId !== "remind") replayRemindAnim();
+    if (ov !== "remind" && prevOverlayId === "remind") syncPetDrink(false);
     prevOverlayId = ov;
     const wasCharge = ovCharge.classList.contains("show");
     ovSleep.classList.toggle("show", ov === "sleep");
@@ -1127,7 +1319,7 @@
 
     // 设计稿：锁屏/息屏不显示状态栏；其余覆盖态保留时钟与连接点，但不显示页码点
     statusBar.classList.toggle("on-lowbat", ov === "lowbat");
-    // 未连接电源页：不显示时间，连接点和电量移到左上角
+    // 未连接电源页：不显示时间，连接点和电量仍在右上角
     statusBar.classList.toggle("no-time", ov === "unpowered");
     renderChrome(ov);
 
@@ -1651,7 +1843,7 @@
       const want = btn.dataset.locked === "1";
       if (S.sleeping || S.locked) wake();
       if (S.lidLocked !== want) toggleLidLock();
-      else showHud(want ? "lock" : "lockOpen", want ? "已锁定" : "已开锁", want ? "green" : "cyan", 1000);
+      else showHud(want ? "lock" : "lockOpen", want ? "已锁定" : "已开锁", want ? "green" : "red", 1000);
       resetIdleTimer();
     });
   });
@@ -1969,8 +2161,9 @@
       "hud-uv-on": () => hold("uvTurnOn", "UV · 打开", "violet"),
       "hud-uv-off": () => hold("uvTurnOff", "UV · 关闭", "violet"),
       "hud-locked": () => hold("lock", "已锁定", "green"),
-      "hud-unlocked": () => hold("lockOpen", "已开锁", "cyan"),
-      "remind": () => remind("suction"),
+      "hud-unlocked": () => hold("lockOpen", "已开锁", "red"),
+      "remind": () => remind("pet"),
+      "remind-water": () => remind("suction"), // 旧版水面，保留备用
     };
     document.body.prepend(oledFrame);
     setPage(1);
