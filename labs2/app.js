@@ -926,7 +926,7 @@
 
     renderEdge(); // 今日进度画在屏幕边缘
     hydroPct.innerHTML = `${pct}<span>%</span>`;
-    hydroLiters.textContent = `${liters}L`;
+    hydroLiters.textContent = S.drankMl >= S.goalMl ? "目标已完成" : `${liters}L`;
 
     // 手环风格微柱状图：根据今日已喝次数点亮对应柱子（高度与设计稿一致）
     const sips = Math.max(1, Math.min(6, Math.round(S.drankMl / 250)));
@@ -2220,6 +2220,7 @@
       "temp-66": () => temp(66),
       "temp-88": () => temp(88),
       "hydro": () => setPage(3),
+      "hydro-done": () => { S.drankMl = S.goalMl; renderHydration(false); setPage(3); },
       "uv-off": () => uv({}),
       "uv-hold": () => { uv({}); edgeHold = { key: "hold", tone: "violet", p: .48 }; renderEdge(); },
       "uv-on": () => uv({ uvRunning: true, uvLeft: 24 }),
