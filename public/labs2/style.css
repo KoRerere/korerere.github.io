@@ -629,36 +629,7 @@ html, body {
   height: 220px;
   color: var(--lid-ring);
 }
-.lid-halo-svg {
-  width: 100%;
-  height: 100%;
-  display: block;
-  transform: rotate(-90deg);
-}
-#lidRaysBreathe {
-  transform-box: view-box;
-  transform-origin: 110px 110px;
-}
-#lidRays {
-  transform-box: view-box;
-  transform-origin: 110px 110px;
-}
-.v-lid[data-ring="blue"] #lidRaysBreathe {
-  animation: lid-rays-breathe 4.2s ease-in-out infinite alternate;
-}
-@keyframes lid-rays-breathe {
-  from { transform: scale(1); }
-  to   { transform: scale(1.018); }
-}
-@keyframes lid-ring-spin {
-  to { transform: rotate(360deg); }
-}
-.lid-ray {
-  stroke: var(--lid-ring);
-  stroke-width: 4;
-  filter: drop-shadow(0 0 5px var(--lid-glow));
-  transition: stroke .3s var(--ease), filter .3s var(--ease), opacity .12s linear;
-}
+.lid-ic { width: 84px; height: 84px; color: var(--lid-ring); }
 .lid-core {
   position: absolute;
   inset: 0;
@@ -703,10 +674,6 @@ html, body {
 .lid-lock.locked { color: var(--green); }
 .lid-lock.locked .lid-lock-open { display: none; }
 .lid-lock.locked .lid-lock-closed { display: block; }
-@media (prefers-reduced-motion: reduce) {
-  .lid-ray { transition: none; }
-  .v-lid[data-ring="blue"] #lidRaysBreathe { animation: none; }
-}
 
 /* ---------- View 2 · 水温 ---------- */
 .v-temp { padding: 0; }
@@ -869,15 +836,6 @@ html, body {
   transition: transform .52s var(--wos-snappy);
 }
 .ring-box.pulse { transform: scale(1.02); }
-.ring-svg { width: 176px; height: 176px; transform: rotate(-90deg); overflow: visible; }
-
-.ring-track { fill: none; stroke: rgba(255, 255, 255, .2); stroke-width: 20; }
-.ring-progress {
-  fill: none;
-  stroke-width: 20;
-  stroke-linecap: round;
-  transition: stroke-dashoffset .85s var(--wos-snappy);
-}
 .ring-center {
   position: absolute;
   inset: 0;
@@ -885,17 +843,17 @@ html, body {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 4px;
+  gap: 10px;
 }
 .ring-pct {
   font-family: var(--font);
-  font-size: 50px;
+  font-size: 72px;
   font-weight: 700;
   letter-spacing: -1.5px;
   line-height: 1;
   color: var(--ink);
 }
-.ring-pct span { font-size: 32px; font-weight: 500; color: var(--cyan); margin-left: 2px; letter-spacing: 0; }
+.ring-pct span { font-size: 36px; font-weight: 500; color: var(--cyan); margin-left: 2px; letter-spacing: 0; }
 .ring-sub {
   font-family: var(--font);
   font-size: 32px;
@@ -1630,16 +1588,23 @@ html, body {
 .edge-uv { color: var(--violet); }
 .edge-ring[data-mode="lock"] .edge-lock,
 .edge-ring[data-mode="uv"] .edge-uv,
+.edge-ring[data-mode="lid"] .edge-lid,
 .edge-ring[data-mode="run"] .edge-run { opacity: 1; }
+.edge-lid { color: #EE5744; }
+.edge-lid path { stroke-dasharray: 1 1; }
 .edge-run,
 .edge-ring[data-mode="run"] .edge-layer { transition-duration: .18s; }
 .edge-run[data-tone="green"] { color: var(--green); }
 .edge-run[data-tone="red"] { color: var(--red); }
 .edge-run[data-tone="violet"] { color: var(--violet); }
 .edge-run[data-tone="blue"] { color: var(--cyan); }
-.edge-layer .edge-run-track { opacity: .18; }
+.edge-layer .edge-run-track { opacity: .2; }
+.edge-run[data-tone="violet"] .edge-run-track { opacity: .32; }
+.edge-run[data-tone="blue"] .edge-run-track { stroke: #fff; }
+.edge-run.empty .edge-run-line { opacity: 0; }
 .edge-layer .edge-run-line { stroke-linecap: round; stroke-dasharray: 100; stroke-dashoffset: 100; transition: none; }
 .edge-run[data-tone="blue"] .edge-run-line { stroke: url(#edgeBlue); }
+.edge-layer.smooth .edge-run-line { transition: stroke-dashoffset .95s var(--wos-snappy); }
 .edge-layer.ticking .edge-run-line { transition: stroke-dashoffset 1s linear; } /* UV 每秒一跳，补成连续 */
 /* 两种状态同时存在：一轮 4 秒，各亮 2 秒，中间暗下来再换色，不混色 */
 .edge-ring[data-mode="both"] :is(.edge-lock, .edge-uv) { animation: edge-breathe 4s linear infinite; }
@@ -1711,6 +1676,45 @@ html, body {
 .hud-flash[data-tone="red"] .hud-icon,
 .hud-flash[data-tone="red"] .hud-text { color: var(--red); }
 .hud-flash[data-tone="muted"] .hud-text { color: var(--ink); }
+
+/* UV 打开 / 关闭（Figma 17:123、3:1496）：只有居中的 52px 图标（@2x = 104px），文字只留给读屏 */
+.hud-flash:is([data-icon="uvTurnOn"], [data-icon="uvTurnOff"]) { gap: 0; padding-bottom: 0; }
+.hud-flash:is([data-icon="uvTurnOn"], [data-icon="uvTurnOff"]) .hud-icon { width: 104px; height: 104px; }
+.hud-flash:is([data-icon="uvTurnOn"], [data-icon="uvTurnOff"]) .hud-text {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+/* 转速 60°/s（6 秒一圈）；光线每 45° 重合一次，所以停下时正好对齐设计稿 */
+.uvt { overflow: visible; }
+.uvt-rays { transform-origin: 26px 26px; }
+.uvt-slash { stroke-dasharray: 1 2; }
+/* 打开：全程匀速。转整个 svg 而不是里面的 <g>，由合成器处理，不受页面脚本影响 */
+.uvt.on { animation: uvt-spin 6s linear infinite; }
+/* 关闭：匀速转 → 斜线从左上切到右下，转动随之停住；斜线连切 3 次，最后一次停住不动 */
+.uvt.off .uvt-rays { animation: uvt-stop 1.65s backwards; }
+.uvt.off .uvt-slash { animation: uvt-slash 2.75s cubic-bezier(.45, 0, .85, .4) 1.3s backwards; }
+/* 第一刀完整盖住左上、右下两道光时把它们撤掉，之后斜线滑出也不再出现 */
+.uvt.off .uvt-cut { opacity: 0; animation: uvt-cut 1.9s step-end; }
+@keyframes uvt-cut { from { opacity: 1; } to { opacity: 0; } }
+@keyframes uvt-spin { to { transform: rotate(360deg); } }
+@keyframes uvt-stop {
+  0% { transform: rotate(-90deg); animation-timing-function: linear; }
+  81.818% { transform: rotate(-9deg); animation-timing-function: cubic-bezier(.333, .667, .667, 1); }
+  100% { transform: rotate(0deg); }
+}
+/* 每刀 .55s 切入（先慢后快）→ 停 .15s → .35s 滑出；1.05 = 还没切入，0 = 完整斜线，-1.05 = 从右下滑出 */
+@keyframes uvt-slash {
+  0%, 38.19%, 40%, 78.19%, 80% { stroke-dashoffset: 1.05; }
+  20%, 25.45%, 60%, 65.45%, 100% { stroke-dashoffset: 0; }
+  38.18%, 78.18% { stroke-dashoffset: -1.05; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .uvt, .uvt * { animation: none !important; }
+}
 
 
 /* 屏幕下方：极细无显示物理触摸凹槽（无发光、无显示、无文字） */
