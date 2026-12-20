@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Smart Lid 2 · 0.9″ 瓶盖交互原型</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23000'/%3E%3Ccircle cx='16' cy='16' r='8' fill='none' stroke='%235AC8FA' stroke-width='2.6'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="style.css?v=2.1.1">
+<link rel="stylesheet" href="style.css?v=2.3.1">
 <script>
   // index.html?screen=xxx：只显示某一个界面（总览页 overview.html 用）
   if (new URLSearchParams(location.search).has("screen")) document.documentElement.dataset.embed = "";
@@ -75,19 +75,9 @@
                 <section class="view v-lid" id="viewLid" data-lid="closed" data-ring="gray" aria-label="杯盖状态">
                   <div class="lid-halo">
                     <svg class="lid-halo-svg" viewBox="0 0 220 220" fill="none" aria-hidden="true">
-                      <defs>
-                        <linearGradient id="lidHoldGrad" x1="127.5%" y1="-27.5%" x2="0%" y2="100%">
-                          <stop offset="0%" stop-color="#8CE0FF"/>
-                          <stop offset="100%" stop-color="#0A84FF"/>
-                        </linearGradient>
-                      </defs>
                       <g id="lidRaysBreathe">
                         <g id="lidRays"></g>
                       </g>
-                      <!-- 长按锁定 / 开锁：与解锁页同款蓄能圆环 -->
-                      <circle class="lid-hold-track" cx="110" cy="110" r="80"/>
-                      <circle class="lid-hold-progress" id="lidHoldCircle" cx="110" cy="110" r="80"
-                              stroke="url(#lidHoldGrad)" stroke-dasharray="502.66" stroke-dashoffset="502.66"/>
                     </svg>
                     <div class="lid-core">
                       <div class="lid-state" id="lidState" aria-live="polite">未盖好</div>
@@ -283,11 +273,6 @@
                 <!-- 3 · UV 杀菌（紫色圆环倒计时 + 状态文案） -->
                 <section class="view v-uv" aria-label="UV 杀菌">
                   <div class="uv-stage" id="uvStage">
-                    <svg class="uv-ring-svg" viewBox="0 0 176 176">
-                      <circle class="uv-track" cx="88" cy="88" r="80"/>
-                      <circle class="uv-progress" id="uvCircle" cx="88" cy="88" r="80"
-                              stroke-dasharray="502.66" stroke-dashoffset="502.66"/>
-                    </svg>
                     <div class="uv-core">
                       <svg class="uv-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
                         <circle cx="12" cy="12" r="3.8"/>
@@ -300,7 +285,7 @@
                     </div>
                   </div>
 
-                  <!-- 状态文案：设计稿已去掉胶囊按钮，蓄力进度只看圆环 -->
+                  <!-- 状态文案：设计稿已去掉胶囊按钮，蓄力进度看屏幕边缘 -->
                   <div class="uv-status" id="uvStatus">长按开启</div>
                 </section>
 
@@ -637,20 +622,9 @@
               <!-- 覆盖层：纯黑息屏（无任何显示） -->
               <div class="overlay ov-sleep" id="ovSleep"></div>
 
-              <!-- 覆盖层：两步解锁（长按蓄能圆环 → 右滑解锁） -->
+              <!-- 覆盖层：两步解锁（长按沿屏幕边缘蓄满 → 右滑解锁） -->
               <div class="overlay ov-lock" id="ovLock">
                 <div class="lock-orb-wrap">
-                  <svg class="lock-svg" viewBox="0 0 176 176">
-                    <defs>
-                      <linearGradient id="wlGrad" x1="127.5%" y1="-27.5%" x2="0%" y2="100%">
-                        <stop offset="0%" stop-color="#8CE0FF"/>
-                        <stop offset="100%" stop-color="#0A84FF"/>
-                      </linearGradient>
-                    </defs>
-                    <circle class="lock-track" cx="88" cy="88" r="80"/>
-                    <circle class="lock-progress" id="lockCircle" cx="88" cy="88" r="80"
-                            stroke="url(#wlGrad)" stroke-dasharray="502.66" stroke-dashoffset="502.66"/>
-                  </svg>
                   <div class="lock-core">
                     <svg class="lock-ic closed" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
                       <rect x="3" y="10" width="18" height="12" rx="2"/>
@@ -679,13 +653,13 @@
               <!-- 全屏居中大图标瞬时反馈（替代小提示条，0.9" 清晰可读） -->
               <!-- 状态灯环：上锁绿 / 未锁红 / UV 紫；UV 运行时与锁的颜色轮流呼吸。充电、息屏时不显示 -->
               <div class="edge-ring" id="edgeRing" data-mode="off" data-lock="open" aria-hidden="true">
-                <svg class="edge-layer edge-lock" viewBox="0 0 240 480">
-                  <path class="edge-glow" pathLength="100" d="M120 3 H210 A27 27 0 0 1 237 30 V450 A27 27 0 0 1 210 477 H30 A27 27 0 0 1 3 450 V30 A27 27 0 0 1 30 3 H120 Z"/>
-                  <path class="edge-line" pathLength="100" d="M120 3 H210 A27 27 0 0 1 237 30 V450 A27 27 0 0 1 210 477 H30 A27 27 0 0 1 3 450 V30 A27 27 0 0 1 30 3 H120 Z"/>
-                </svg>
-                <svg class="edge-layer edge-uv" viewBox="0 0 240 480">
-                  <path class="edge-glow" pathLength="100" d="M120 3 H210 A27 27 0 0 1 237 30 V450 A27 27 0 0 1 210 477 H30 A27 27 0 0 1 3 450 V30 A27 27 0 0 1 30 3 H120 Z"/>
-                  <path class="edge-line" pathLength="100" d="M120 3 H210 A27 27 0 0 1 237 30 V450 A27 27 0 0 1 210 477 H30 A27 27 0 0 1 3 450 V30 A27 27 0 0 1 30 3 H120 Z"/>
+                <svg class="edge-layer edge-lock" viewBox="0 0 240 480"><path pathLength="100" d="M120 4 H210 A26 26 0 0 1 236 30 V450 A26 26 0 0 1 210 476 H30 A26 26 0 0 1 4 450 V30 A26 26 0 0 1 30 4 H120 Z"/></svg>
+                <svg class="edge-layer edge-uv" viewBox="0 0 240 480"><path pathLength="100" d="M120 4 H210 A26 26 0 0 1 236 30 V450 A26 26 0 0 1 210 476 H30 A26 26 0 0 1 4 450 V30 A26 26 0 0 1 30 4 H120 Z"/></svg>
+                <!-- 进度：长按蓄力、UV 倒计时，和充电一样从 12 点顺时针沿边走 -->
+                <svg class="edge-layer edge-run" viewBox="0 0 240 480">
+                  <linearGradient id="edgeBlue" x1="100%" y1="0%" x2="0%" y2="100%"><stop offset="0%" stop-color="#8CE0FF"/><stop offset="100%" stop-color="#0A84FF"/></linearGradient>
+                  <path class="edge-run-track" d="M120 4 H210 A26 26 0 0 1 236 30 V450 A26 26 0 0 1 210 476 H30 A26 26 0 0 1 4 450 V30 A26 26 0 0 1 30 4 H120 Z"/>
+                  <path class="edge-run-line" id="edgeRunLine" pathLength="100" d="M120 4 H210 A26 26 0 0 1 236 30 V450 A26 26 0 0 1 210 476 H30 A26 26 0 0 1 4 450 V30 A26 26 0 0 1 30 4 H120 Z"/>
                 </svg>
               </div>
 
@@ -789,7 +763,7 @@
         <button data-locked="1">锁定</button>
         <button data-locked="0" class="on">开锁</button>
       </div>
-      <p class="ins-hint">已盖好：点「锁定 / 开锁」，屏幕全屏提示「已锁定 / 已开锁」约 1 秒。未盖好：下次开锁先提示杯盖页，可在杯盖页长按触摸条（或按 H）锁定 / 开锁</p>
+      <p class="ins-hint">已盖好：点「锁定 / 开锁」，灯环直接变绿 / 变红。未盖好：下次开锁先提示杯盖页，可在杯盖页长按触摸条（或按 H）锁定 / 开锁</p>
     </section>
 
     <!-- 水温 -->
@@ -876,7 +850,7 @@
         </li>
         <li>
           <span class="nk">状态灯环</span>
-          <p>杯盖锁定时绿边，未锁时红边，一直亮；UV 启动时紫边，运行中与锁的颜色轮流呼吸，一轮 <span class="n">4</span> 秒。充电时边缘只显示充电进度。</p>
+          <p>杯盖锁定时绿边，未锁时红边，一直亮；UV 启动时紫边，运行中与锁的颜色轮流呼吸，一轮 <span class="n">4</span> 秒。充电、长按和 UV 倒计时都沿同一条边走进度。</p>
         </li>
         <li>
           <span class="nk">亮屏与解锁</span>
@@ -912,6 +886,6 @@
 
   </div><!-- /work -->
 </div>
-    <script src="app.js?v=2.1.1"></script>
+    <script src="app.js?v=2.3.1"></script>
 </body>
 </html>
