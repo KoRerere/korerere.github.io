@@ -613,6 +613,10 @@ html, body {
 .v-lid[data-ring="blue"] {
   --lid-ring: var(--lid-red);
 }
+.v-lid.holding {
+  --lid-ring: #69E7FF;
+  --lid-glow: rgba(105, 231, 255, .35);
+}
 
 .lid-halo {
   position: absolute;
@@ -622,7 +626,52 @@ html, body {
   height: 220px;
   color: var(--lid-ring);
 }
-.lid-ic { width: 84px; height: 84px; color: var(--lid-ring); }
+.lid-halo-svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+  transform: rotate(-90deg);
+}
+#lidRaysBreathe {
+  transform-box: view-box;
+  transform-origin: 110px 110px;
+}
+#lidRays {
+  transform-box: view-box;
+  transform-origin: 110px 110px;
+}
+.v-lid[data-ring="blue"]:not(.holding) #lidRaysBreathe {
+  animation: lid-rays-breathe 4.2s ease-in-out infinite alternate;
+}
+/* 长按时：光环换成与解锁页一致的等宽蓄能圆环 */
+.v-lid.holding #lidRaysBreathe { opacity: 0; }
+.lid-hold-track,
+.lid-hold-progress {
+  fill: none;
+  stroke-width: 20;
+  opacity: 0;
+}
+.lid-hold-track { stroke: rgba(255, 255, 255, .2); }
+.lid-hold-progress {
+  stroke-linecap: round;
+  transition: stroke-dashoffset .12s linear;
+}
+.v-lid.holding .lid-hold-track,
+.v-lid.holding .lid-hold-progress { opacity: 1; }
+@keyframes lid-rays-breathe {
+  from { transform: scale(1); }
+  to   { transform: scale(1.018); }
+}
+@keyframes lid-ring-spin {
+  to { transform: rotate(360deg); }
+}
+.lid-ray {
+  stroke: var(--lid-ring);
+  stroke-width: 4;
+  filter: drop-shadow(0 0 5px var(--lid-glow));
+  transition: stroke .3s var(--ease), filter .3s var(--ease), opacity .12s linear;
+}
+.lid-ray.hold-hidden { opacity: 0; }
 .lid-core {
   position: absolute;
   inset: 0;
@@ -667,6 +716,10 @@ html, body {
 .lid-lock.locked { color: var(--green); }
 .lid-lock.locked .lid-lock-open { display: none; }
 .lid-lock.locked .lid-lock-closed { display: block; }
+@media (prefers-reduced-motion: reduce) {
+  .lid-ray { transition: none; }
+  .v-lid[data-ring="blue"] #lidRaysBreathe { animation: none; }
+}
 
 /* ---------- View 2 · 水温 ---------- */
 .v-temp { padding: 0; }
@@ -1568,10 +1621,7 @@ html, body {
 .edge-uv { color: var(--violet); }
 .edge-ring[data-mode="lock"] .edge-lock,
 .edge-ring[data-mode="uv"] .edge-uv,
-.edge-ring[data-mode="lid"] .edge-lid,
 .edge-ring[data-mode="run"] .edge-run { opacity: 1; }
-.edge-lid { color: #EE5744; }
-.edge-lid path { stroke-dasharray: 1 1; }
 .edge-run,
 .edge-ring[data-mode="run"] .edge-layer { transition-duration: .18s; }
 .edge-run[data-tone="green"] { color: var(--green); }

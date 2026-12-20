@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Smart Lid 2 · 0.9″ 瓶盖交互原型</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23000'/%3E%3Ccircle cx='16' cy='16' r='8' fill='none' stroke='%235AC8FA' stroke-width='2.6'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="style.css?v=2.4.7">
+<link rel="stylesheet" href="style.css?v=2.4.8">
 <script>
   // index.html?screen=xxx：只显示某一个界面（总览页 overview.html 用）
   if (new URLSearchParams(location.search).has("screen")) document.documentElement.dataset.embed = "";
@@ -74,8 +74,22 @@
                 <!-- 0 · 杯盖状态：关盖 / 半开半关 / 开盖 -->
                 <section class="view v-lid" id="viewLid" data-lid="closed" data-ring="gray" aria-label="杯盖状态">
                   <div class="lid-halo">
+                    <svg class="lid-halo-svg" viewBox="0 0 220 220" fill="none" aria-hidden="true">
+                      <defs>
+                        <linearGradient id="lidHoldGrad" x1="127.5%" y1="-27.5%" x2="0%" y2="100%">
+                          <stop offset="0%" stop-color="#8CE0FF"/>
+                          <stop offset="100%" stop-color="#0A84FF"/>
+                        </linearGradient>
+                      </defs>
+                      <g id="lidRaysBreathe">
+                        <g id="lidRays"></g>
+                      </g>
+                      <!-- 长按锁定 / 开锁：与解锁页同款蓄能圆环 -->
+                      <circle class="lid-hold-track" cx="110" cy="110" r="80"/>
+                      <circle class="lid-hold-progress" id="lidHoldCircle" cx="110" cy="110" r="80"
+                              stroke="url(#lidHoldGrad)" stroke-dasharray="502.66" stroke-dashoffset="502.66"/>
+                    </svg>
                     <div class="lid-core">
-                      <svg class="lid-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 11h15v6.5a3 3 0 0 1-3 3h-9a3 3 0 0 1-3-3V11Z"/><path d="M3.5 11V9.2a1.7 1.7 0 0 1 1.7-1.7h13.6a1.7 1.7 0 0 1 1.7 1.7V11"/><path d="M12 7.5V11"/></svg>
                       <div class="lid-state" id="lidState" aria-live="polite">未盖好</div>
                     </div>
                   </div>
@@ -637,8 +651,6 @@
               <div class="edge-ring" id="edgeRing" data-mode="off" data-lock="open" aria-hidden="true">
                 <svg class="edge-layer edge-lock" viewBox="0 0 240 480"><path pathLength="100" d="M120 4 H210 A26 26 0 0 1 236 30 V450 A26 26 0 0 1 210 476 H30 A26 26 0 0 1 4 450 V30 A26 26 0 0 1 30 4 H120 Z"/></svg>
                 <svg class="edge-layer edge-uv" viewBox="0 0 240 480"><path pathLength="100" d="M120 4 H210 A26 26 0 0 1 236 30 V450 A26 26 0 0 1 210 476 H30 A26 26 0 0 1 4 450 V30 A26 26 0 0 1 30 4 H120 Z"/></svg>
-                <!-- 杯盖未盖好：一圈 74 格红色虚线（原杯盖页圆环） -->
-                <svg class="edge-layer edge-lid" viewBox="0 0 240 480"><path pathLength="148" d="M120 4 H210 A26 26 0 0 1 236 30 V450 A26 26 0 0 1 210 476 H30 A26 26 0 0 1 4 450 V30 A26 26 0 0 1 30 4 H120 Z"/></svg>
                 <!-- 进度：长按蓄力、UV 倒计时、今日饮水，和充电一样从 12 点顺时针沿边走 -->
                 <svg class="edge-layer edge-run" viewBox="0 0 240 480">
                   <linearGradient id="edgeBlue" x1="100%" y1="0%" x2="0%" y2="100%"><stop offset="0%" stop-color="#8CE0FF"/><stop offset="100%" stop-color="#0A84FF"/></linearGradient>
@@ -870,6 +882,6 @@
 
   </div><!-- /work -->
 </div>
-    <script src="app.js?v=2.4.7"></script>
+    <script src="app.js?v=2.4.8"></script>
 </body>
 </html>
