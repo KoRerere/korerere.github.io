@@ -69,7 +69,6 @@
   const tempValue = $("#tempValue");
   const thermalKnob = $("#thermalKnob");
   const glanceNum = $("#glanceNum");
-  const glanceFill = $("#glanceFill");
   const homeWaterFill = $("#homeWaterFill");
   const glanceWater = $("#glanceWater");
 
@@ -867,10 +866,9 @@
     const bottleLevel = Math.min(1, Math.max(0, bottleLeftMl / S.bottleTotalMl));
     const waterY = bottleWaterY(bottleLevel);
 
-    // 水位宽度：水温页水量卡和入户页进度条共用一个百分比，永远同步
+    // 水位宽度：水温页瓶子水位和入户页进度条共用一个百分比，永远同步
     const levelPct = `${(bottleLevel * 100).toFixed(1)}%`;
     glanceNum.innerHTML = `${bottleLeftMl}<span>ml</span>`;
-    glanceFill.style.width = levelPct;
     homeWaterFill.style.width = levelPct;
     if (glanceWater) glanceWater.style.transform = `translateY(${waterY.toFixed(2)}px)`;
 
