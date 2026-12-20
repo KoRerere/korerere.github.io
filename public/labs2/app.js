@@ -230,8 +230,7 @@
   // 原来各页中间的大圆环都画在屏幕边缘，和充电同一条路径：
   //   首页 / 水温：杯盖锁的状态，上锁绿、未锁红；UV 运行时未锁 = 紫，上锁 = 绿紫轮流呼吸
   //   饮水：今日进度；UV：蓄力与倒计时；长按解锁：蓄力；杯盖页：未盖好的红色虚线
-  // 全屏通知照旧，不带圆环；只有锁定 / 开锁、UV 打开 / 关闭配同色的边。
-  const EDGE_HUD = { lock: "lock", lockOpen: "lock", uv: "uv", uvTurnOn: "uv", uvTurnOff: "uv" };
+  // 所有全屏通知（锁定 / 开锁、UV 打开 / 关闭 / 完成等）都不带边。
   let edgeHold = null; // 长按蓄力中：{ tone, p }
   let edgeKey = "";    // 当前画的是哪一种进度，换了就重新起跑
 
@@ -243,9 +242,7 @@
   }
 
   function edgeState() {
-    const done = { key: "done", tone: "green", p: 1 };
-    if (hudFlash.classList.contains("show") && hudFlash.dataset.icon === "uvDone") return done;
-    if (hudFlash.classList.contains("show")) return EDGE_HUD[hudFlash.dataset.icon] || "hud";
+    if (hudFlash.classList.contains("show")) return "hud";
     if (edgeHold) return edgeHold;
     const ov = activeOverlay();
     if (ov === "lock") return { key: "lock", tone: "blue", p: S.unlockStep === 1 ? 1 : 0 };
@@ -254,7 +251,7 @@
     if (S.page === 0) return "lid";
     if (S.page === 3) return { key: "hydro", tone: "blue", p: Math.min(1, S.drankMl / S.goalMl), motion: "smooth" };
     if (S.page === 4) {
-      if (S.uvDone) return done;
+      if (S.uvDone) return { key: "done", tone: "green", p: 1 };
       if (!S.uvRunning) return { key: "uv-idle", tone: "violet", p: 0 };
       const total = S.uvTotal || 60;
       // 每秒一跳，提前补上这一秒，结束时正好走满
@@ -2161,7 +2158,6 @@
       "home": () => setPage(1),
       "edge-locked": () => { S.lidLocked = true; renderLid(); setPage(1); },
       "edge-open": () => setPage(1),
-      "edge-uv": () => { uv({ uvRunning: true }); hold("uvTurnOn", "UV · 打开", "violet"); },
       "edge-locked-uv": () => { S.lidLocked = true; renderLid(); uv({ uvRunning: true, uvLeft: 24 }); setPage(1); },
       "edge-open-uv": () => { uv({ uvRunning: true, uvLeft: 24 }); setPage(1); },
       "home-low": () => { battery(15, true); setPage(1); },
