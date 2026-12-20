@@ -145,7 +145,6 @@
 
     // UV 状态
     uvRunning: false,
-    uvDone: false,
     uvLeft: 60,
     uvTotal: 60,
     uvAdjust: 60,
@@ -231,7 +230,7 @@
   // 原来各页中间的大圆环都画在屏幕边缘，和充电同一条路径：
   //   首页 / 水温：上锁 = 绿边，未锁 = 今日饮水进度；UV 运行时未锁 = 紫，上锁 = 绿紫轮流呼吸
   //   饮水：今日进度；UV：蓄力与倒计时；长按解锁：蓄力；未盖好页保留原来的圆环
-  // 所有全屏通知（锁定 / 开锁、UV 打开 / 关闭 / 完成等）都不带边。
+  // 全屏通知不带边，只有「UV 已完成」配一圈绿边。
   let edgeHold = null; // 长按蓄力中：{ tone, p }
   let edgeKey = "";    // 当前画的是哪一种进度，换了就重新起跑
 
@@ -243,7 +242,10 @@
   }
 
   function edgeState() {
-    if (hudFlash.classList.contains("show")) return "hud";
+    if (hudFlash.classList.contains("show")) {
+      // 通知里只有「UV 已完成」带一圈绿边
+      return hudFlash.dataset.icon === "uvDone" ? { key: "done", tone: "green", p: 1 } : "hud";
+    }
     if (edgeHold) return edgeHold;
     const ov = activeOverlay();
     if (ov === "lock") return { key: "lock", tone: "blue", p: S.unlockStep === 1 ? 1 : 0 };
@@ -253,7 +255,6 @@
     const hydro = { key: "hydro", tone: "blue", p: Math.min(1, S.drankMl / S.goalMl), motion: "smooth" };
     if (S.page === 3) return hydro;
     if (S.page === 4) {
-      if (S.uvDone) return { key: "done", tone: "green", p: 1 };
       if (!S.uvRunning) return { key: "uv-idle", tone: "violet", p: 0 };
       const total = S.uvTotal || 60;
       // 每秒一跳，提前补上这一秒，结束时正好走满
@@ -969,13 +970,10 @@
 
   function renderUV() {
     uvStage.classList.toggle("running", S.uvRunning);
-    uvStage.classList.toggle("done", S.uvDone);
     uvSec.innerHTML = `${S.uvLeft}<span>s</span>`;
 
     if (S.uvRunning) {
       uvStatus.textContent = "长按关闭";
-    } else if (S.uvDone) {
-      uvStatus.textContent = "UV 已完成";
     } else {
       uvStatus.textContent = "长按开启";
     }
@@ -1020,7 +1018,6 @@
     if (S.uvRunning) {
       clearInterval(S.uvTimer);
       S.uvRunning = false;
-      S.uvDone = false;
       S.uvLeft = 60;
       S.uvTotal = 60;
       renderUV();
@@ -1033,7 +1030,6 @@
       S.uvTotal = Math.max(UV_MIN, Math.min(UV_MAX, Math.round(duration)));
     }
     S.uvRunning = true;
-    S.uvDone = false;
     S.uvLeft = S.uvTotal || 60;
     clearTimeout(idleTimer); // UV 杀菌进行中保持亮屏
     renderUV();
@@ -1045,9 +1041,10 @@
       if (S.uvLeft <= 0) {
         clearInterval(S.uvTimer);
         S.uvRunning = false;
-        S.uvDone = true;
-        S.uvLeft = 0;
-        renderUV();
+        S.uvLeft = 60;
+        S.uvTotal = 60;
+        // 等通知盖住画面再换回「长按开启」，避免数字在眼前跳
+        setTimeout(renderUV, 450);
         showHud("uvDone", "UV 已完成", "green", 2400); // 可能在别的页面弹出，要写明是 UV
         resetIdleTimer();
       } else {
@@ -2080,7 +2077,6 @@
     S.lid = "closed";
     S.lidLocked = false;
     S.uvRunning = false;
-    S.uvDone = false;
     S.uvLeft = 60;
     S.uvTotal = 60;
     S.uvAdjust = 60;
@@ -2225,7 +2221,6 @@
       "uv-off": () => uv({}),
       "uv-hold": () => { uv({}); edgeHold = { key: "hold", tone: "violet", p: .48 }; renderEdge(); },
       "uv-on": () => uv({ uvRunning: true, uvLeft: 24 }),
-      "uv-done": () => uv({ uvDone: true, uvLeft: 0 }),
       "uv-adjust": () => openUvAdjust(),
       "hot": () => setTemp(88),
       "lid-warn": () => { ovLidWarn.classList.add("show"); statusBar.style.opacity = "0"; edgeRing.dataset.mode = "off"; },

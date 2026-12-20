@@ -940,9 +940,6 @@ html, body {
 @media (prefers-reduced-motion: reduce) {
   .uv-stage.running .uv-ic { animation: none; }
 }
-.uv-check { display: none; width: 80px; height: 80px; color: var(--green); }
-.uv-stage.done .uv-ic, .uv-stage.done .uv-sec { display: none; }
-.uv-stage.done .uv-check { display: block; }
 .uv-sec {
   font-family: var(--font);
   font-size: 64px;
