@@ -359,13 +359,6 @@ html, body {
 }
 .view.active { opacity: 1; transform: scale(1); }
 
-/* 手环同心圆角卡片（设计稿：108×52 @1×） */
-.pill-card {
-  background: #ffffff1f;
-  border: 1px solid #ffffff1a;
-  border-radius: 20px;
-}
-
 /* ---------- View 1 · 入户页（Figma 17-48：蓝色小宠物 + 水温） ---------- */
 .v-home { padding: 0; }
 
@@ -783,10 +776,11 @@ html, body {
 .gc-row {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: center; /* 没有背景框，图标和数字靠拢居中 */
+  gap: 14px;
   height: 40px;
 }
-.gc-ic { width: 32px; height: 32px; color: var(--cyan); }
+.gc-ic { width: 40px; height: 40px; color: var(--cyan); }
 .gc-water { transition: transform .9s var(--wos-snappy); }
 .gc-wave-anim { animation: gc-wave-drift 4.4s ease-in-out infinite alternate; }
 @keyframes gc-wave-drift {
@@ -853,14 +847,10 @@ html, body {
   left: 12px;
   bottom: 48px;
   width: 216px;
-  padding: 16px;
+  padding: 17px;
   display: flex;
   flex-direction: column;
   gap: 8px;
-  /* 不要背景框，柱子和数字直接放在黑底上 */
-  background: none;
-  border-color: transparent;
-  box-shadow: none;
 }
 .hbar-chart {
   height: 60px;
