@@ -539,7 +539,7 @@ html, body {
 /* 入户页水温（Figma 17-48） */
 .home-temp {
   position: absolute;
-  top: 296px;
+  top: 312px;
   left: 30px;
   right: 28px;
   display: flex;
@@ -575,31 +575,6 @@ html, body {
   opacity: .78;
 }
 .home-temp .drop { width: 28px; height: 28px; color: var(--zone-drop); transition: color .4s var(--ease); }
-
-/* 入户页水量：整宽进度条（Figma 17-48：182 × 16，左右 30 / 28）
-   轨道/填充与水温页水量卡同一套（#5ac8fa2e + 蓝青渐变），宽度由瓶内剩余水量驱动 */
-.home-water-bar {
-  position: absolute;
-  top: 392px;
-  left: 30px;
-  right: 28px;
-  height: 16px;
-  border-radius: 8px;
-  background: rgba(90, 200, 250, .18);
-  overflow: hidden;
-}
-.home-water-bar .hw-fill {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  left: 0;
-  border-radius: 8px;
-  background: linear-gradient(90deg, var(--blue), var(--cyan));
-  transition: width .82s var(--wos-snappy);
-}
-@media (prefers-reduced-motion: reduce) {
-  .home-water-bar .hw-fill { transition: none; }
-}
 
 /* ---------- View 0 · 杯盖状态（光环） ---------- */
 .v-lid {
@@ -1617,7 +1592,6 @@ html, body {
 }
 .edge-layer path { fill: none; stroke: currentColor; stroke-width: 8; transition: stroke .4s; }
 .edge-lock { color: var(--green); }
-.edge-ring[data-lock="open"] .edge-lock { color: var(--red); }
 .edge-uv { color: var(--violet); }
 .edge-ring[data-mode="lock"] .edge-lock,
 .edge-ring[data-mode="uv"] .edge-uv,
