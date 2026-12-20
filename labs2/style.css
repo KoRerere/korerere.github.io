@@ -1656,6 +1656,7 @@ html, body {
 .hud-flash[data-tone="red"] .hud-icon,
 .hud-flash[data-tone="red"] .hud-text { color: var(--red); }
 .hud-flash[data-tone="muted"] .hud-text { color: var(--ink); }
+.hud-flash[data-icon="uvDone"] .hud-text { font-size: 38px; letter-spacing: 0; } /* 字多，两边留出空隙 */
 
 /* UV 打开 / 关闭（Figma 17:123、3:1496）：只有居中的 52px 图标（@2x = 104px），文字只留给读屏 */
 .hud-flash:is([data-icon="uvTurnOn"], [data-icon="uvTurnOff"]) { gap: 0; padding-bottom: 0; }
