@@ -8,7 +8,6 @@
   const $ = (s, r = document) => r.querySelector(s);
   const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
 
-  const RING_C = 2 * Math.PI * 80;  // 主圆环（r=80，stroke 20）≈ 502.655
   const LOW_BATTERY = 20;           // 低于此电量：连接点 / 充电边缘进度转红
   const CHARGE_SWEEP_MS = 1300;     // 插电后边缘渐变跑到当前电量的时长
   const GLANCE_WATER_NECK_TOP = 4.2;   // 水温页水量图标：瓶口全满水位（SVG 用户坐标）
@@ -48,7 +47,6 @@
   const lidLockSeg = $("#lidLockSeg");
   const lidLockSegBtns = $$("#lidLockSeg button");
   const lidLock = $("#lidLock");
-  const lidRays = $("#lidRays");
   const lidLockState = $("#lidLockState");
 
   // 入户页
@@ -77,7 +75,6 @@
 
   // 饮水页
   const hydroRingBox = $("#hydroRingBox");
-  const hydroCircle = $("#hydroCircle");
   const hydroLiters = $("#hydroLiters");
   const hydroPct = $("#hydroPct");
   const hydroBars = $$("#hydroBars i");
@@ -173,12 +170,38 @@
   };
 
   /* ---------------------- 全屏居中大图标瞬时反馈 HUD ---------------------- */
+  // UV 打开 / 关闭（Figma 17:123、3:1496，52×52 @1x）：打开 = 太阳原地转；关闭 = 转着被斜线切停（连切 3 次）。
+  // 动画在 style.css 的 .uvt-*；关闭动画停下后的静止画面就是设计稿。
+  function uvToggleIcon(state) {
+    const rays = Array.from({ length: 8 }, (_, i) => {
+      const [inner, outer] = i % 2 ? [15.935, 21.141] : [16.033, 21.233];
+      const cut = i === 3 || i === 7 ? ' class="uvt-cut"' : ""; // 右下、左上：被斜线切掉的两道光
+      return `<line${cut} x1="26" y1="${(26 - inner).toFixed(3)}" x2="26" y2="${(26 - outer).toFixed(3)}" transform="rotate(${i * 45} 26 26)"/>`;
+    }).join("");
+    const slash = `class="uvt-slash" pathLength="1" x1="8.666" y1="8.666" x2="43.333" y2="43.333"`;
+    const off = state === "off";
+    return `<svg class="uvt ${state}" viewBox="0 0 52 52" fill="none" stroke="currentColor" stroke-width="4.333" stroke-linecap="round" aria-hidden="true">
+      ${off ? `<mask id="uvtCut" maskUnits="userSpaceOnUse" x="0" y="0" width="52" height="52">
+        <rect width="52" height="52" fill="#fff" stroke="none"/>
+        <line ${slash} stroke="#000" stroke-width="9.964" stroke-linecap="butt"/>
+      </mask>` : ""}
+      <g class="uvt-rays">${rays}</g>
+      <circle cx="26" cy="26" r="8.233"${off ? ' mask="url(#uvtCut)"' : ""}/>
+      ${off ? `<line ${slash}/>` : ""}
+    </svg>`;
+  }
+
   const HUD_ICONS = {
     drop: `<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.6C12 2.6 5.5 10.1 5.5 14.8a6.5 6.5 0 0 0 13 0C18.5 10.1 12 2.6 12 2.6z"/></svg>`,
+    uv: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M19.1 4.9l-1.8 1.8M6.7 17.3l-1.8 1.8"/></svg>`,
+    uvTurnOn: uvToggleIcon("on"),
+    uvTurnOff: uvToggleIcon("off"),
     check: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 13l4.5 4.5L19.5 7"/></svg>`,
     bell: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>`,
     bellOff: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M3 3l18 18"/></svg>`,
     lid: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 11h15v6.5a3 3 0 0 1-3 3h-9a3 3 0 0 1-3-3V11Z"/><path d="M3.5 11V9.2a1.7 1.7 0 0 1 1.7-1.7h13.6a1.7 1.7 0 0 1 1.7 1.7V11"/><path d="M12 7.5V11"/></svg>`,
+    lock: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="10" width="18" height="12" rx="2"/><path d="M7 10V7a5 5 0 0 1 10 0v3"/><circle cx="12" cy="16" r="2.1" fill="currentColor" stroke="none"/></svg>`,
+    lockOpen: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="10" width="18" height="12" rx="2"/><path d="M7 10V7a5 5 0 0 1 9.33-2.5"/><circle cx="12" cy="16" r="2.1" fill="currentColor" stroke="none"/></svg>`,
   };
 
   // 电池图标：内部电量条按当前电量填充
@@ -196,100 +219,82 @@
     hudFlash.dataset.icon = iconKey;
     hudFlash.classList.add("show");
     clearTimeout(hudTimer);
-    hudTimer = setTimeout(() => hudFlash.classList.remove("show"), duration);
-  }
-
-  /* ---------------------- 状态灯环 ---------------------- */
-  // 上锁绿、未锁红，一直亮；UV 运行时与紫色轮流呼吸。长按和 UV 倒计时页沿边走进度。
-  // 充电时边缘留给电量进度；息屏、关机、低电量、未接电源时不显示。
-  const EDGE_OFF = new Set(["sleep", "shutdown", "charge", "lowbat", "unpowered"]);
-  let edgeHold = null; // 长按蓄力中：{ tone, p }
-
-  // 刚操作完的 1.5 秒，整圈只亮这次操作的颜色（不再弹全屏图标）
-  let edgeFlash = "";
-  let edgeFlashTimer = null;
-  function flashEdge(mode) {
-    edgeFlash = mode;
-    clearTimeout(edgeFlashTimer);
-    edgeFlashTimer = setTimeout(() => { edgeFlash = ""; renderEdge(); }, 1500);
+    hudTimer = setTimeout(() => {
+      hudFlash.classList.remove("show");
+      renderEdge();
+    }, duration);
     renderEdge();
   }
+
+  /* ---------------------- 屏幕边缘的圆环 ---------------------- */
+  // 原来各页中间的大圆环都画在屏幕边缘，和充电同一条路径：
+  //   首页 / 水温：杯盖锁的状态，上锁绿、未锁红；UV 运行时未锁 = 紫，上锁 = 绿紫轮流呼吸
+  //   饮水：今日进度；UV：蓄力与倒计时；长按解锁：蓄力；杯盖页：未盖好的红色虚线
+  // 全屏通知照旧，不带圆环；只有锁定 / 开锁、UV 打开 / 关闭配同色的边。
+  const EDGE_HUD = { lock: "lock", lockOpen: "lock", uv: "uv", uvTurnOn: "uv", uvTurnOff: "uv" };
+  let edgeHold = null; // 长按蓄力中：{ tone, p }
+  let edgeKey = "";    // 当前画的是哪一种进度，换了就重新起跑
 
   // 轻点不闪进度：按住 0.18 秒后边缘才开始走，满 1 秒正好走完一圈
   function holdEdge(tone, raw) {
     const r = (raw - .18) / .82;
-    edgeHold = r <= 0 ? null : { tone, p: 1 - Math.pow(1 - r, 1.45) };
+    edgeHold = r <= 0 ? null : { key: "hold", tone, p: 1 - Math.pow(1 - r, 1.45) };
     renderEdge();
   }
 
-  function edgeProgress(ov) {
+  function edgeState() {
+    if (hudFlash.classList.contains("show")) return EDGE_HUD[hudFlash.dataset.icon] || "hud";
     if (edgeHold) return edgeHold;
-    if (ov === "lock" && S.unlockStep === 1) return { tone: "blue", p: 1 };
-    if (ov === null && S.page === 4 && S.uvRunning && !edgeFlash) {
+    const ov = activeOverlay();
+    if (ov === "lock") return { key: "lock", tone: "blue", p: S.unlockStep === 1 ? 1 : 0 };
+    if (ov === "uvadj") return "uv";
+    if (ov !== null) return "off";
+    if (S.page === 0) return "lid";
+    if (S.page === 3) return { key: "hydro", tone: "blue", p: Math.min(1, S.drankMl / S.goalMl), motion: "smooth" };
+    if (S.page === 4) {
+      if (S.uvDone) return { key: "done", tone: "green", p: 1 };
+      if (!S.uvRunning) return { key: "uv-idle", tone: "violet", p: 0 };
       const total = S.uvTotal || 60;
       // 每秒一跳，提前补上这一秒，结束时正好走满
-      return { tone: "violet", p: Math.min(1, (total - S.uvLeft + 1) / total), ticking: true };
+      return { key: "uv", tone: "violet", p: Math.min(1, (total - S.uvLeft + 1) / total), motion: "ticking" };
     }
-    return null;
+    if (S.uvRunning) return S.lidLocked ? "both" : "uv";
+    return "lock";
   }
 
   function renderEdge() {
-    let mode = edgeFlash || (S.uvRunning ? "both" : "lock");
-    const ov = activeOverlay();
-    const run = edgeProgress(ov);
-    if (run) {
-      mode = "run";
-      edgeRun.dataset.tone = run.tone;
-      // 刚进来先落位，之后才逐秒平滑走
-      edgeRun.classList.toggle("ticking", !!run.ticking && edgeRing.dataset.mode === "run");
-      edgeRunLine.style.strokeDashoffset = (100 - run.p * 100).toFixed(2);
-    }
-    if (EDGE_OFF.has(ov)) mode = "off";
-    edgeRing.dataset.mode = mode;
+    const st = edgeState();
     edgeRing.dataset.lock = S.lidLocked ? "locked" : "open";
+    if (typeof st === "string") {
+      edgeRing.dataset.mode = st === "hud" ? "off" : st;
+      if (st !== "hud") edgeKey = ""; // 通知只是盖住，收起后进度接着走
+      return;
+    }
+    edgeRing.dataset.mode = "run";
+    edgeRun.dataset.tone = st.tone;
+    edgeRun.classList.toggle("empty", st.p <= 0);
+    if (st.key !== edgeKey) {
+      edgeKey = st.key;
+      edgeRun.classList.remove("smooth", "ticking");
+      if (st.motion === "smooth") {
+        // 像充电一样，进页面时从 12 点跑到当前进度
+        edgeRunLine.style.strokeDashoffset = "100";
+        void edgeRunLine.getBoundingClientRect();
+        edgeRun.classList.add("smooth");
+      }
+    } else if (st.motion) {
+      edgeRun.classList.add(st.motion);
+    }
+    edgeRunLine.style.strokeDashoffset = (100 - st.p * 100).toFixed(2);
   }
 
   /* ---------------------- 杯盖状态 ---------------------- */
-  // Figma 75:506：直径 94、描边 10、虚线 2 / 2（@1x）→ 一圈 74 根，内外半径 84 / 104（@2x）
-  const LID_RAY_COUNT = 74;
-  const LID_RAY_INNER = 84;
-  const LID_RAY_OUTER = 104;
   const LID_META = {
     closed: { word: "未盖好", label: "已盖好", tone: "green" },
     half: { word: "半开", label: "半开半关", tone: "amber" },
     open: { word: "开盖", label: "开盖", tone: "cyan" },
     loose: { word: "未盖好", label: "未盖好", tone: "red" },
   };
-
-  function setLidRaysShape(shape) {
-    const isWave = shape === "wave";
-    const lines = lidRays.children;
-    for (let i = 0; i < lines.length; i++) {
-      const a = (i / LID_RAY_COUNT) * Math.PI * 2;
-      const cos = Math.cos(a);
-      const sin = Math.sin(a);
-      // 长短交替：一圈 5 组主波浪 + 11 组细碎波纹
-      const wave = isWave ? Math.sin(a * 5) * 4.4 + Math.sin(a * 11) * 1.3 : 0;
-      const outer = LID_RAY_OUTER + wave;
-      lines[i].setAttribute("x2", (110 + cos * outer).toFixed(2));
-      lines[i].setAttribute("y2", (110 + sin * outer).toFixed(2));
-    }
-  }
-
-  function buildLidRays() {
-    const ns = "http://www.w3.org/2000/svg";
-    for (let i = 0; i < LID_RAY_COUNT; i++) {
-      const a = (i / LID_RAY_COUNT) * Math.PI * 2;
-      const cos = Math.cos(a);
-      const sin = Math.sin(a);
-      const line = document.createElementNS(ns, "line");
-      line.setAttribute("x1", (110 + cos * LID_RAY_INNER).toFixed(2));
-      line.setAttribute("y1", (110 + sin * LID_RAY_INNER).toFixed(2));
-      line.setAttribute("class", "lid-ray");
-      lidRays.appendChild(line);
-    }
-    setLidRaysShape("uniform"); // 每根条一样长
-  }
 
   function renderLid() {
     const meta = LID_META[S.lid];
@@ -300,7 +305,6 @@
     lidState.textContent = meta.word;
     simLidVal.textContent = meta.label;
     lidSegBtns.forEach((btn) => btn.classList.toggle("on", btn.dataset.lid === S.lid));
-    setLidRaysShape("uniform"); // 不再用波浪长短条，所有条等长
     lidLock.classList.toggle("locked", S.lidLocked);
     lidLockState.textContent = S.lidLocked ? "已锁定" : "已开锁";
     // 演示控制：只有已盖好时才出现「锁定 / 开锁」
@@ -323,7 +327,11 @@
   function toggleLidLock() {
     S.lidLocked = !S.lidLocked;
     renderLid();
-    flashEdge("lock");
+    if (S.lidLocked) {
+      showHud("lock", "已锁定", "green", 1000);
+    } else {
+      showHud("lockOpen", "已开锁", "red", 1000);
+    }
   }
 
   /* ---------------------- 入户页：宠物情绪 + 水温 ---------------------- */
@@ -866,8 +874,7 @@
     homeWaterFill.style.width = levelPct;
     if (glanceWater) glanceWater.style.transform = `translateY(${waterY.toFixed(2)}px)`;
 
-    // 饮水页圆环
-    hydroCircle.style.strokeDashoffset = (RING_C * (1 - ratio)).toFixed(2);
+    renderEdge(); // 今日进度画在屏幕边缘
     hydroPct.innerHTML = `${pct}<span>%</span>`;
     hydroLiters.textContent = `${liters}L`;
 
@@ -968,6 +975,7 @@
       S.uvLeft = 60;
       S.uvTotal = 60;
       renderUV();
+      showHud("uvTurnOff", "UV · 关闭", "violet", 4800);
       resetIdleTimer();
       return;
     }
@@ -980,7 +988,7 @@
     S.uvLeft = S.uvTotal || 60;
     clearTimeout(idleTimer); // UV 杀菌进行中保持亮屏
     renderUV();
-    flashEdge("uv");
+    showHud("uvTurnOn", "UV · 打开", "violet", 1900);
 
     clearInterval(S.uvTimer);
     S.uvTimer = setInterval(() => {
@@ -991,8 +999,7 @@
         S.uvDone = true;
         S.uvLeft = 0;
         renderUV();
-        // UV 页本身就显示「已完成」，在其他页时才弹出提示
-        if (S.page !== 4) showHud("check", "已完成", "green", 1800);
+        showHud("check", "已完成", "green", 1800);
         resetIdleTimer();
       } else {
         renderUV();
@@ -1451,6 +1458,8 @@
       // 水温页直接看大数字即可，无需弹小提示条
     } else if (S.page === 3) {
       logSip(250);
+    } else if (S.page === 4) {
+      showHud("uv", S.uvRunning ? "长按关闭" : "长按开启", "violet", 1300);
     }
   }
 
@@ -1692,8 +1701,8 @@
         holdEdge("blue", raw);
       } else if (holdMode === "lid") {
         holdEdge(S.lidLocked ? "red" : "green", raw);
-      } else if (S.page === 4 && activeOverlay() === null) {
-        if (!S.uvRunning) holdEdge("violet", raw);
+      } else if (activeOverlay() === null && !S.uvRunning) {
+        holdEdge("violet", raw); // 任何页面长按都是去开 UV
       }
 
       if (raw >= 1) {
@@ -1859,6 +1868,7 @@
       const want = btn.dataset.locked === "1";
       if (S.sleeping || S.locked) wake();
       if (S.lidLocked !== want) toggleLidLock();
+      else showHud(want ? "lock" : "lockOpen", want ? "已锁定" : "已开锁", want ? "green" : "red", 1000);
       resetIdleTimer();
     });
   });
@@ -2112,7 +2122,6 @@
   /* ---------------------- 初始化 ---------------------- */
   startClock();
   setTemp(S.temp);
-  buildLidRays();
   renderLid();
   renderHydration(false);
   renderUV();
@@ -2130,7 +2139,7 @@
     const lock = (cls, progress) => {
       S.locked = true;
       S.unlockStep = cls === "ready" ? 1 : 0;
-      if (progress) edgeHold = { tone: "blue", p: progress };
+      if (progress) edgeHold = { key: "hold", tone: "blue", p: progress };
       renderOverlays();
       if (cls) ovLock.classList.add(cls);
     };
@@ -2151,7 +2160,7 @@
       "home": () => setPage(1),
       "edge-locked": () => { S.lidLocked = true; renderLid(); setPage(1); },
       "edge-open": () => setPage(1),
-      "edge-uv": () => { edgeFlash = "uv"; uv({ uvRunning: true }); },
+      "edge-uv": () => { uv({ uvRunning: true }); hold("uvTurnOn", "UV · 打开", "violet"); },
       "edge-locked-uv": () => { S.lidLocked = true; renderLid(); uv({ uvRunning: true, uvLeft: 24 }); setPage(1); },
       "edge-open-uv": () => { uv({ uvRunning: true, uvLeft: 24 }); setPage(1); },
       "home-low": () => { battery(15, true); setPage(1); },
@@ -2162,12 +2171,12 @@
       "temp-88": () => temp(88),
       "hydro": () => setPage(3),
       "uv-off": () => uv({}),
-      "uv-hold": () => { uv({}); edgeHold = { tone: "violet", p: .48 }; renderEdge(); },
+      "uv-hold": () => { uv({}); edgeHold = { key: "hold", tone: "violet", p: .48 }; renderEdge(); },
       "uv-on": () => uv({ uvRunning: true, uvLeft: 24 }),
       "uv-done": () => uv({ uvDone: true, uvLeft: 0 }),
       "uv-adjust": () => openUvAdjust(),
       "hot": () => setTemp(88),
-      "lid-warn": () => { ovLidWarn.classList.add("show"); statusBar.style.opacity = "0"; },
+      "lid-warn": () => { ovLidWarn.classList.add("show"); statusBar.style.opacity = "0"; edgeRing.dataset.mode = "off"; },
       "power": () => { S.unpowered = true; renderOverlays(); },
       "charge": () => { S.charging = true; renderOverlays(); },
       "charge-full": () => { S.charging = true; battery(100, false); },
@@ -2176,6 +2185,10 @@
       "shutdown": () => { S.shutdown = "warn"; battery(1, false); },
       "hud-sip": () => hold("drop", "+250", "cyan"),
       "hud-full": () => hold("check", "100%", "green"),
+      "hud-uv-on": () => hold("uvTurnOn", "UV · 打开", "violet"),
+      "hud-uv-off": () => hold("uvTurnOff", "UV · 关闭", "violet"),
+      "hud-locked": () => { S.lidLocked = true; renderLid(); hold("lock", "已锁定", "green"); },
+      "hud-unlocked": () => hold("lockOpen", "已开锁", "red"),
       "remind": () => remind("pet"),
       "remind-water": () => remind("suction"), // 旧版水面，保留备用
     };

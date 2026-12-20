@@ -66,10 +66,11 @@
   const GROUPS = [
     ["状态灯环", [
       ["edge-locked", "已锁定"], ["edge-open", "未锁定", "一直亮"], ["edge-uv", "UV 启动"],
-      ["edge-locked-uv", "已锁定 + UV", "绿、紫轮流呼吸"], ["edge-open-uv", "未锁定 + UV", "红、紫轮流呼吸"],
+      ["edge-locked-uv", "已锁定 + UV", "绿、紫轮流呼吸"], ["edge-open-uv", "未锁定 + UV", "紫边一直亮"],
     ]],
     ["解锁", [
       ["lock", "长按解锁"], ["lock-hold", "长按中"], ["lock-swipe", "右滑解锁"],
+      ["hud-locked", "反馈 · 已锁定"], ["hud-unlocked", "反馈 · 已开锁"],
     ]],
     ["首页与杯盖", [
       ["home", "首页"], ["home-low", "首页 · 低电量", "圆点变红，小宠物犯困"],
@@ -84,7 +85,7 @@
     ]],
     ["UV 杀菌", [
       ["uv-off", "未开启"], ["uv-hold", "长按开启中"], ["uv-on", "正在运行"], ["uv-done", "运行完成"],
-      ["uv-adjust", "时长调整"],
+      ["uv-adjust", "时长调整"], ["hud-uv-on", "反馈 · 打开"], ["hud-uv-off", "反馈 · 关闭"],
     ]],
     ["电源与电量", [
       ["charge", "充电中"], ["charge-full", "充电中 · 100%"], ["charge-low", "充电中 · 低电量"], ["hud-full", "反馈 · 充电完成"], ["low", "电池电量低"], ["shutdown", "即将关机"], ["power", "未连接电源"],
