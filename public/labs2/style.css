@@ -8,7 +8,7 @@
    中文：OPPO Sans 4.0；英文与数字：Inter */
 @font-face {
   font-family: "OPPO Sans Lid";
-  src: url("fonts/OPPOSans-4.0-subset.woff2?v=2") format("woff2");
+  src: url("fonts/OPPOSans-4.0-subset.woff2?v=3") format("woff2");
   font-weight: 100 700;
   font-display: swap;
   unicode-range: U+2E80-9FFF, U+F900-FAFF, U+FF00-FFEF;
@@ -35,6 +35,7 @@
   --blue: #0A84FF;
   --green: #30D158;
   --amber: #FF9F0A;
+  --yellow: #FFAE0A; /* 充电：偏橙的黄 */
   --red: #FF453A;
   --violet: #BF5AF2;
 
@@ -363,6 +364,7 @@ html, body {
 .v-home { padding: 0; }
 
 .pet-stage {
+  /* 四屏统一：上半块中心 y=160，下半块中心 y=350，左右按实际墨迹居中，切页时重心不跳 */
   position: absolute;
   top: 72px;
   left: 0;
@@ -389,6 +391,14 @@ html, body {
 .bot-breathe { animation: botBreathe 6.5s var(--wos-breathe) infinite; }
 .bot-avatar { transition: opacity .6s var(--ease), filter .6s var(--ease); }
 .bot-body { fill: url(#botBodyGrad); }
+/* 杯宠配色：首页和喝水提醒共用这两个颜色，由侧栏「杯宠颜色」切换 */
+.oled { --pet-a: #0A84FF; --pet-b: #5AC8FA; }
+.pet-a { stop-color: var(--pet-a); }
+.pet-b { stop-color: var(--pet-b); }
+/* 小猫 = 橘到金，小狗 = 焦糖棕红配深棕耳：和小蓝一样是鲜亮的双色渐变，只加耳朵 */
+.pet-ear-in { fill: #FFE3A0; }
+.pet-ear-dark { fill: #8E2F0A; }
+.pet-stage[data-shape="cat"] .pet-zzz { transform: translate(14px, -12px); } /* 让开右耳 */
 
 .bot-eye-unit { transition: opacity .2s var(--ease); }
 .bot-eye {
@@ -539,13 +549,12 @@ html, body {
 /* 入户页水温（Figma 17-48） */
 .home-temp {
   position: absolute;
-  top: 312px;
-  left: 30px;
+  top: 314px;
+  left: 28px;
   right: 28px;
   display: flex;
   align-items: flex-start;
   justify-content: center;
-  padding-left: 4px;
   gap: 4px;
 }
 .home-temp .num {
@@ -709,8 +718,8 @@ html, body {
 /* 设计稿只有「正常水温」有一团很淡的白光（Figma 3:64） */
 .temp-glow {
   position: absolute;
-  top: 146px;
-  left: 15px;
+  top: 105px;
+  left: 13px;
   width: 100px;
   height: 100px;
   border-radius: 50%;
@@ -721,17 +730,16 @@ html, body {
 }
 .oled[data-thermal="warm"] .temp-glow { opacity: 1; }
 
-/* 在状态栏与水量之间垂直居中 */
+/* 上半块：中心 y=160，与首页宠物同高 */
 .temp-hero {
   position: absolute;
-  top: 158px;
+  top: 117px;
   left: 0;
   right: 0;
   display: flex;
   align-items: flex-start;
   justify-content: center;
   gap: 4px;
-  padding-left: 4px;
 }
 .temp-value {
   font-family: var(--font);
@@ -763,11 +771,11 @@ html, body {
 
 .glance-card {
   position: absolute;
-  top: 352px;
+  top: 308px; /* 下半块：中心 y=350 */
   left: 12px;
   width: 216px;
-  height: 74px; /* 只留图标和数字，底边位置不变 */
-  padding: 16px;
+  height: 86px; /* 只留图标和数字 */
+  padding: 16px 8px;
   display: flex;
   flex-direction: column;
   gap: 16px;
@@ -776,10 +784,10 @@ html, body {
   display: flex;
   align-items: center;
   justify-content: center; /* 没有背景框，图标和数字靠拢居中 */
-  gap: 14px;
-  height: 40px;
+  gap: 12px;
+  height: 54px;
 }
-.gc-ic { width: 40px; height: 40px; color: var(--cyan); }
+.gc-ic { width: 44px; height: 44px; margin-left: -9px; /* 抵掉瓶子图标左侧的留白 */ color: var(--cyan); }
 .gc-water { transition: transform .9s var(--wos-snappy); }
 .gc-wave-anim { animation: gc-wave-drift 4.4s ease-in-out infinite alternate; }
 @keyframes gc-wave-drift {
@@ -792,8 +800,8 @@ html, body {
 }
 .gc-num {
   font-family: var(--font);
-  font-size: 40px;
-  font-weight: 600;
+  font-size: 54px;
+  font-weight: 700;
   line-height: 1;
   letter-spacing: 0;
   color: #fff;
@@ -806,7 +814,7 @@ html, body {
 .ring-box {
   position: absolute;
   left: 22px;
-  top: 64px;
+  top: 60px;
   width: 196px;
   height: 196px;
   display: flex;
@@ -835,11 +843,13 @@ html, body {
 .ring-pct span { font-size: 36px; font-weight: 500; color: var(--cyan); margin-left: 2px; letter-spacing: 0; }
 .ring-sub {
   font-family: var(--font);
-  font-size: 32px;
+  font-size: 34px; /* 数字比中文字形矮，大一档看起来才接近 */
   font-weight: 600;
-  line-height: 1.2;
+  line-height: 38px; /* 固定行高，切到「目标已完成」时百分比不跳 */
   color: rgba(245, 245, 247, .62);
 }
+.ring-sub.is-done { font-size: 32px; } /* 中文「目标已完成」 */
+.ring-sub span { color: var(--ink-3); margin-left: 4px; } /* 目标量 */
 
 .hydro-bars-card {
   position: absolute;
@@ -849,85 +859,86 @@ html, body {
   padding: 17px;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 12px;
 }
 .hbar-chart {
-  height: 60px;
+  height: 72px;
   display: flex;
   align-items: flex-end;
   justify-content: space-between; /* 左右与下面的数字对齐 */
 }
 .hbar-chart i {
-  width: 16px;
-  border-radius: 10.5px;
-  height: var(--h, 50%);
+  width: 22px;
+  border-radius: 11px;
+  height: var(--h, 22px);
+  opacity: .5; /* 之前几次退后，只有最近一次是实色 */
   background: linear-gradient(180deg, #64D2FF 0%, #0A84FF 100%);
   transition: height .72s var(--wos-snappy), opacity .45s var(--wos-page);
 }
-/* 未点亮的柱子：不要用 .dim，它是页面上规格标注的全局类（position:absolute）会把柱子顶出卡片 */
+.hbar-chart i.is-now { opacity: 1; }
+/* 还没有记录的位置：不要用 .dim，它是页面上规格标注的全局类（position:absolute）会把柱子顶出卡片 */
 .hbar-chart i.is-off { background: #5ac8fa33; }
 .hbar-foot {
   display: flex;
   justify-content: space-between;
-  align-items: center;
+  align-items: baseline;
   font-family: var(--font);
-  font-size: 32px;
+  font-size: 28px; /* 与喝水反馈里的记录行一致 */
   font-weight: 600;
-  line-height: 39px;
-  color: rgba(245, 245, 247, .82);
+  line-height: 36px;
+  color: rgba(245, 245, 247, .62);
 }
 .hbar-plus { color: var(--cyan); }
+.hbar-plus small { font-size: 20px; font-weight: 500; margin-left: 2px; }
 
 /* ---------- View 4 · UV ---------- */
 .v-uv { padding: 0; }
 
-.uv-stage {
-  position: absolute;
-  left: 22px;
-  top: 84px;
-  width: 196px;
-  height: 196px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-.uv-core {
-  position: absolute;
-  inset: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 14px;
-}
-.uv-ic { width: 56px; height: 56px; color: var(--violet); }
+/* 图标在上半块（中心 y=160），秒数和文案在下半块（合起来中心 y=350） */
+.uv-stage,
+.uv-core { position: absolute; inset: 0; }
+.uv-ic { position: absolute; top: 108px; left: 68px; width: 104px; height: 104px; color: var(--violet); } /* 与「UV 打开 / 关闭」反馈页的图标同大 */
 .uv-stage.running .uv-ic {
   transform-origin: 50% 50%;
-  animation: uv-spin 6s linear infinite;
+  animation: uv-spin 12s linear infinite; /* 顺时针慢转 */
 }
 @keyframes uv-spin {
   to { transform: rotate(360deg); }
 }
 @media (prefers-reduced-motion: reduce) {
   .uv-stage.running .uv-ic { animation: none; }
+  .uv-stage .uv-sec { transition: none; }
 }
 .uv-sec {
+  position: absolute;
+  top: 282px;
+  left: 0;
+  right: 0;
+  text-align: center;
   font-family: var(--font);
-  font-size: 64px;
+  font-size: 80px; /* 与首页水温同大 */
   font-weight: 700;
   line-height: 1;
   letter-spacing: 0;
   color: var(--ink);
   font-variant-numeric: tabular-nums; /* UV 倒计时 / 调时：等宽，跳数字时不左右移动 */
 }
-.uv-sec span { font-size: 32px; font-weight: 700; color: rgba(245, 245, 247, .82); margin-left: 2px; }
+.uv-sec span { font-size: 36px; font-weight: 700; color: rgba(245, 245, 247, .82); margin-left: 2px; }
+
+/* 未开启、调时长同一排版，切换时不跳；运行中没有文案，图标不动，只有秒数下移到 y=350 */
+.uv-sec { transition: transform .16s var(--wos-snappy), translate .45s var(--wos-snappy); }
+.uv-stage.running .uv-sec { translate: 0 28px; }
+.uv-sec.bump { transform: scale(1.06); }
+.uv-sec i { font-style: normal; }
+.uv-status[hidden] { display: none; }
+.ov-uvadj { padding: 0; }
 
 /* 状态文案（Figma：MiSans 15 Demibold @1x），无按钮底 */
 .uv-status {
   position: absolute;
   left: 0;
   right: 0;
-  top: 345px;
+  top: 375px;
   font-family: var(--font);
   font-size: 30px;
   font-weight: 600;
@@ -1047,15 +1058,15 @@ html, body {
 
 /* 充电中（Figma 3:1430）：8px 实心边缘进度 · 插电后从 12 点顺时针跑到当前电量 */
 .ov-charge {
-  --charge-ink: var(--green);
-  --charge-soft: rgba(48, 209, 88, .16);
+  --charge-ink: var(--yellow);
+  --charge-soft: rgba(255, 174, 10, .18);
   padding: 0;
 }
 /* 充电态要“先亮起来再跑”，比其它覆盖层淡入更快，别把开场扫光吃掉 */
 .ov-charge.show {
   transition: opacity .2s var(--wos-snappy), transform .24s var(--wos-snappy);
 }
-/* 低电量：整条边缘进度与中心电量一起转红 */
+/* 低电量：整条边缘进度与中心的闪电、电量一起转红 */
 .ov-charge.low {
   --charge-ink: var(--red);
   --charge-soft: rgba(255, 69, 58, .18);
@@ -1192,48 +1203,6 @@ html, body {
   white-space: nowrap;
 }
 
-/* UV 时长调整（长按 UV 弹出）：太阳 · 时长 · 状态文案 · 滑动提示（Figma 37:297） */
-.ov-uvadj { padding: 0; }
-.uvadj-ic {
-  position: absolute;
-  top: 96px;
-  left: 50%;
-  transform: translateX(-50%);
-  width: 64px;
-  height: 64px;
-  color: var(--violet);
-}
-.uvadj-value {
-  position: absolute;
-  top: 180px;
-  left: 0;
-  right: 0;
-  text-align: center;
-  font-family: var(--font);
-  font-size: 48px;
-  font-weight: 700;
-  line-height: 1.1;
-  letter-spacing: 0;
-  color: var(--violet);
-  font-variant-numeric: tabular-nums; /* UV 倒计时 / 调时：等宽，跳数字时不左右移动 */
-  transition: transform .16s var(--wos-snappy);
-}
-.uvadj-value.bump { transform: scale(1.06); }
-.uvadj-status { top: 252px; }
-.uvadj-hint {
-  position: absolute;
-  top: 356px;
-  left: 0;
-  right: 0;
-  text-align: center;
-  font-family: var(--font);
-  font-size: 28px;
-  font-weight: 500;
-  line-height: 1.4;
-  letter-spacing: 0;
-  color: rgba(255, 255, 255, .82);
-}
-
 /* ---------- 喝水提醒：四种可切换动效 ---------- */
 .ov-remind { padding: 0; }
 .remind-scene { position: absolute; inset: 0; }
@@ -1248,11 +1217,13 @@ html, body {
 /* 默认 · 小蓝喝水（姿态由 JS 逐帧给）；进场不做淡入，由首页那只直接变过来 */
 .ov-remind.show:has([data-anim="pet"]) { transition: none; }
 .ra-pet .pd-title { top: 336px; font-size: 40px; letter-spacing: 0; text-indent: 0; }
-.pd-gap { fill: #0B1C27; stroke: #000; stroke-width: 9; stroke-linejoin: round; }
+.pd-gap { fill: #0F2030; stroke: #0F2030; stroke-width: 2; stroke-linejoin: round; }
 .pd-joy { fill: none; stroke: #000; stroke-width: 6.5; stroke-linecap: round; opacity: 0; }
-.pd-heart { fill: #FF453A; opacity: 0; }
-.pd-glass { fill: none; stroke: #F5F5F7; stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
-.pd-paw { stroke: #000; stroke-width: 3.5; }
+.pd-heart { fill: #FF6B8A; opacity: 0; }
+.pd-glass { fill: none; stroke: #F5F5F7; stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; }
+.pd-wave { fill: none; stroke: #6FD6FF; stroke-width: 3; stroke-linecap: round; opacity: 0; }
+.pd-spark { stroke: #8CE0FF; stroke-width: 3.5; stroke-linecap: round; opacity: 0; }
+.pd-drop { fill: #A5ECFF; opacity: 0; }
 
 .ra-art { position: absolute; inset: 0; width: 240px; height: 480px; overflow: visible; }
 .ra-title {
@@ -1558,7 +1529,8 @@ html, body {
 .status-bar { padding: 16px 22px 12px; }
 
 /* ---------- 状态灯环 ----------
-   和充电同一条路径、同样 8px，贴着屏幕边缘：整圈 = 状态，沿边走 = 进度 */
+   和充电同一条路径、同样 8px，贴着屏幕边缘：整圈 = 状态，沿边走 = 进度
+   蓝 = 今日饮水进度，红 = 杯盖打开，绿 = 杯盖锁闭，紫 = UV 启动，黄 = 充电（.charge-edge） */
 .edge-ring {
   position: absolute;
   inset: 0;
@@ -1577,9 +1549,10 @@ html, body {
   transition: opacity .5s var(--wos-page);
 }
 .edge-layer path { fill: none; stroke: currentColor; stroke-width: 8; transition: stroke .4s; }
-.edge-lock { color: var(--green); }
+.edge-lid { color: var(--green); }
+.edge-ring[data-lid="open"] .edge-lid { color: var(--red); }
 .edge-uv { color: var(--violet); }
-.edge-ring[data-mode="lock"] .edge-lock,
+.edge-ring[data-mode="lid"] .edge-lid,
 .edge-ring[data-mode="uv"] .edge-uv,
 .edge-ring[data-mode="run"] .edge-run { opacity: 1; }
 .edge-run,
@@ -1594,10 +1567,11 @@ html, body {
 .edge-run.empty .edge-run-line { opacity: 0; }
 .edge-layer .edge-run-line { stroke-linecap: round; stroke-dasharray: 100; stroke-dashoffset: 100; transition: none; }
 .edge-run[data-tone="blue"] .edge-run-line { stroke: url(#edgeBlue); }
-.edge-layer.smooth .edge-run-line { transition: stroke-dashoffset .95s var(--wos-snappy); }
+/* 喝水后补上新增的一段：等反馈淡出再起步，到终点自然减速 */
+.edge-layer.grow .edge-run-line { transition: stroke-dashoffset var(--grow, 1.1s) cubic-bezier(.3, .1, .15, 1) .35s; }
 .edge-layer.ticking .edge-run-line { transition: stroke-dashoffset 1s linear; } /* UV 每秒一跳，补成连续 */
 /* 两种状态同时存在：一轮 4 秒，各亮 2 秒，中间暗下来再换色，不混色 */
-.edge-ring[data-mode="both"] :is(.edge-lock, .edge-uv) { animation: edge-breathe 4s linear infinite; }
+.edge-ring[data-mode="both"] :is(.edge-lid, .edge-uv) { animation: edge-breathe 4s linear infinite; }
 .edge-ring[data-mode="both"] .edge-uv { animation-delay: -2s; }
 @keyframes edge-breathe {
   0%   { opacity: 0; animation-timing-function: var(--wos-breathe); }
@@ -1606,9 +1580,10 @@ html, body {
   50%, 100% { opacity: 0; }
 }
 @media (prefers-reduced-motion: reduce) {
-  /* 不做呼吸：上半圈是锁的颜色，下半圈是 UV 紫 */
-  .edge-ring[data-mode="both"] :is(.edge-lock, .edge-uv) { animation: none; opacity: 1; }
-  .edge-ring[data-mode="both"] .edge-lock path { stroke-dasharray: 50 50; stroke-dashoffset: 25; }
+  .edge-layer.grow .edge-run-line { transition: none; }
+  /* 不做呼吸：上半圈是杯盖的颜色，下半圈是 UV 紫 */
+  .edge-ring[data-mode="both"] :is(.edge-lid, .edge-uv) { animation: none; opacity: 1; }
+  .edge-ring[data-mode="both"] .edge-lid path { stroke-dasharray: 50 50; stroke-dashoffset: 25; }
   .edge-ring[data-mode="both"] .edge-uv path { stroke-dasharray: 50 50; stroke-dashoffset: -25; }
 }
 
@@ -1668,6 +1643,25 @@ html, body {
 .hud-flash[data-tone="muted"] .hud-text { color: var(--ink); }
 .hud-flash[data-icon="uvDone"] .hud-text { font-size: 38px; letter-spacing: 0; } /* 字多，两边留出空隙 */
 
+/* 喝水完成：+本次喝水量（青，主信息）+ 还差多少（白，次信息） */
+.hud-flash[data-icon="drop"] { gap: 20px; padding-bottom: 0; }
+.hud-flash[data-icon="drop"] .hud-text span { display: block; white-space: nowrap; }
+.hud-flash[data-icon="drop"] .hud-text .sip-now { font-size: 72px; line-height: 76px; }
+.hud-flash[data-icon="drop"] .hud-text .sip-left { margin-top: 20px; font-size: 32px; font-weight: 500; line-height: 42px; color: rgba(245, 245, 247, .82); }
+.hud-flash[data-icon="drop"] .hud-text b { font-weight: 700; color: var(--ink); }
+.hud-flash[data-icon="drop"] .hud-text small { font-size: 24px; margin-left: 3px; }
+/* 最近两次：左时间、右饮水量，第一行就是本次 */
+.hud-flash[data-icon="drop"] .hud-text .sip-log { width: 184px; margin: 24px auto 0; padding-top: 18px; border-top: 2px solid rgba(255, 255, 255, .16); }
+.hud-flash[data-icon="drop"] .hud-text .sip-row { display: flex; justify-content: space-between; align-items: baseline; font-size: 28px; font-weight: 600; line-height: 40px; color: var(--ink); font-variant-numeric: tabular-nums; }
+.hud-flash[data-icon="drop"] .hud-text :is(.sip-row i, .sip-row em) { font-style: normal; }
+.hud-flash[data-icon="drop"] .hud-text .sip-row i { font-weight: 500; color: rgba(245, 245, 247, .62); }
+.hud-flash[data-icon="drop"] .hud-text .sip-row small { font-size: 20px; font-weight: 500; }
+
+/* UV 页轻点提示「长按开启 / 长按关闭」：图标与运行页同大同位，文字白色 */
+.hud-flash[data-icon="uv"] { justify-content: flex-start; gap: 98px; padding: 108px 0 0; }
+.hud-flash[data-icon="uv"] .hud-icon { width: 104px; height: 104px; }
+.hud-flash[data-icon="uv"] .hud-text { color: #fff; line-height: 80px; }
+
 /* UV 打开 / 关闭（Figma 17:123、3:1496）：只有居中的 52px 图标（@2x = 104px），文字只留给读屏 */
 .hud-flash:is([data-icon="uvTurnOn"], [data-icon="uvTurnOff"]) { gap: 0; padding-bottom: 0; }
 .hud-flash:is([data-icon="uvTurnOn"], [data-icon="uvTurnOff"]) .hud-icon { width: 104px; height: 104px; }
@@ -1684,7 +1678,7 @@ html, body {
 .uvt-rays { transform-origin: 26px 26px; }
 .uvt-slash { stroke-dasharray: 1 2; }
 /* 打开：全程匀速。转整个 svg 而不是里面的 <g>，由合成器处理，不受页面脚本影响 */
-.uvt.on { animation: uvt-spin 6s linear infinite; }
+.uvt.on { animation: uvt-spin 12s linear infinite; }
 /* 关闭：匀速转 → 斜线从左上切到右下，转动随之停住；斜线连切 3 次，最后一次停住不动 */
 .uvt.off .uvt-rays { animation: uvt-stop 1.65s backwards; }
 .uvt.off .uvt-slash { animation: uvt-slash 2.75s cubic-bezier(.45, 0, .85, .4) 1.3s backwards; }
@@ -2254,6 +2248,24 @@ html, body {
   font-variant-numeric: tabular-nums;
 }
 .preset-row .n { font-size: 10.5px; color: var(--page-ink-3); }
+
+/* 杯宠颜色：每一格就是那种颜色的小杯宠 */
+.pet-swatches { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+.pet-swatches button {
+  height: 44px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background: transparent;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+.pet-swatches svg { width: 32px; height: 32px; display: block; }
+.pet-swatches button:hover { background: var(--page-sunken); }
+.pet-swatches button[aria-pressed="true"] { background: var(--page-raised); border-color: var(--page-ink); }
+.pet-color-val { font-size: 13px; }
+.pet-color-val::before { content: none; }
 
 .action-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .act-btn {

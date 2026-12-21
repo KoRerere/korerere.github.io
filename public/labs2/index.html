@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Smart Lid 2 · 0.9″ 瓶盖交互原型</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23000'/%3E%3Ccircle cx='16' cy='16' r='8' fill='none' stroke='%235AC8FA' stroke-width='2.6'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="style.css?v=2.5.4">
+<link rel="stylesheet" href="style.css?v=2.5.36">
 <script>
   // index.html?screen=xxx：只显示某一个界面（总览页 overview.html 用）
   if (new URLSearchParams(location.search).has("screen")) document.documentElement.dataset.embed = "";
@@ -115,8 +115,8 @@
                     <svg class="pet" viewBox="0 0 160 160" role="img" aria-label="饮水小机器人，好奇">
                       <defs>
                         <linearGradient id="botBodyGrad" x1="0%" y1="0%" x2="100%" y2="0%">
-                          <stop offset="0%" stop-color="#0A84FF"/>
-                          <stop offset="100%" stop-color="#5AC8FA"/>
+                          <stop class="pet-a" offset="0%"/>
+                          <stop class="pet-b" offset="100%"/>
                         </linearGradient>
                         <clipPath id="botClip">
                           <circle cx="80" cy="80" r="72"/>
@@ -134,11 +134,15 @@
                         <g class="bot-breathe">
                           <g class="bot-pop">
                             <!-- Figma 入户页：蓝色渐变圆体 + 两枚黑色胶囊眼（视线偏左下） -->
+                            <!-- 小猫 / 小狗的耳朵由 app.js「小猫小狗」画进这三层，圆球时为空 -->
+                            <g class="pet-back" transform="translate(80 80)"></g>
                             <circle class="bot-body" cx="80" cy="80" r="72"/>
 
                             <!-- Grok Bot 实测球面眼模型：每只眼睛单独做切平面投影，
                                  视线变化时两只眼的距离 / 投影宽度 / 高度 / 倾斜都会变化 -->
+                            <g class="pet-front" transform="translate(80 80)"></g>
                             <g clip-path="url(#botClip)">
+                              <g class="pet-face" transform="translate(80 80)"></g>
                               <g class="bot-eye-unit" id="botEyeL" transform="translate(40.86 57.30)">
                                 <g class="bot-eye-mood bot-eye-mood-l">
                                   <g class="bot-eye">
@@ -230,39 +234,38 @@
                   </div>
                 </section>
 
-                <!-- 2 · 饮水（上：今日百分比，进度在屏幕边缘 · 下：手环风格分时段微柱状图胶囊） -->
+                <!-- 2 · 饮水（上：今日百分比，进度在屏幕边缘 · 下：最近 5 次饮水柱状图） -->
                 <section class="view v-hydro" aria-label="今日饮水">
                   <div class="ring-box" id="hydroRingBox">
                     <div class="ring-center">
                       <div class="ring-pct" id="hydroPct">63<span>%</span></div>
-                      <div class="ring-sub" id="hydroLiters">1.25L</div>
+                      <div class="ring-sub" id="hydroLiters">1.25<span>/2.0L</span></div>
                     </div>
                   </div>
 
-                  <!-- 手环风格微柱状图卡片（记录今日 6 次饮水节奏） -->
+                  <!-- 最近 5 次饮水：柱高 = 每次的量，最右侧亮柱 = 最近一次，下面一行是它的时间和饮水量 -->
                   <div class="hydro-bars-card">
                     <div class="hbar-chart" id="hydroBars">
-                      <i style="--h:60%"></i>
-                      <i style="--h:100%"></i>
-                      <i style="--h:63%"></i>
-                      <i style="--h:30%"></i>
-                      <i style="--h:83%"></i>
-                      <i style="--h:100%" class="is-off"></i>
+                      <i style="--h:68px"></i>
+                      <i style="--h:41px"></i>
+                      <i style="--h:27px"></i>
+                      <i style="--h:54px"></i>
+                      <i style="--h:45px" class="is-now"></i>
                     </div>
                     <div class="hbar-foot">
-                      <span>2.0L</span>
-                      <span class="hbar-plus">+250</span>
+                      <span id="hydroLastTime">08:20</span>
+                      <span class="hbar-plus" id="hydroLast">+200<small>ml</small></span>
                     </div>
                   </div>
                 </section>
 
-                <!-- 3 · UV 杀菌（紫色圆环倒计时 + 状态文案） -->
+                <!-- 3 · UV 杀菌：运行中只有慢转的图标 + 倒计时；未开启时多一句「长按开启」 -->
                 <section class="view v-uv" aria-label="UV 杀菌">
                   <div class="uv-stage" id="uvStage">
                     <div class="uv-core">
-                      <svg class="uv-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
-                        <circle cx="12" cy="12" r="3.8"/>
-                        <path d="M12 2.2v2.4M12 19.4v2.4M2.2 12h2.4M19.4 12h2.4M5.1 5.1l1.7 1.7M17.2 17.2l1.7 1.7M18.9 5.1l-1.7 1.7M6.8 17.2l-1.7 1.7"/>
+                      <svg class="uv-ic" viewBox="0 0 52 52" fill="none" stroke="currentColor" stroke-width="4.333" stroke-linecap="round" aria-hidden="true">
+                        <circle cx="26" cy="26" r="8.233"/>
+                        <path d="M26 9.967V4.767" transform="rotate(0 26 26)"/><path d="M26 10.065V4.859" transform="rotate(45 26 26)"/><path d="M26 9.967V4.767" transform="rotate(90 26 26)"/><path d="M26 10.065V4.859" transform="rotate(135 26 26)"/><path d="M26 9.967V4.767" transform="rotate(180 26 26)"/><path d="M26 10.065V4.859" transform="rotate(225 26 26)"/><path d="M26 9.967V4.767" transform="rotate(270 26 26)"/><path d="M26 10.065V4.859" transform="rotate(315 26 26)"/>
                       </svg>
                       <div class="uv-sec" id="uvSec">60<span>s</span></div>
                     </div>
@@ -311,7 +314,7 @@
                 <div class="msg-2 lidwarn-title">未盖好杯盖<span>请重新盖好</span></div>
               </div>
 
-              <!-- 覆盖层：充电态（Figma 3:1430：屏幕边缘实心描边，跑向当前电量；低电量转红） -->
+              <!-- 覆盖层：充电态（Figma 3:1430：屏幕边缘实心描边，跑向当前电量；黄色，低电量时边缘、闪电和电量一起转红） -->
               <div class="overlay ov-charge" id="ovCharge">
                 <!-- 边缘进度：从 12 点方向顺时针跑到当前电量，100% 时正好一整圈 -->
                 <svg class="charge-edge" viewBox="0 0 240 480" aria-hidden="true">
@@ -370,61 +373,60 @@
                 </div>
               </div>
 
-              <!-- 覆盖层：UV 时长调整（长按 UV 弹出，左右滑动调整，单击开启，长按关闭） -->
+              <!-- 覆盖层：UV 调时长（长按弹出，左右滑 ±10 秒，点击开始，再长按退出）；和 UV 页同一排版，图标不转 = 还没开始 -->
               <div class="overlay ov-uvadj" id="ovUvAdjust" role="dialog" aria-label="UV 时长调整">
-                <svg class="uvadj-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
-                  <circle cx="12" cy="12" r="3.8"/>
-                  <path d="M12 2.2v2.4M12 19.4v2.4M2.2 12h2.4M19.4 12h2.4M5.1 5.1l1.7 1.7M17.2 17.2l1.7 1.7M18.9 5.1l-1.7 1.7M6.8 17.2l-1.7 1.7"/>
-                </svg>
-                <div class="uvadj-value" id="uvAdjustValue">UV : <span id="uvAdjustSec">60</span>s</div>
-                <div class="uv-status uvadj-status">长按关闭</div>
-                <div class="uvadj-hint">左右滑动调整</div>
+                <div class="uv-stage">
+                  <div class="uv-core">
+                      <svg class="uv-ic" viewBox="0 0 52 52" fill="none" stroke="currentColor" stroke-width="4.333" stroke-linecap="round" aria-hidden="true">
+                        <circle cx="26" cy="26" r="8.233"/>
+                        <path d="M26 9.967V4.767" transform="rotate(0 26 26)"/><path d="M26 10.065V4.859" transform="rotate(45 26 26)"/><path d="M26 9.967V4.767" transform="rotate(90 26 26)"/><path d="M26 10.065V4.859" transform="rotate(135 26 26)"/><path d="M26 9.967V4.767" transform="rotate(180 26 26)"/><path d="M26 10.065V4.859" transform="rotate(225 26 26)"/><path d="M26 9.967V4.767" transform="rotate(270 26 26)"/><path d="M26 10.065V4.859" transform="rotate(315 26 26)"/>
+                      </svg>
+                      <div class="uv-sec" id="uvAdjustValue"><i id="uvAdjustSec">60</i><span>s</span></div>
+                  </div>
+                </div>
+                <div class="uv-status">点击开始</div>
               </div>
 
               <!-- 覆盖层：喝水提醒（默认「小蓝喝水」，旧的水面等动效保留备用） -->
               <div class="overlay ov-remind" id="ovRemind">
                 <div class="remind-scene" id="remindScene" data-anim="pet">
 
-                  <!-- 默认 · 小蓝喝水：口渴 → 拿出一杯水 → 几口喝完、颜色恢复 → 精神（JS 驱动，见 app.js「提醒：小蓝喝水」） -->
+                  <!-- 默认 · 杯宠喝水：打招呼 → 水杯弹出 → 端起来眯眼喝 → 放下冒爱心（JS 驱动，见 app.js「提醒：杯宠喝水」） -->
                   <div class="ra ra-pet">
                     <svg class="ra-art" viewBox="0 0 240 480" aria-hidden="true">
                       <defs>
                         <linearGradient id="pdBlue" gradientUnits="userSpaceOnUse" x1="-72" y1="0" x2="72" y2="0">
-                          <stop offset="0" stop-color="#0A84FF"/><stop offset="1" stop-color="#5AC8FA"/>
-                        </linearGradient>
-                        <linearGradient id="pdDry" gradientUnits="userSpaceOnUse" x1="-72" y1="0" x2="72" y2="0">
-                          <stop offset="0" stop-color="#3E5568"/><stop offset="1" stop-color="#6F8A9B"/>
+                          <stop class="pet-a" offset="0"/><stop class="pet-b" offset="1"/>
                         </linearGradient>
                         <linearGradient id="pdWater" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="58" y2="0">
-                          <stop offset="0" stop-color="#0A84FF"/><stop offset="1" stop-color="#5AC8FA"/>
+                          <stop offset="0" stop-color="#35C5FF"/><stop offset="1" stop-color="#55D6FF"/>
                         </linearGradient>
-                        <clipPath id="pdMouthIn"><ellipse rx="8" ry="9.5"/></clipPath>
                         <clipPath id="pdBall"><circle r="72"/></clipPath>
-                        <clipPath id="pdLidClipL" clipPathUnits="userSpaceOnUse"><rect id="pdLidL" x="-16" y="-20" width="32" height="44"/></clipPath>
-                        <clipPath id="pdLidClipR" clipPathUnits="userSpaceOnUse"><rect id="pdLidR" x="-16" y="-20" width="32" height="44"/></clipPath>
                         <clipPath id="pdCupIn"><path d="M1 0L7 62Q8 70 16 70H42Q50 70 51 62L57 0Z"/></clipPath>
                       </defs>
+                      <!-- 打招呼：身体两侧的波纹 -->
+                      <path class="pd-wave" d="M-66.8 -27A72 72 0 0 0 -66.8 27M66.8 -27A72 72 0 0 1 66.8 27"/>
+                      <path class="pd-wave" d="M-66.8 -27A72 72 0 0 0 -66.8 27M66.8 -27A72 72 0 0 1 66.8 27"/>
                       <g id="pdBody">
-                        <circle r="72" fill="url(#pdDry)"/>
+                        <g class="pet-back"></g>
+                        <circle r="72" fill="url(#pdBlue)"/>
+                        <g class="pet-front"></g>
                         <g clip-path="url(#pdBall)">
-                          <path id="pdFillBack" fill="#5AC8FA" opacity=".38"/>
-                          <path id="pdFill" fill="url(#pdBlue)"/>
-                          <g id="pdMouth"><ellipse rx="10" ry="11.5"/><ellipse cx="-1" cy="9" rx="7.5" ry="6" fill="#FF6B62" clip-path="url(#pdMouthIn)"/></g>
-                          <g id="pdEyeL"><g id="pdEyeMatL"><rect x="-6.696" y="-14.832" width="13.392" height="29.664" rx="6.696" clip-path="url(#pdLidClipL)"/></g><path class="pd-joy" d="M-10 4.5Q0 -9 10 4.5"/></g>
-                          <g id="pdEyeR"><g id="pdEyeMatR"><rect x="-6.696" y="-14.832" width="13.392" height="29.664" rx="6.696" clip-path="url(#pdLidClipR)"/></g><path class="pd-joy" d="M-10 4.5Q0 -9 10 4.5"/></g>
+                          <g class="pet-face"></g>
+                          <g id="pdEyeL"><g id="pdEyeMatL"><rect x="-6.696" y="-14.832" width="13.392" height="29.664" rx="6.696"/></g><path class="pd-joy" d="M-10 4.5Q0 -9 10 4.5"/></g>
+                          <g id="pdEyeR"><g id="pdEyeMatR"><rect x="-6.696" y="-14.832" width="13.392" height="29.664" rx="6.696"/></g><path class="pd-joy" d="M-10 4.5Q0 -9 10 4.5"/></g>
                         </g>
                       </g>
                       <path class="pd-heart" d="M0 -2.5c-2.4-4-8-2.4-8 1.6 0 3.2 8 8 8 8s8-4.8 8-8c0-4-5.6-5.6-8-1.6Z"/>
                       <path class="pd-heart" d="M0 -2.5c-2.4-4-8-2.4-8 1.6 0 3.2 8 8 8 8s8-4.8 8-8c0-4-5.6-5.6-8-1.6Z"/>
-                      <path class="pd-heart" d="M0 -2.5c-2.4-4-8-2.4-8 1.6 0 3.2 8 8 8 8s8-4.8 8-8c0-4-5.6-5.6-8-1.6Z"/>
-                      <path id="pdSweat" fill="#6FD6FF" d="M0 0c0 0-7 9-7 13.5a7 7 0 0 0 14 0C7 9 0 0 0 0Z"/>
+                      <!-- 弹出杯子时的小亮线、喝水时嘴边的小水珠 -->
+                      <line class="pd-spark"/><line class="pd-spark"/><line class="pd-spark"/>
                       <g id="pdCup">
                         <path class="pd-gap" d="M1 0L7 62Q8 70 16 70H42Q50 70 51 62L57 0Z"/>
                         <g clip-path="url(#pdCupIn)"><g id="pdLevel"><path id="pdSurf" fill="url(#pdWater)"/></g></g>
-                        <path class="pd-glass" d="M1 0L7 62Q8 70 16 70H42Q50 70 51 62L57 0"/>
-                        <circle class="pd-paw" cx="2" cy="40" r="11.5"/>
-                        <circle class="pd-paw" cx="56" cy="40" r="11.5"/>
+                        <path class="pd-glass" d="M1 0L7 62Q8 70 16 70H42Q50 70 51 62L57 0Z"/>
                       </g>
+                      <circle class="pd-drop"/><circle class="pd-drop"/><circle class="pd-drop"/><circle class="pd-drop"/>
                     </svg>
                     <div class="ra-title pd-title">该喝水啦</div>
                   </div>
@@ -645,11 +647,11 @@
               </div>
 
               <!-- 全屏居中大图标瞬时反馈（替代小提示条，0.9" 清晰可读） -->
-              <!-- 状态灯环：上锁绿 / 未锁显示今日饮水进度 / UV 紫；UV 运行时与锁的颜色轮流呼吸。充电、息屏时不显示 -->
+              <!-- 状态灯环：蓝 = 今日饮水进度，红 = 杯盖打开，绿 = 杯盖锁闭，紫 = UV；UV 运行时与杯盖的颜色轮流呼吸。黄 = 充电，画在充电页里；息屏时不显示 -->
               <div class="edge-ring" id="edgeRing" data-mode="off" aria-hidden="true">
-                <svg class="edge-layer edge-lock" viewBox="0 0 240 480"><path pathLength="100" d="M120 4 H210 A26 26 0 0 1 236 30 V450 A26 26 0 0 1 210 476 H30 A26 26 0 0 1 4 450 V30 A26 26 0 0 1 30 4 H120 Z"/></svg>
+                <svg class="edge-layer edge-lid" viewBox="0 0 240 480"><path pathLength="100" d="M120 4 H210 A26 26 0 0 1 236 30 V450 A26 26 0 0 1 210 476 H30 A26 26 0 0 1 4 450 V30 A26 26 0 0 1 30 4 H120 Z"/></svg>
                 <svg class="edge-layer edge-uv" viewBox="0 0 240 480"><path pathLength="100" d="M120 4 H210 A26 26 0 0 1 236 30 V450 A26 26 0 0 1 210 476 H30 A26 26 0 0 1 4 450 V30 A26 26 0 0 1 30 4 H120 Z"/></svg>
-                <!-- 进度：长按蓄力、UV 倒计时、今日饮水，和充电一样从 12 点顺时针沿边走 -->
+                <!-- 进度：长按蓄力、今日饮水，和充电一样从 12 点顺时针沿边走 -->
                 <svg class="edge-layer edge-run" viewBox="0 0 240 480">
                   <linearGradient id="edgeBlue" x1="100%" y1="0%" x2="0%" y2="100%"><stop offset="0%" stop-color="#8CE0FF"/><stop offset="100%" stop-color="#0A84FF"/></linearGradient>
                   <path class="edge-run-track" d="M120 4 H210 A26 26 0 0 1 236 30 V450 A26 26 0 0 1 210 476 H30 A26 26 0 0 1 4 450 V30 A26 26 0 0 1 30 4 H120 Z"/>
@@ -760,6 +762,15 @@
       <p class="ins-hint">已盖好：点「锁定 / 开锁」，屏幕全屏提示「已锁定 / 已开锁」约 1 秒，之后上锁保持绿边，开锁显示今日饮水进度。未盖好：下次开锁先提示杯盖页，可在杯盖页长按触摸条（或按 H）锁定 / 开锁</p>
     </section>
 
+    <!-- 杯宠外观（颜色 / 小猫 / 小狗）：色板在 app.js 的 PET_COLORS，按钮由脚本生成 -->
+    <section class="ins-group">
+      <div class="ins-row">
+        <h3 class="ins-title" id="petColorLabel">杯宠外观</h3>
+        <output class="ins-val pet-color-val" id="petColorVal">海蓝 · 默认</output>
+      </div>
+      <div class="pet-swatches" id="petSwatches" role="group" aria-labelledby="petColorLabel"></div>
+    </section>
+
     <!-- 水温 -->
     <section class="ins-group">
       <div class="ins-row">
@@ -781,7 +792,7 @@
       <div class="action-grid">
         <button class="act-btn primary" id="btnSip">
           <svg class="ic" aria-hidden="true"><use href="#i-drop"/></svg>
-          <span>喝一口 <span class="n">+250ml</span></span>
+          <span>喝一口 <span class="n">随机</span></span>
         </button>
         <button class="act-btn" id="btnRemind">
           <svg class="ic" aria-hidden="true"><use href="#i-bell"/></svg>
@@ -844,7 +855,7 @@
         </li>
         <li>
           <span class="nk">状态灯环</span>
-          <p>杯盖锁定时绿边，未锁时显示今日饮水进度；UV 打开后变紫边，锁定时则绿、紫轮流呼吸，一轮 <span class="n">4</span> 秒。UV 倒计时、今日饮水和充电的进度也都沿屏幕边缘走。</p>
+          <p>蓝：今日饮水进度；红：杯盖打开；绿：杯盖锁闭；紫：UV 启动；黄：充电，电量低于 <span class="n">20%</span> 时转红。UV 运行时如果杯盖打开或锁闭，两种颜色轮流呼吸，一轮 <span class="n">4</span> 秒。UV 运行页是整圈紫边，剩余时间看数字；饮水和充电的进度沿屏幕边缘走；饮水进度平时静止，喝水后只补上新增的一段。</p>
         </li>
         <li>
           <span class="nk">亮屏与解锁</span>
@@ -852,7 +863,7 @@
         </li>
         <li>
           <span class="nk">连接电源</span>
-          <p>屏幕边缘从 12 点方向顺时针跑到当前电量；低于 <span class="n">20%</span> 时边缘与数字一起转红。</p>
+          <p>屏幕边缘从 12 点方向顺时针跑到当前电量；低于 <span class="n">20%</span> 时中间的闪电和数字转红，边缘保持黄色。</p>
         </li>
         <li>
           <span class="nk">左右滑动</span>
@@ -860,11 +871,11 @@
         </li>
         <li>
           <span class="nk">单击 / 双击</span>
-          <p>单击执行主操作（首页轻拍宠物有反馈，饮水页 +250 ml）；双击回首页，在首页双击息屏。</p>
+          <p>单击执行主操作（首页轻拍宠物有反馈，饮水页记一次喝水，演示中饮水量随机）；双击回首页，在首页双击息屏。</p>
         </li>
         <li>
           <span class="nk">长按 1 秒</span>
-          <p>杯盖页长按锁定 / 开锁杯盖；其他页长按弹出 UV 时长调整，左右滑动每次 <span class="n">±10 秒</span>，单击开启、再次长按关闭；运行中长按直接关闭；<span class="n">30 秒</span>无操作自动息屏上锁。</p>
+          <p>杯盖页长按锁定 / 开锁杯盖；其他页长按进入 UV 调时长（默认 <span class="n">60 秒</span>），右滑 <span class="n">+10 秒</span>、左滑 <span class="n">−10 秒</span>，点击开始，再次长按退出；运行中长按关闭；<span class="n">30 秒</span>无操作自动息屏上锁。</p>
         </li>
         <li>
           <span class="nk">字体</span>
@@ -880,6 +891,6 @@
 
   </div><!-- /work -->
 </div>
-    <script src="app.js?v=2.5.4"></script>
+    <script src="app.js?v=2.5.34"></script>
 </body>
 </html>
