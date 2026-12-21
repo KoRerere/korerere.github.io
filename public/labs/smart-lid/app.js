@@ -71,7 +71,6 @@
 
   // 水温页
   const tempValue = $("#tempValue");
-  const thermalKnob = $("#thermalKnob");
   const glanceNum = $("#glanceNum");
   const glanceFill = $("#glanceFill");
   const homeWaterFill = $("#homeWaterFill");
@@ -774,7 +773,6 @@
     const info = getThermalInfo(S.temp);
     oled.dataset.thermal = info.zone;
     tempValue.textContent = String(S.temp);
-    thermalKnob.style.left = `${knobPct(S.temp).toFixed(1)}%`;
     hotTemp.innerHTML = `<span class="hot-num">${S.temp}</span>
       <span class="hot-unit"><span class="deg">℃</span>
       <svg class="drop" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
@@ -792,8 +790,7 @@
     resetIdleTimer();
   }
 
-  // 温度条与水温数字用同一把尺子：4℃ 在条最左、96℃ 在最右，线性落位。
-  // 两端各留 6%（旋钮半径 12px / 条宽 200px），指针不会越出条外：
+  // 右侧控制面板的水温滑块填充：4℃ 在最左、96℃ 在最右，线性落位，两端各留 6%：
   // 45℃ → 45.2%，8℃ → 9.8%，66℃ → 65.3%，88℃ → 86.3%
   const TEMP_MIN = 4;
   const TEMP_MAX = 96;

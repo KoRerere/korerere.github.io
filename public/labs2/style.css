@@ -709,7 +709,7 @@ html, body {
 /* 设计稿只有「正常水温」有一团很淡的白光（Figma 3:64） */
 .temp-glow {
   position: absolute;
-  top: 76px;
+  top: 146px;
   left: 15px;
   width: 100px;
   height: 100px;
@@ -721,9 +721,10 @@ html, body {
 }
 .oled[data-thermal="warm"] .temp-glow { opacity: 1; }
 
+/* 在状态栏与水量之间垂直居中 */
 .temp-hero {
   position: absolute;
-  top: 88px;
+  top: 158px;
   left: 0;
   right: 0;
   display: flex;
@@ -759,36 +760,6 @@ html, body {
   opacity: .78;
 }
 .temp-drop { width: 32px; height: 32px; color: var(--zone-drop); transition: color .4s var(--ease); }
-
-.thermal-scale {
-  position: absolute;
-  top: 209px;
-  left: 20px;
-  width: 200px;
-  height: 30px;
-}
-.ts-bar {
-  position: absolute;
-  top: 7px;
-  left: 0;
-  width: 100%;
-  height: 16px;
-  border-radius: 8px;
-  background: linear-gradient(90deg, #5AC8FA 0%, #7CE0C3 42%, #FF9F0A 74%, #FF453A 100%);
-  opacity: .9;
-}
-.ts-knob {
-  position: absolute;
-  top: 50%;
-  width: 24px;
-  height: 24px;
-  margin-left: -12px;
-  border-radius: 50%;
-  background: #fff;
-  box-shadow: 0 0 0 3px rgba(255, 255, 255, .4);
-  transform: translateY(-50%);
-  transition: left .62s var(--wos-page);
-}
 
 .glance-card {
   position: absolute;
