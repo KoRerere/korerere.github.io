@@ -1086,7 +1086,7 @@
   const PD_LOOP = 10600;
   const PD_GULPS = [3500, 4120, 4740, 5360];
   const pd = {};
-  ["Body", "Mouth", "Fill", "FillBack", "EyeL", "EyeR", "EyeMatL", "EyeMatR", "LidL", "LidR", "Sweat", "Cup", "Level", "Surf"]
+  ["Body", "Fill", "FillBack", "EyeL", "EyeR", "EyeMatL", "EyeMatR", "LidL", "LidR", "Sweat", "Cup", "Level", "Surf"]
     .forEach((k) => (pd[k] = $(`#pd${k}`)));
   const pdPaws = $$(".pd-paw");
   const pdJoy = $$(".pd-joy");
@@ -1208,12 +1208,9 @@
     pd.Sweat.setAttribute("transform", `translate(194 ${(138 + 16 * sw * sw).toFixed(2)})`);
     pd.Sweat.style.opacity = sw <= 0 || sw >= 1 ? 0 : Math.min(1, sw * 6, (1 - sw) * 5);
 
-    // 嘴：杯子靠近时张开，每咽一口收一下，放下杯子后合上消失
-    const mouth = pdKey(t, [[2780, 0], [3120, 1], [5900, 1], [6200, 0]]);
-    const MX = 10; // 两眼正下方（与喝水时的 yaw 8 对应）
+    // 不画嘴，只保留喝水的落点：杯沿搭在两眼正下方（与喝水时的 yaw 8 对应）
+    const MX = 10;
     const MY = 20;
-    pd.Mouth.setAttribute("transform", `translate(${MX} ${MY}) rotate(-3) scale(${(mouth * (1 - .1 * gulp)).toFixed(3)} ${(mouth * (1 - .38 * gulp)).toFixed(3)})`);
-    pd.Mouth.style.opacity = mouth < .02 ? 0 : 1;
 
     // 喝完：三颗小爱心依次飘起
     [[178, 122, 7240, 1.25], [54, 130, 7460, 1], [196, 150, 7700, .9]].forEach(([hx, hy, t0, k], i) => {
@@ -1225,7 +1222,7 @@
 
     // 水杯：以靠嘴的杯沿为轴。倾斜后水面始终水平，并贴着杯沿 —— 越仰，剩得越少
     // 从身后拿出来（先在身体后面，完全露出后再到身前），喝完原路收回
-    // 喝的时候杯沿搭在下唇上，跟着身体一起仰
+    // 喝的时候杯沿搭在脸上，跟着身体一起仰
     const hold = pdKey(t, [[2620, 0], [3200, 1], [5900, 1], [6330, 0]]);
     const lr = lean * D2R;
     const lipX = x + (MX + 12) * Math.cos(lr) - (MY + 7) * Math.sin(lr);
