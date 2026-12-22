@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Smart Lid 2 · 0.9″ 瓶盖交互原型</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23000'/%3E%3Ccircle cx='16' cy='16' r='8' fill='none' stroke='%235AC8FA' stroke-width='2.6'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="style.css?v=2.5.37">
+<link rel="stylesheet" href="style.css?v=2.6.1">
 <script>
   // index.html?screen=xxx：只显示某一个界面（总览页 overview.html 用）
   if (new URLSearchParams(location.search).has("screen")) document.documentElement.dataset.embed = "";
@@ -647,7 +647,7 @@
               </div>
 
               <!-- 全屏居中大图标瞬时反馈（替代小提示条，0.9" 清晰可读） -->
-              <!-- 状态灯环：蓝 = 今日饮水进度，红 = 杯盖打开，绿 = 杯盖锁闭，紫 = UV；UV 运行时与杯盖的颜色轮流呼吸。黄 = 充电，画在充电页里；息屏时不显示 -->
+              <!-- 状态灯环：首页 / 水温只显示锁和 UV，绿 = 锁好，红 = 未锁；UV 只有锁好才能运行，运行时绿、紫轮流呼吸。饮水页 = 今日进度。黄 = 充电，画在充电页里；息屏时不显示 -->
               <div class="edge-ring" id="edgeRing" data-mode="off" aria-hidden="true">
                 <svg class="edge-layer edge-lid" viewBox="0 0 240 480"><path pathLength="100" d="M120 4 H210 A26 26 0 0 1 236 30 V450 A26 26 0 0 1 210 476 H30 A26 26 0 0 1 4 450 V30 A26 26 0 0 1 30 4 H120 Z"/></svg>
                 <svg class="edge-layer edge-uv" viewBox="0 0 240 480"><path pathLength="100" d="M120 4 H210 A26 26 0 0 1 236 30 V450 A26 26 0 0 1 210 476 H30 A26 26 0 0 1 4 450 V30 A26 26 0 0 1 30 4 H120 Z"/></svg>
@@ -759,7 +759,7 @@
         <button data-locked="1">锁定</button>
         <button data-locked="0" class="on">开锁</button>
       </div>
-      <p class="ins-hint">已盖好：点「锁定 / 开锁」，屏幕全屏提示「已锁定 / 已开锁」约 1 秒，之后上锁保持绿边，开锁显示今日饮水进度。未盖好：下次开锁先提示杯盖页，可在杯盖页长按触摸条（或按 H）锁定 / 开锁</p>
+      <p class="ins-hint">已盖好：点「锁定 / 开锁」，屏幕全屏提示「已锁定 / 已开锁」约 1 秒，之后首页、水温页边缘保持绿色 / 红色。开锁会自动关闭 UV。未盖好：下次开锁先提示杯盖页，可在杯盖页长按触摸条（或按 H）锁定 / 开锁</p>
     </section>
 
     <!-- 杯宠外观（颜色 / 小猫 / 小狗）：色板在 app.js 的 PET_COLORS，按钮由脚本生成 -->
@@ -855,7 +855,7 @@
         </li>
         <li>
           <span class="nk">状态灯环</span>
-          <p>蓝：今日饮水进度；红：杯盖打开；绿：杯盖锁闭；紫：UV 启动；黄：充电，电量低于 <span class="n">20%</span> 时转红。UV 运行时如果杯盖打开或锁闭，两种颜色轮流呼吸，一轮 <span class="n">4</span> 秒。UV 运行页是整圈紫边，剩余时间看数字；饮水和充电的进度沿屏幕边缘走；饮水进度平时静止，喝水后只补上新增的一段。</p>
+          <p>首页 / 水温只显示锁和 UV：绿 = 杯盖锁好，红 = 未锁或没盖好。UV 只有锁好才能启动，运行中绿、紫轮流呼吸；开锁或开盖时 UV 自动关闭。饮水页边缘是今日进度（蓝）；充电是黄色，电量低于 <span class="n">20%</span> 时转红。</p>
         </li>
         <li>
           <span class="nk">亮屏与解锁</span>
@@ -891,6 +891,6 @@
 
   </div><!-- /work -->
 </div>
-    <script src="app.js?v=2.5.34"></script>
+    <script src="app.js?v=2.6.1"></script>
 </body>
 </html>
