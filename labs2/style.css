@@ -35,7 +35,7 @@
   --blue: #0A84FF;
   --green: #30D158;
   --amber: #FF9F0A;
-  --yellow: #FFAE0A; /* 充电：偏橙的黄 */
+  --yellow: #FFEA00; /* 充电黄 */
   --red: #FF453A;
   --violet: #BF5AF2;
 
@@ -1059,7 +1059,7 @@ html, body {
 /* 充电中（Figma 3:1430）：8px 实心边缘进度 · 插电后从 12 点顺时针跑到当前电量 */
 .ov-charge {
   --charge-ink: var(--yellow);
-  --charge-soft: rgba(255, 174, 10, .18);
+  --charge-soft: rgba(255, 234, 0, .18);
   padding: 0;
 }
 /* 充电态要“先亮起来再跑”，比其它覆盖层淡入更快，别把开场扫光吃掉 */
