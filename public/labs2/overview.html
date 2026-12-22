@@ -65,9 +65,8 @@
   // 每一格都是真实的 index.html（?screen=xxx），改样式后这里同步变化
   const GROUPS = [
     ["状态灯环", [
-      ["edge-open", "蓝 · 今日饮水进度", "杯盖盖好、未锁时"], ["edge-lid-open", "红 · 杯盖打开"], ["edge-locked", "绿 · 杯盖锁闭"],
-      ["edge-open-uv", "紫 · UV 启动"], ["charge", "黄 · 充电"],
-      ["edge-lid-open-uv", "杯盖打开 + UV", "红、紫轮流呼吸"], ["edge-locked-uv", "杯盖锁闭 + UV", "绿、紫轮流呼吸"],
+      ["edge-open", "红 · 未锁"], ["edge-lid-open", "红 · 杯盖打开"], ["edge-locked", "绿 · 杯盖锁好"],
+      ["edge-locked-uv", "锁好 + UV 运行", "绿、紫轮流呼吸；只有锁好才能开 UV"], ["charge", "黄 · 充电"],
     ]],
     ["解锁", [
       ["lock", "长按解锁"], ["lock-hold", "长按中"], ["lock-swipe", "右滑解锁"],
@@ -86,7 +85,7 @@
     ]],
     ["UV 杀菌", [
       ["uv-off", "未开启"], ["uv-hold", "长按开启中"], ["uv-on", "正在运行"],
-      ["uv-adjust", "调时长", "右滑 +10 秒，左滑 −10 秒，点击开始"], ["hud-uv-on", "反馈 · 打开"], ["hud-uv-off", "反馈 · 关闭"], ["hud-uv-done", "反馈 · 已完成", "任何页面都会弹出，配紫边"],
+      ["uv-adjust", "调时长", "右滑 +10 秒，左滑 −10 秒，点击开始"], ["hud-uv-on", "反馈 · 打开"], ["hud-uv-off", "反馈 · 关闭"], ["hud-uv-needlock", "反馈 · 未锁不能开", "开锁或开盖时 UV 自动关闭"], ["hud-uv-done", "反馈 · 已完成", "任何页面都会弹出，配紫边"],
     ]],
     ["电源与电量", [
       ["charge", "充电中"], ["charge-full", "充电中 · 100%"], ["charge-low", "充电中 · 低电量"], ["hud-full", "反馈 · 充电完成"], ["low", "电池电量低"], ["shutdown", "即将关机"], ["power", "未连接电源"],

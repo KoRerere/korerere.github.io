@@ -244,9 +244,9 @@
 
   /* ---------------------- 屏幕边缘的圆环 ---------------------- */
   // 原来各页中间的大圆环都画在屏幕边缘，和充电同一条路径：
-  // 五色含义：蓝 = 今日饮水进度，红 = 杯盖打开，绿 = 杯盖锁闭，紫 = UV 启动，黄 = 充电（画在充电页里）
-  //   首页 / 水温：杯盖打开 = 红边，锁闭 = 绿边，盖好未锁 = 今日饮水进度；
-  //   UV 运行时盖好未锁 = 紫，打开 / 锁闭 = 红 / 绿与紫轮流呼吸
+  // 五色含义：蓝 = 今日饮水进度（饮水页），红 = 未锁，绿 = 锁好，紫 = UV，黄 = 充电（画在充电页里）
+  //   首页 / 水温：只显示锁和 UV。锁好 = 绿边，未锁或没盖好 = 红边；UV 运行时绿、紫轮流呼吸
+  //   UV 只有杯盖锁好才能启动；开锁或开盖会立刻关掉 UV
   //   饮水：今日进度；UV：蓄力与倒计时；长按解锁、未盖好页保留原来屏幕中间的圆环，不带边
   // 全屏通知不带边，只有「UV 已完成」配一圈紫边。
   let edgeHold = null; // 长按蓄力中：{ tone, p }
@@ -266,9 +266,9 @@
     renderEdge();
   }
 
-  // 没盖好就算打开，优先于锁的状态
-  function isLidOpen() {
-    return S.lid !== "closed";
+  // 盖好并锁上才算锁好；只有锁好时 UV 才能启动
+  function lidSecured() {
+    return S.lid === "closed" && S.lidLocked;
   }
 
   function edgeState() {
@@ -287,15 +287,13 @@
       if (!S.uvRunning) return { key: "uv-idle", tone: "violet", p: 0 };
       return "uv"; // 运行中整圈紫边，剩余时间看中间的数字
     }
-    // 首页 / 水温
-    const lidRing = isLidOpen() || S.lidLocked;
-    if (S.uvRunning) return lidRing ? "both" : "uv";
-    return lidRing ? "lid" : hydro;
+    // 首页 / 水温：只显示锁和 UV。UV 只有锁好才能运行，所以运行时一定是绿、紫轮流
+    return S.uvRunning ? "both" : "lid";
   }
 
   function renderEdge() {
     const st = edgeState();
-    edgeRing.dataset.lid = isLidOpen() ? "open" : "locked";
+    edgeRing.dataset.lid = lidSecured() ? "locked" : "open";
     if (typeof st === "string") {
       edgeRing.dataset.mode = st === "hud" ? "off" : st;
       if (st !== "hud") { // 通知只是盖住，收起后进度接着走
@@ -412,6 +410,10 @@
   function setLidState(state, announce = true) {
     if (!LID_META[state] || S.lid === state) return false;
     S.lid = state;
+    if (state !== "closed") {
+      S.lidLocked = false; // 打开盖子就等于开锁
+      stopUvForLid();
+    }
     renderLid();
     renderLidPrompt();
     if (state !== "loose" && S.page === 0) setPage(1);
@@ -420,9 +422,22 @@
     return true;
   }
 
+  // 开锁或开盖：UV 立刻停下，不再单独弹「UV 关闭」
+  function stopUvForLid() {
+    if (!S.uvRunning) return;
+    clearInterval(S.uvTimer);
+    S.uvRunning = false;
+    S.uvLeft = 60;
+    S.uvTotal = 60;
+    S.uvAdjustOpen = false;
+    renderUV();
+  }
+
   function toggleLidLock() {
     S.lidLocked = !S.lidLocked;
+    if (!S.lidLocked) stopUvForLid();
     renderLid();
+    renderUV();
     if (S.lidLocked) {
       showHud("lock", "已锁定", "green", 1000);
     } else {
@@ -1149,6 +1164,7 @@
     uvSec.innerHTML = `${S.uvLeft}<span>s</span>`;
 
     uvStatus.hidden = S.uvRunning; // 运行中不放文字
+    uvStatus.textContent = lidSecured() ? "长按开启" : "锁好后开启";
     renderEdge();
   }
 
@@ -1179,6 +1195,12 @@
   }
 
   function startUvFromAdjust() {
+    if (!lidSecured()) {
+      S.uvAdjustOpen = false;
+      renderOverlays();
+      showHud("lock", "先锁好杯盖", "red", 1600);
+      return;
+    }
     const duration = S.uvAdjust;
     S.uvAdjustOpen = false;
     renderOverlays();
@@ -1884,6 +1906,8 @@
     }
     if (S.uvRunning) {
       toggleUV();
+    } else if (!lidSecured()) {
+      showHud("lock", "先锁好杯盖", "red", 1600); // UV 只有杯盖锁好才能启动
     } else {
       openUvAdjust();
     }
@@ -2436,7 +2460,7 @@
       renderOverlays();
       if (anim === "suction") setInterval(replayRemindAnim, 7000); // 这款只播一遍，总览里循环看
     };
-    const uv = (patch) => { Object.assign(S, patch); renderUV(); setPage(4); };
+    const uv = (patch) => { S.lidLocked = true; renderLid(); Object.assign(S, patch); renderUV(); setPage(4); };
     const SCREENS = {
       "lock": () => lock("", 0),
       "lock-hold": () => lock("holding", .55),
@@ -2446,8 +2470,6 @@
       "edge-open": () => setPage(1),
       "edge-locked-uv": () => { S.lidLocked = true; renderLid(); uv({ uvRunning: true, uvLeft: 24 }); setPage(1); },
       "edge-lid-open": () => { S.lid = "loose"; renderLid(); renderLidPrompt(); setPage(1); },
-      "edge-lid-open-uv": () => { S.lid = "loose"; renderLid(); renderLidPrompt(); uv({ uvRunning: true, uvLeft: 24 }); setPage(1); },
-      "edge-open-uv": () => { uv({ uvRunning: true, uvLeft: 24 }); setPage(1); },
       "home-low": () => { battery(15, true); setPage(1); },
       "lid": () => { S.lid = "loose"; renderLid(); renderLidPrompt(); setPage(0); },
       "temp-45": () => temp(45),
@@ -2459,7 +2481,7 @@
       "uv-off": () => uv({}),
       "uv-hold": () => { uv({}); edgeHold = { key: "hold", tone: "violet", p: .48 }; renderEdge(); },
       "uv-on": () => uv({ uvRunning: true, uvLeft: 24 }),
-      "uv-adjust": () => openUvAdjust(),
+      "uv-adjust": () => { S.lidLocked = true; renderLid(); openUvAdjust(); },
       "hot": () => setTemp(88),
       "lid-warn": () => { ovLidWarn.classList.add("show"); statusBar.style.opacity = "0"; edgeRing.dataset.mode = "off"; },
       "power": () => { S.unpowered = true; renderOverlays(); },
@@ -2473,6 +2495,7 @@
       "hud-uv-on": () => hold("uvTurnOn", "UV · 打开", "violet"),
       "hud-uv-off": () => hold("uvTurnOff", "UV · 关闭", "violet"),
       "hud-uv-done": () => hold("uvDone", "UV 已完成", "violet"),
+      "hud-uv-needlock": () => hold("lock", "先锁好杯盖", "red"),
       "hud-locked": () => { S.lidLocked = true; renderLid(); hold("lock", "已锁定", "green"); },
       "hud-unlocked": () => hold("lockOpen", "已开锁", "red"),
       "remind": () => remind("pet"),
