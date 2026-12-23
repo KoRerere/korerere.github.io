@@ -1642,6 +1642,7 @@ html, body {
 .hud-flash[data-tone="red"] .hud-text { color: var(--red); }
 .hud-flash[data-tone="muted"] .hud-text { color: var(--ink); }
 .hud-flash[data-icon="uvDone"] .hud-text { font-size: 38px; letter-spacing: 0; } /* 字多，两边留出空隙 */
+.hud-flash[data-icon="lock"][data-tone="red"] .hud-text { font-size: 32px; line-height: 1.4; } /* 「先锁好杯盖」：与白色提示文案同字号 */
 
 /* 喝水完成：+本次喝水量（青，主信息）+ 还差多少（白，次信息） */
 .hud-flash[data-icon="drop"] { gap: 20px; padding-bottom: 0; }
