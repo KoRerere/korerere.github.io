@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Smart Lid 3 · 全部界面</title>
+<style>
+  @font-face { font-family: "OPPO Sans Lid"; src: url("fonts/OPPOSans-4.0-subset.woff2?v=2") format("woff2"); font-weight: 100 700; font-display: swap; unicode-range: U+2E80-9FFF, U+F900-FAFF, U+FF00-FFEF; }
+  @font-face { font-family: "Inter Lid"; src: url("fonts/Inter-latin.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
+  :root {
+    --paper: #F8F5EF; --stage: #F1ECE2; --sunken: #ECE6DB; --raised: #FCFAF5;
+    --ink: #1B1815; --ink-3: #6F675B; --line: rgba(27, 24, 21, .10);
+    --s: .75;
+  }
+  * { box-sizing: border-box; margin: 0; }
+  body {
+    background: var(--stage); color: var(--ink);
+    font: 13px/1.5 "Inter Lid", "OPPO Sans Lid", -apple-system, "PingFang SC", "Helvetica Neue", sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  .bar {
+    position: sticky; top: 0; z-index: 2; min-height: 64px; padding: 12px 28px;
+    display: flex; align-items: center; gap: 8px 20px; flex-wrap: wrap;
+    background: var(--paper); border-bottom: 1px solid var(--line);
+  }
+  h1 { font-size: 15px; font-weight: 600; }
+  .count { color: var(--ink-3); margin-right: auto; }
+  .bar a { color: inherit; text-underline-offset: 3px; }
+  .zoom { display: flex; gap: 2px; padding: 3px; border-radius: 10px; background: var(--sunken); border: 1px solid var(--line); }
+  .zoom button {
+    height: 28px; padding: 0 12px; border: 0; border-radius: 7px; background: none;
+    font: inherit; font-size: 12px; color: var(--ink-3); cursor: pointer;
+  }
+  .zoom button[aria-pressed="true"] { background: var(--raised); color: var(--ink); box-shadow: 0 1px 2px rgba(27, 24, 21, .1); }
+  :focus-visible { outline: 2px solid #0B5C9E; outline-offset: 2px; }
+  main { padding: 28px 28px 64px; display: flex; flex-wrap: wrap; gap: 36px 64px; }
+  h2 { font-size: 14px; font-weight: 600; margin-bottom: 14px; }
+  .row { display: flex; flex-wrap: wrap; gap: 24px 20px; }
+  figure { width: calc(240px * var(--s)); }
+  .screen {
+    width: calc(240px * var(--s)); height: calc(480px * var(--s));
+    border-radius: calc(30px * var(--s)); overflow: hidden; background: #000;
+  }
+  iframe {
+    width: 240px; height: 480px; border: 0; display: block; pointer-events: none;
+    transform: scale(var(--s)); transform-origin: 0 0;
+  }
+  figcaption { margin-top: 10px; font-size: 12.5px; font-weight: 500; }
+  figcaption small { display: block; font-size: 11.5px; font-weight: 400; color: var(--ink-3); }
+</style>
+</head>
+<body>
+<header class="bar">
+  <h1>Smart Lid 3 · 全部界面</h1>
+  <span class="count" id="count"></span>
+  <a href="index.html">打开交互原型</a>
+  <div class="zoom" role="group" aria-label="显示大小">
+    <button data-s=".5">小</button>
+    <button data-s=".75">中</button>
+    <button data-s="1">大</button>
+  </div>
+</header>
+<main id="main"></main>
+<script>
+  // 每一格都是真实的 index.html（?screen=xxx），改样式后这里同步变化
+  const GROUPS = [
+    ["状态灯环", [
+      ["edge-open", "红 · 未锁"], ["edge-lid-open", "红 · 杯盖打开"], ["edge-locked", "绿 · 杯盖锁好"],
+      ["edge-locked-uv", "锁好 + UV 运行", "绿、紫每 5 秒切换一次；只有锁好才能开 UV"], ["charge", "黄 · 充电"],
+    ]],
+    ["解锁", [
+      ["lock", "长按解锁"], ["lock-hold", "长按中"], ["lock-swipe", "右滑解锁", "隐藏：反着左滑 = 完全锁死，弹“已锁定”"], ["lock-free", "锁死后的解锁动画", "1.9 秒，播完才进首页"],
+      ["hud-locked", "反馈 · 已锁定"], ["hud-unlocked", "反馈 · 已开锁"],
+    ]],
+    ["首页与杯盖", [
+      ["home", "首页"], ["home-low", "首页 · 低电量", "右上角亮红点，小宠物犯困"],
+      ["lid", "杯盖页", "未盖好时出现"],
+      ["lid-warn", "未盖好杯盖", "设计稿有，流程里未触发"],
+    ]],
+    ["杯宠随水温变色", [
+      ["home-8", "蓝 · 水温低", "15° 及以下"], ["home-45", "绿 · 适宜", "16–55°"], ["home-66", "橙 · 偏热", "56–74°"], ["home-88", "红 · 很烫", "75° 起，疼得眯眼、冒汗"], ["home-100", "红 · 100°C", "三位数，字小一点"],
+    ]],
+    ["水温", [
+      ["temp-8", "温度低"], ["temp-45", "正常水温"], ["temp-66", "温热"], ["temp-88", "太热"], ["temp-100", "100°C", "三位数，字小一点"], ["hot", "温度过高提示", "弹 3 秒，自动回到原页面"],
+    ]],
+    ["饮水", [
+      ["hydro", "今日饮水"], ["hydro-done", "今日饮水 · 目标已完成"], ["remind", "喝水提醒"],
+    ]],
+    ["UV 杀菌", [
+      ["uv-off", "未开启"], ["uv-hold", "长按开启中"], ["uv-on", "正在运行"],
+      ["uv-adjust", "调时长", "右滑 +10 秒，左滑 −10 秒，点击开始"], ["hud-uv-on", "反馈 · 打开"], ["hud-uv-off", "反馈 · 关闭"], ["hud-uv-needlock", "反馈 · 未锁不能开", "开锁或开盖时 UV 自动关闭"], ["hud-uv-done", "反馈 · 已完成", "太阳停下后变成对勾；任何页面都会弹出，配紫边"],
+    ]],
+    ["电源与电量", [
+      ["charge", "充电中"], ["charge-full", "充电中 · 100%"], ["charge-low", "充电中 · 低电量"], ["hud-full", "反馈 · 充电完成"], ["low", "电池电量低"], ["shutdown", "即将关机"], ["power", "未连接电源"],
+    ]],
+    ["充电时左右切换", [
+      ["charge", "第 1 页 · 充电"], ["charge-bt", "第 2 页 · 蓝牙", "灰色，长按开启"], ["charge-bt-on", "蓝牙 · 已开启", "蓝色，长按关闭"],
+      ["charge-find", "第 3 页 · 防丢", "灰色，长按开启"], ["charge-find-on", "防丢 · 已开启", "蓝色，长按关闭"], ["charge-sn", "第 4 页 · SN 码"],
+    ]],
+    ["无线充电（杯子倒扣，屏幕内容旋转 180°）", [
+      ["wireless", "无线充电中"], ["wireless-full", "无线充电中 · 100%"], ["wireless-low", "无线充电中 · 低电量"], ["hud-wireless-full", "反馈 · 充电完成"],
+    ]],
+  ];
+  const el = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids); return n; };
+  for (const [title, items] of GROUPS) {
+    const row = el("div", { className: "row" });
+    for (const [id, name, note] of items) {
+      const frame = el("iframe", { title: name, tabIndex: -1, loading: "lazy", src: `index.html?screen=${id}` });
+      const cap = el("figcaption", {}, name);
+      if (note) cap.append(el("small", { textContent: note }));
+      row.append(el("figure", {}, el("div", { className: "screen" }, frame), cap));
+    }
+    document.getElementById("main").append(el("section", {}, el("h2", { textContent: title }), row));
+  }
+  document.getElementById("count").textContent = `共 ${GROUPS.reduce((n, g) => n + g[1].length, 0)} 个`;
+
+  const buttons = [...document.querySelectorAll(".zoom button")];
+  const setScale = (s) => {
+    document.documentElement.style.setProperty("--s", s);
+    buttons.forEach((b) => b.setAttribute("aria-pressed", b.dataset.s === s));
+    try { localStorage.setItem("overview-scale", s); } catch {}
+  };
+  buttons.forEach((b) => b.addEventListener("click", () => setScale(b.dataset.s)));
+  let saved = null;
+  try { saved = localStorage.getItem("overview-scale"); } catch {}
+  setScale(buttons.some((b) => b.dataset.s === saved) ? saved : ".75");
+</script>
+</body>
+</html>

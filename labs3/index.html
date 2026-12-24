@@ -1,0 +1,927 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Smart Lid 3 · 0.9″ 瓶盖交互原型</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23000'/%3E%3Ccircle cx='16' cy='16' r='8' fill='none' stroke='%235AC8FA' stroke-width='2.6'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css?v=3.0.0">
+<script>
+  // index.html?screen=xxx：只显示某一个界面（总览页 overview.html 用）
+  if (new URLSearchParams(location.search).has("screen")) document.documentElement.dataset.embed = "";
+</script>
+</head>
+<body>
+<svg class="sprite" aria-hidden="true" focusable="false">
+  <symbol id="i-drop" viewBox="0 0 24 24"><path d="M12 3.2c3.6 4.1 5.4 6.9 5.4 9.1a5.4 5.4 0 0 1-10.8 0c0-2.2 1.8-5 5.4-9.1Z"/></symbol>
+  <symbol id="i-bell" viewBox="0 0 24 24"><path d="M18 16.2V10a6 6 0 1 0-12 0v6.2L4.4 18.6h15.2L18 16.2Z"/><path d="M10 20.6a2.1 2.1 0 0 0 4 0"/></symbol>
+  <symbol id="i-zap" viewBox="0 0 24 24"><path d="M13.2 2.4 5.4 13.2h5.2l-.8 8.4 8-11.2h-5.3l.7-8Z"/></symbol>
+  <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.6A8.6 8.6 0 0 1 9.4 4a8.6 8.6 0 1 0 10.6 10.6Z"/></symbol>
+  <symbol id="i-plug" viewBox="0 0 24 24"><path d="M9 3v4"/><path d="M15 3v4"/><path d="M7 7h10v3.5a5 5 0 0 1-5 5 5 5 0 0 1-5-5V7Z"/><path d="M12 15.5V21"/></symbol>
+  <symbol id="i-battery" viewBox="0 0 24 24"><rect x="2.5" y="7.5" width="16" height="9" rx="2"/><path d="M21.5 11v2"/><path d="M6 11v2"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M4.5 13l4.5 4.5L19.5 7"/></symbol>
+  <symbol id="i-reset" viewBox="0 0 24 24"><path d="M3.8 10.4A8.4 8.4 0 1 1 12 20.4"/><path d="M3.2 4.4v6.2h6.2"/></symbol>
+</svg>
+<div class="workspace">
+
+  <!-- ===================== 页眉 ===================== -->
+  <header class="appbar">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 12 24" width="12" height="24" fill="none" stroke="currentColor" stroke-width="1.4">
+          <rect x=".9" y=".9" width="10.2" height="22.2" rx="3.4"/>
+          <circle cx="8.5" cy="4.7" r="1.1" fill="var(--page-accent)" stroke="none"/>
+        </svg>
+      </span>
+      <h1 class="brand-name">Smart Lid 3</h1>
+      <span class="brand-rule" aria-hidden="true"></span>
+      <span class="brand-sub">0.9″ OLED · 10.2 × 20.4 mm</span>
+    </div>
+
+    <a class="overview-link" href="overview.html">全部界面</a>
+    <div class="mode-switch" id="modePill" role="group" aria-label="视图模式">
+      <button data-mode="focus" class="on">屏幕聚焦</button>
+      <button data-mode="lid3d">实机立体</button>
+    </div>
+  </header>
+
+  <div class="work">
+
+  <!-- ===================== 主舞台 ===================== -->
+  <main class="stage" id="stage" data-mode="focus">
+
+    <!-- ===== 模式 A：屏幕聚焦（UI/UX 放大调试） ===== -->
+    <div class="focus-scene" id="focusScene">
+      <div class="device">
+      <div class="lid-shell">
+        <div class="oled-mount" id="focusMount">
+          <!-- 真实的 1:2 OLED 屏幕会动态挂载到当前激活的视图中 -->
+          <div class="oled-frame" id="oledFrame">
+            <div class="oled" id="oled" data-thermal="warm">
+
+              <!-- 顶部不放时间和电量；只有低电量时右上角亮一个红点 -->
+              <header class="status-bar" id="statusBar">
+                <span class="sb-dot" id="sbLinkDot" role="img" aria-label="电量低" hidden></span>
+              </header>
+
+              <!-- 五页主视图容器（杯盖 + 入户页 + 三页数据） -->
+              <div class="pager" id="pager">
+
+                <!-- 0 · 杯盖状态：关盖 / 半开半关 / 开盖 -->
+                <section class="view v-lid" id="viewLid" data-lid="closed" data-ring="gray" aria-label="杯盖状态">
+                  <div class="lid-halo">
+                    <svg class="lid-halo-svg" viewBox="0 0 220 220" fill="none" aria-hidden="true">
+                      <defs>
+                        <linearGradient id="lidHoldGrad" x1="127.5%" y1="-27.5%" x2="0%" y2="100%">
+                          <stop offset="0%" stop-color="#8CE0FF"/>
+                          <stop offset="100%" stop-color="#0A84FF"/>
+                        </linearGradient>
+                      </defs>
+                      <g id="lidRaysBreathe">
+                        <g id="lidRays"></g>
+                      </g>
+                      <!-- 长按锁定 / 开锁：与解锁页同款蓄能圆环 -->
+                      <circle class="lid-hold-track" cx="110" cy="110" r="80"/>
+                      <circle class="lid-hold-progress" id="lidHoldCircle" cx="110" cy="110" r="80"
+                              stroke="url(#lidHoldGrad)" stroke-dasharray="502.66" stroke-dashoffset="502.66"/>
+                    </svg>
+                    <div class="lid-core">
+                      <div class="lid-state" id="lidState" aria-live="polite">未盖好</div>
+                    </div>
+                  </div>
+
+                  <div class="lid-lock" id="lidLock">
+                    <svg class="lid-lock-ic lid-lock-open" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <rect x="3" y="10" width="18" height="12" rx="2"/>
+                      <path d="M7 10V7a5 5 0 0 1 9.33-2.5"/>
+                      <circle cx="12" cy="16" r="2.1" fill="currentColor" stroke="none"/>
+                    </svg>
+                    <svg class="lid-lock-ic lid-lock-closed" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <rect x="3" y="10" width="18" height="12" rx="2"/>
+                      <path d="M7 10V7a5 5 0 0 1 10 0v3"/>
+                      <circle cx="12" cy="16" r="2.1" fill="currentColor" stroke="none"/>
+                    </svg>
+                    <span class="lid-lock-state" id="lidLockState">已开锁</span>
+                  </div>
+                </section>
+
+                <!-- 1 · 入户页：一瞥温度与余量（小宠物 + 水温 + 剩余水量） -->
+                <section class="view v-home" aria-label="首页">
+                  <div class="pet-stage" id="petStage" data-mood="happy">
+                    <svg class="pet" viewBox="0 0 160 160" role="img" aria-label="饮水小机器人，好奇">
+                      <defs>
+                        <linearGradient id="botBodyGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                          <stop class="pet-a" offset="0%"/>
+                          <stop class="pet-b" offset="100%"/>
+                        </linearGradient>
+                        <clipPath id="botClip">
+                          <circle cx="80" cy="80" r="72"/>
+                        </clipPath>
+                        <!-- 困倦眼皮：在眼睛自身坐标里从上往下裁切（JS 驱动 y / 倾角） -->
+                        <clipPath id="botLidClipL" clipPathUnits="userSpaceOnUse">
+                          <rect id="botLidL" x="-16" y="-20" width="32" height="44"/>
+                        </clipPath>
+                        <clipPath id="botLidClipR" clipPathUnits="userSpaceOnUse">
+                          <rect id="botLidR" x="-16" y="-20" width="32" height="44"/>
+                        </clipPath>
+                      </defs>
+
+                      <g class="bot-avatar">
+                        <g class="bot-breathe">
+                          <g class="bot-pop">
+                            <!-- Figma 入户页：蓝色渐变圆体 + 两枚黑色胶囊眼（视线偏左下） -->
+                            <!-- 小猫 / 小狗的耳朵由 app.js「小猫小狗」画进这三层，圆球时为空 -->
+                            <g class="pet-back" transform="translate(80 80)"></g>
+                            <circle class="bot-body" cx="80" cy="80" r="72"/>
+
+                            <!-- Grok Bot 实测球面眼模型：每只眼睛单独做切平面投影，
+                                 视线变化时两只眼的距离 / 投影宽度 / 高度 / 倾斜都会变化 -->
+                            <g class="pet-front" transform="translate(80 80)"></g>
+                            <g clip-path="url(#botClip)">
+                              <g class="pet-face" transform="translate(80 80)"></g>
+                              <g class="bot-eye-unit" id="botEyeL" transform="translate(40.86 57.30)">
+                                <g class="bot-eye-mood bot-eye-mood-l">
+                                  <g class="bot-eye">
+                                    <g class="bot-eye-matrix" id="botEyeMatL" transform="matrix(0.7505 0.2323 -0.3757 0.9202 0 0)">
+                                      <rect x="-6.696" y="-14.832" width="13.392" height="29.664" rx="6.696" clip-path="url(#botLidClipL)"/>
+                                    </g>
+                                  </g>
+                                </g>
+                                <path class="bot-pain" d="M-7 -9.5L7 0L-7 9.5"/>
+                              </g>
+                              <g class="bot-eye-unit" id="botEyeR" transform="translate(74.19 69.12)">
+                                <g class="bot-eye-mood bot-eye-mood-r">
+                                  <g class="bot-eye">
+                                    <g class="bot-eye-matrix" id="botEyeMatR" transform="matrix(0.9232 0.3612 -0.3757 0.9202 0 0)">
+                                      <rect x="-6.696" y="-14.832" width="13.392" height="29.664" rx="6.696" clip-path="url(#botLidClipR)"/>
+                                    </g>
+                                  </g>
+                                </g>
+                                <path class="bot-pain" d="M7 -9.5L-7 0L7 9.5"/>
+                              </g>
+                            </g>
+                          </g>
+                        </g>
+
+                        <!-- 出汗：只有额角一滴，节奏跟表情走（style.css），位置和角度跟着头转（app.js poseSweat） -->
+                        <g class="pet-sweat" transform="translate(122 38)" aria-hidden="true">
+                          <linearGradient id="swBody" x1="0" y1="0" x2="0" y2="1">
+                            <stop offset="0" stop-color="#fff" stop-opacity=".1"/>
+                            <stop offset=".5" stop-color="#fff" stop-opacity=".26"/>
+                            <stop offset="1" stop-color="#fff" stop-opacity=".82"/>
+                          </linearGradient>
+                          <!-- 湿痕：水珠走到哪画到哪 -->
+                          <path class="sw-trail" pathLength="1" d="M0 0Q5 11 8 27"/>
+                          <!-- 水珠：透明，透出身体颜色；底部聚光、左上反光、下方一点投影 -->
+                          <g class="sw"><g class="sw-bead">
+                            <path fill="#5A0000" fill-opacity=".28" transform="translate(.8 2)" d="M0 -9C3 -9 7 -3.2 7 1.2A7 7 0 0 1 -7 1.2C-7 -3.2 -3 -9 0 -9Z"/>
+                            <path fill="url(#swBody)" stroke="#fff" stroke-opacity=".5" stroke-width=".9" d="M0 -9C3 -9 7 -3.2 7 1.2A7 7 0 0 1 -7 1.2C-7 -3.2 -3 -9 0 -9Z"/>
+                            <ellipse fill="#fff" cx="-2.6" cy="-1.6" rx="1.5" ry="2.5" transform="rotate(20 -2.6 -1.6)"/>
+                          </g></g>
+                        </g>
+
+                        <g class="pet-hearts" aria-hidden="true">
+                          <path d="M122 22c-2.4-4-8-2.4-8 1.6 0 3.2 8 8 8 8s8-4.8 8-8c0-4-5.6-5.6-8-1.6Z"/>
+                          <path d="M142 40c-2-3.3-6.6-2-6.6 1.3 0 2.6 6.6 6.6 6.6 6.6s6.6-4 6.6-6.6c0-3.3-4.6-4.6-6.6-1.3Z"/>
+                          <path d="M108 32c-2-3.3-6.6-2-6.6 1.3 0 2.6 6.6 6.6 6.6 6.6s6.6-4 6.6-6.6c0-3.3-4.6-4.6-6.6-1.3Z"/>
+                        </g>
+                      </g>
+                    </svg>
+
+                    <div class="pet-zzz" aria-hidden="true"><span>z</span><span>z</span><span>Z</span></div>
+                  </div>
+
+                  <div class="home-temp temp-big" id="homeTempBlock" role="img" aria-label="水温 45 摄氏度"><span id="homeTemp">45</span><span class="degc" aria-hidden="true">C</span></div>
+
+                  <!-- 今日饮水进度画在屏幕边缘（edgeRing），这里不再放横条 -->
+                </section>
+
+                <!-- 1 · 水温（大数字 + 底部水量） -->
+                <section class="view v-temp" aria-label="水温">
+                  <div class="temp-glow"></div>
+
+                  <div class="temp-hero temp-big"><span id="tempValue">45</span><span class="degc" aria-hidden="true">C</span></div>
+
+                  <!-- 同心圆角底部饮水胶囊 -->
+                  <div class="glance-card">
+                    <div class="gc-row">
+                      <!-- Figma Icon / bottle：奶瓶线稿 + 一条水位线，水位线随剩余水量升降 -->
+                      <svg class="gc-ic" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+                        <defs>
+                          <clipPath id="gcBottleClip">
+                            <path transform="translate(8 1.34) scale(2)" d="M2 .67V2.53C2 3.1 1.83 3.7 1.5 4.2L1.05 4.85C.8 5.25 .67 5.7 .67 6.14V14H7.33V6.14C7.33 5.7 7.2 5.25 6.95 4.85L6.5 4.2C6.17 3.7 6 3.1 6 2.53V.67Z"/>
+                          </clipPath>
+                        </defs>
+                        <g clip-path="url(#gcBottleClip)">
+                          <g class="gc-water" id="glanceWater" style="transform:translateY(16.58px)">
+                            <g class="gc-wave-anim">
+                              <path d="M-24 0C-20-1.4-16-1.4-12 0C-8 1.4-4 1.4 0 0C4-1.4 8-1.4 12 0C16 1.4 20 1.4 24 0C28-1.4 32-1.4 36 0C40 1.4 44 1.4 48 0" stroke="currentColor" stroke-width="2.67"/>
+                            </g>
+                          </g>
+                        </g>
+                        <g transform="translate(8 1.34) scale(2)" fill="currentColor">
+                          <path d="M6.67 0C7.03 0 7.33 .3 7.33 .67C7.33 1.03 7.03 1.33 6.67 1.33L1.33 1.33C.97 1.33 .67 1.03 .67 .67C.67 .3 .97 0 1.33 0Z"/>
+                          <path d="M0 12.67L0 6.14C0 5.48 .19 4.84 .56 4.29L1 3.64C1.22 3.31 1.33 2.92 1.33 2.53L1.33 .67C1.33 .3 1.63 0 2 0C2.37 0 2.67 .3 2.67 .67L2.67 2.53C2.67 3.18 2.47 3.83 2.11 4.38L1.67 5.03C1.45 5.36 1.33 5.75 1.33 6.14L1.33 12.67C1.33 12.84 1.4 13.01 1.53 13.14C1.65 13.26 1.82 13.33 2 13.33L6 13.33C6.18 13.33 6.35 13.26 6.47 13.14C6.6 13.01 6.67 12.84 6.67 12.67L6.67 6.14C6.67 5.75 6.55 5.36 6.33 5.03L5.89 4.38C5.53 3.83 5.33 3.18 5.33 2.53L5.33 .67C5.33 .3 5.63 0 6 0C6.37 0 6.67 .3 6.67 .67L6.67 2.67C6.7 3.02 6.81 3.35 7 3.64L7.44 4.29C7.81 4.84 8 5.48 8 6.14L8 12.67C8 13.2 7.79 13.71 7.41 14.08C7.04 14.46 6.53 14.67 6 14.67L2 14.67C1.47 14.67 .96 14.46 .59 14.08C.21 13.71 0 13.2 0 12.67Z"/>
+                        </g>
+                      </svg>
+                      <span class="gc-num" id="glanceNum">240<span>ml</span></span>
+                    </div>
+                  </div>
+                </section>
+
+                <!-- 2 · 饮水（上：今日百分比，进度在屏幕边缘 · 下：最近 3 次饮水记录） -->
+                <section class="view v-hydro" aria-label="今日饮水">
+                  <div class="ring-box" id="hydroRingBox">
+                    <div class="ring-center">
+                      <div class="ring-pct" id="hydroPct">63<span>%</span></div>
+                      <div class="ring-sub" id="hydroLiters">1.25<span>/2.0L</span></div>
+                    </div>
+                  </div>
+
+                  <!-- 最近 3 次饮水：左时间、右饮水量，最新的在最上面（水量为蓝色），由脚本生成 -->
+                  <div class="sip-log" id="hydroLog"></div>
+                </section>
+
+                <!-- 3 · UV 杀菌：运行中只有慢转的图标 + 倒计时；未开启时多一句「长按开启」 -->
+                <section class="view v-uv" aria-label="UV 杀菌">
+                  <div class="uv-stage" id="uvStage">
+                    <div class="uv-core">
+                      <svg class="uv-ic" viewBox="0 0 52 52" fill="none" stroke="currentColor" stroke-width="4.333" stroke-linecap="round" aria-hidden="true">
+                        <circle cx="26" cy="26" r="8.233"/>
+                        <path d="M26 9.967V4.767" transform="rotate(0 26 26)"/><path d="M26 10.065V4.859" transform="rotate(45 26 26)"/><path d="M26 9.967V4.767" transform="rotate(90 26 26)"/><path d="M26 10.065V4.859" transform="rotate(135 26 26)"/><path d="M26 9.967V4.767" transform="rotate(180 26 26)"/><path d="M26 10.065V4.859" transform="rotate(225 26 26)"/><path d="M26 9.967V4.767" transform="rotate(270 26 26)"/><path d="M26 10.065V4.859" transform="rotate(315 26 26)"/>
+                      </svg>
+                      <div class="uv-sec" id="uvSec">60<span>s</span></div>
+                    </div>
+                  </div>
+
+                  <!-- 状态文案：设计稿已去掉胶囊按钮，蓄力进度看屏幕边缘 -->
+                  <div class="uv-status" id="uvStatus">长按开启</div>
+                </section>
+
+              </div><!-- /pager -->
+
+              <div class="page-dots" id="pageDots">
+                <i class="on"></i><i></i><i></i><i></i><i></i>
+              </div>
+
+              <!-- 提示弹窗：升到 75° 时弹 3 秒，自己收起（设计稿：告警 + 红色七段数值 + 温度高/请稍候饮用） -->
+              <div class="overlay ov-hot" id="ovHot">
+                <svg class="hot-ic" viewBox="0 0 34 34" fill="currentColor" aria-hidden="true">
+                  <g transform="translate(1.39 2.81)">
+                    <path fill-rule="evenodd" d="M15.59 0C16.35 0 17.09 .2 17.73 .58C18.38 .96 18.92 1.5 19.29 2.15L30.62 21.98L30.75 22.22C31.04 22.81 31.19 23.45 31.19 24.1C31.19 24.85 30.99 25.58 30.62 26.23C30.25 26.87 29.71 27.41 29.07 27.78C28.42 28.15 27.69 28.35 26.94 28.35L4.27 28.35C3.53 28.36 2.8 28.17 2.15 27.8C1.5 27.43 .96 26.89 .58 26.24C.2 25.6 0 24.86 0 24.11C0 23.37 .19 22.63 .57 21.98L11.9 2.15C12.27 1.5 12.81 .96 13.46 .58C14.1 .2 14.84 0 15.59 0ZM15.59 2.83C15.34 2.83 15.1 2.9 14.88 3.03C14.67 3.15 14.49 3.33 14.36 3.55L3.03 23.39C2.9 23.61 2.83 23.86 2.83 24.11C2.83 24.36 2.9 24.6 3.03 24.82C3.15 25.03 3.33 25.21 3.55 25.34C3.77 25.46 4.01 25.52 4.26 25.52L26.94 25.52C27.19 25.52 27.43 25.45 27.65 25.33C27.86 25.21 28.04 25.03 28.17 24.81C28.29 24.6 28.36 24.35 28.36 24.1C28.36 23.85 28.29 23.61 28.17 23.39L16.83 3.55C16.7 3.33 16.52 3.15 16.31 3.03C16.09 2.9 15.85 2.83 15.59 2.83Z"/>
+                    <path d="M14.19 15.6L14.19 9.94C14.19 9.15 14.83 8.52 15.61 8.52C16.39 8.52 17.03 9.15 17.03 9.94L17.03 15.6C17.03 16.39 16.39 17.02 15.61 17.02C14.83 17.02 14.19 16.39 14.19 15.6Z"/>
+                    <circle cx="15.61" cy="21.27" r="1.42"/>
+                  </g>
+                </svg>
+                <div class="hot-temp temp-big"><span id="hotTemp">88</span><span class="degc" aria-hidden="true">C</span></div>
+                <div class="msg-2 hot-title">温度高<span>请稍候饮用</span></div>
+              </div>
+
+              <!-- 覆盖层：杯盖未盖好（手动模拟状态） -->
+              <div class="overlay ov-lidwarn" id="ovLidWarn" role="alert" aria-live="assertive">
+                <svg class="lidwarn-ic" viewBox="0 0 34 34" fill="currentColor" aria-hidden="true">
+                  <g transform="translate(1.39 2.81)">
+                    <path fill-rule="evenodd" d="M15.59 0C16.35 0 17.09 .2 17.73 .58C18.38 .96 18.92 1.5 19.29 2.15L30.62 21.98L30.75 22.22C31.04 22.81 31.19 23.45 31.19 24.1C31.19 24.85 30.99 25.58 30.62 26.23C30.25 26.87 29.71 27.41 29.07 27.78C28.42 28.15 27.69 28.35 26.94 28.35L4.27 28.35C3.53 28.36 2.8 28.17 2.15 27.8C1.5 27.43 .96 26.89 .58 26.24C.2 25.6 0 24.86 0 24.11C0 23.37 .19 22.63 .57 21.98L11.9 2.15C12.27 1.5 12.81 .96 13.46 .58C14.1 .2 14.84 0 15.59 0ZM15.59 2.83C15.34 2.83 15.1 2.9 14.88 3.03C14.67 3.15 14.49 3.33 14.36 3.55L3.03 23.39C2.9 23.61 2.83 23.86 2.83 24.11C2.83 24.36 2.9 24.6 3.03 24.82C3.15 25.03 3.33 25.21 3.55 25.34C3.77 25.46 4.01 25.52 4.26 25.52L26.94 25.52C27.19 25.52 27.43 25.45 27.65 25.33C27.86 25.21 28.04 25.03 28.17 24.81C28.29 24.6 28.36 24.35 28.36 24.1C28.36 23.85 28.29 23.61 28.17 23.39L16.83 3.55C16.7 3.33 16.52 3.15 16.31 3.03C16.09 2.9 15.85 2.83 15.59 2.83Z"/>
+                    <path d="M14.19 15.6L14.19 9.94C14.19 9.15 14.83 8.52 15.61 8.52C16.39 8.52 17.03 9.15 17.03 9.94L17.03 15.6C17.03 16.39 16.39 17.02 15.61 17.02C14.83 17.02 14.19 16.39 14.19 15.6Z"/>
+                    <circle cx="15.61" cy="21.27" r="1.42"/>
+                  </g>
+                </svg>
+                <div class="msg-2 lidwarn-title">未盖好杯盖<span>请重新盖好</span></div>
+              </div>
+
+              <!-- 覆盖层：充电态（Figma 3:1430：屏幕边缘实心描边，跑向当前电量；黄色，低电量时边缘、闪电和电量一起转红） -->
+              <div class="overlay ov-charge" id="ovCharge">
+                <!-- 边缘进度：从 12 点方向顺时针跑到当前电量，100% 时正好一整圈 -->
+                <svg class="charge-edge" viewBox="0 0 240 480" aria-hidden="true">
+                  <path class="charge-edge-track" d="M120 4 H210 A26 26 0 0 1 236 30 V450 A26 26 0 0 1 210 476 H30 A26 26 0 0 1 4 450 V30 A26 26 0 0 1 30 4 H120 Z"/>
+                  <path class="charge-edge-line" id="chargeEdgePath" pathLength="100" d="M120 4 H210 A26 26 0 0 1 236 30 V450 A26 26 0 0 1 210 476 H30 A26 26 0 0 1 4 450 V30 A26 26 0 0 1 30 4 H120 Z"/>
+                </svg>
+
+                <!-- 充电时左右切换四页：充电 · 蓝牙 · 防丢 · SN 码。图标来自 Lucide（ISC） -->
+                <div class="charge-pager" id="chargePager">
+                  <section class="cv active" aria-label="充电">
+                    <div class="charge-center">
+                      <svg class="bolt-ic" viewBox="0 0 28 28" fill="currentColor" aria-hidden="true">
+                        <clipPath id="boltShape"><path d="M18.5663 4.66666C18.6983 4.29259 18.6993 3.88477 18.5691 3.51005C18.439 3.13533 18.1854 2.81595 17.8499 2.60427C17.5144 2.3926 17.1169 2.30118 16.7227 2.34501C16.3284 2.38883 15.9608 2.56531 15.68 2.8455L5.17995 13.3455C4.93512 13.5902 4.76835 13.902 4.70072 14.2414C4.63309 14.5809 4.66765 14.9328 4.80003 15.2526C4.9324 15.5724 5.15664 15.8458 5.4444 16.0382C5.73215 16.2305 6.07049 16.3333 6.41662 16.3333H11.0856C11.1788 16.3335 11.2706 16.3559 11.3533 16.3988C11.4361 16.4417 11.5073 16.5038 11.5611 16.5798C11.6149 16.6559 11.6497 16.7438 11.6626 16.8361C11.6755 16.9284 11.6661 17.0224 11.6351 17.1103L9.43362 23.3333C9.30156 23.7075 9.30061 24.1155 9.43091 24.4903C9.56121 24.8652 9.81503 25.1846 10.1507 25.3962C10.4864 25.6078 10.8841 25.699 11.2785 25.6549C11.6728 25.6107 12.0405 25.4339 12.3211 25.1533L22.8211 14.6533C23.0656 14.4085 23.2321 14.0967 23.2994 13.7574C23.3668 13.418 23.332 13.0663 23.1996 12.7466C23.0671 12.427 22.8428 12.1538 22.5552 11.9616C22.2675 11.7694 21.9293 11.6667 21.5833 11.6667H16.9201C16.8267 11.6668 16.7346 11.6445 16.6516 11.6016C16.5686 11.5587 16.4971 11.4966 16.4431 11.4203C16.3892 11.344 16.3543 11.2559 16.3415 11.1634C16.3287 11.0708 16.3382 10.9766 16.3695 10.8885L18.5663 4.66666Z"/></clipPath>
+                        <g clip-path="url(#boltShape)">
+                          <rect class="bolt-base" width="28" height="28"/>
+                          <rect class="bolt-level" width="28" height="28"/>
+                        </g>
+                      </svg>
+                      <div class="charge-pct" id="chargePct">84<span>%</span></div>
+                    </div>
+                  </section>
+
+                  <!-- 蓝牙、防丢都是长按开关：关 = 灰色，开 = 蓝色，.cv-live 是开着时轻轻闪动的部分
+                       蓝牙标志按 Lucide 的 bluetooth 缩到 78%，两边加信号波；防丢照着苹果「查找」的样子画成单色：圆环 + 向上的光束 + 圆点 -->
+                  <section class="cv" id="cvBt" aria-label="蓝牙">
+                    <svg class="cv-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="m8.1 8.1 7.8 7.8-3.9 3.9V4.2l3.9 3.9-7.8 7.8"/>
+                      <path class="cv-live" d="M19.8 5.75a10 10 0 0 1 0 12.5M4.2 18.25a10 10 0 0 1 0-12.5"/>
+                    </svg>
+                    <div class="cv-title" id="btTitle">蓝牙已关闭</div>
+                    <div class="cv-status" id="btStatus">长按开启</div>
+                  </section>
+
+                  <section class="cv" id="cvFind" aria-label="防丢">
+                    <svg class="cv-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <circle cx="12" cy="12" r="11"/>
+                      <circle cx="12" cy="12" r="10.4" fill="currentColor" fill-opacity=".2" stroke="none"/>
+                      <path class="cv-live" fill="currentColor" stroke="none" d="M12 12L6.03 3.48A10.4 10.4 0 0 1 17.97 3.48Z"/>
+                      <circle cx="12" cy="12" r="3" fill="currentColor" stroke="#000" stroke-width="1.3"/>
+                    </svg>
+                    <div class="cv-title" id="findTitle">防丢已关闭</div>
+                    <div class="cv-status" id="findStatus">长按开启</div>
+                  </section>
+
+                  <section class="cv cv-sn" aria-label="SN 码 1289121JSKA12">
+                    <div class="sn-label">SN</div>
+                    <div class="sn-code">1289121<br>JSKA12</div>
+                  </section>
+                </div>
+                <div class="page-dots" id="chargeDots"><i class="on"></i><i></i><i></i><i></i></div>
+              </div>
+
+              <!-- 覆盖层：未连接电源（请先连接电源线后绑定手机） -->
+              <div class="overlay ov-power" id="ovPower">
+                <svg class="power-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                     stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <!-- 左下是插头，右上是插座，沿斜线相向移动；插脚进入插座的部分用跟着插座走的裁剪区藏掉 -->
+                  <clipPath id="plugClip"><path d="M-12 -18 36 30V60H-60V-18Z"/></clipPath>
+                  <g class="pw-plug">
+                    <path d="m2 22 3-3"/>
+                    <path d="M6.3 20.3a2.4 2.4 0 0 0 3.4 0L12 18l-6-6-2.3 2.3a2.4 2.4 0 0 0 0 3.4Z"/>
+                  </g>
+                  <g class="pw-socket">
+                    <g clip-path="url(#plugClip)"><g class="pw-pins">
+                      <path d="M7.5 13.5 10 11"/>
+                      <path d="M10.5 16.5 13 14"/>
+                    </g></g>
+                    <path d="m19 5 3-3"/>
+                    <path d="m12 6 6 6 2.3-2.3a2.4 2.4 0 0 0 0-3.4l-2.6-2.6a2.4 2.4 0 0 0-3.4 0Z"/>
+                  </g>
+                </svg>
+                <div class="msg-2 power-text">请连接电源线<span>再绑定手机</span></div>
+              </div>
+
+              <!-- 覆盖层：低电量提示（电量 <20%，提示页显示当前电量与“电池电量低”） -->
+              <div class="overlay ov-lowbat" id="ovLowBat" role="alert" aria-label="电池电量低">
+                <div class="lowbat-center">
+                  <svg class="lowbat-ic" viewBox="0 0 28 28" fill="currentColor" aria-hidden="true">
+                    <path d="M16.5935 1.18585C17.2505 1.11281 17.9131 1.26492 18.4722 1.61765C19.0314 1.97043 19.4539 2.50277 19.6708 3.12725C19.8607 3.67383 19.884 4.26274 19.7392 4.81915L19.6663 5.05499L17.7442 10.4998H21.5837L21.7991 10.5078C22.2998 10.545 22.7843 10.7117 23.2038 10.992C23.683 11.3123 24.0564 11.7675 24.2771 12.2999C24.4979 12.8327 24.5557 13.4194 24.4434 13.985C24.3311 14.5503 24.0542 15.0697 23.647 15.4775L13.1459 25.9787C12.6783 26.4461 12.0655 26.7402 11.4084 26.8138C10.7512 26.8873 10.0881 26.7358 9.52856 26.3831C8.96912 26.0305 8.54601 25.4981 8.32885 24.8735C8.11168 24.2488 8.11331 23.5683 8.33341 22.9446L10.26 17.4998H6.41593C5.83922 17.4996 5.27525 17.3281 4.79581 17.0076C4.3164 16.687 3.94313 16.2314 3.72257 15.6985C3.50197 15.1655 3.44354 14.5792 3.55622 14.0135C3.66894 13.4477 3.94684 12.9276 4.35489 12.5198H4.35603L14.856 2.01983C15.3239 1.55294 15.9366 1.25897 16.5935 1.18585ZM16.8521 3.50437C16.7207 3.51898 16.5982 3.57847 16.5046 3.67185L16.5035 3.67071L6.00463 14.1707C5.92308 14.2522 5.86768 14.3561 5.84512 14.4692C5.82258 14.5824 5.83404 14.6998 5.87817 14.8064C5.92226 14.9129 5.99658 15.0044 6.09236 15.0685C6.18827 15.1326 6.30169 15.1665 6.41706 15.1665H11.0871C11.2967 15.1667 11.5038 15.205 11.699 15.2781L11.8904 15.3636L12.0692 15.4695C12.2418 15.5869 12.3924 15.7346 12.5136 15.9059C12.675 16.1341 12.7792 16.3981 12.8178 16.6749C12.8564 16.9518 12.8285 17.2339 12.7358 17.4975L12.7346 17.4998L10.5334 23.7228C10.4899 23.8471 10.4902 23.9823 10.5334 24.1067C10.5768 24.2315 10.661 24.3381 10.7727 24.4087C10.8846 24.4792 11.0173 24.5099 11.1487 24.4953C11.2801 24.4805 11.4026 24.4213 11.4962 24.3278L21.9962 13.8289L22.052 13.764C22.1031 13.695 22.1388 13.6153 22.1557 13.5304C22.1781 13.4173 22.1657 13.2997 22.1215 13.1932C22.0773 13.0867 22.0031 12.9951 21.9073 12.9311C21.8114 12.8671 21.6979 12.8332 21.5826 12.8331H16.9205V12.832C16.6407 12.8322 16.3647 12.7667 16.1161 12.6383C15.8671 12.5097 15.6525 12.3225 15.4906 12.0937C15.3289 11.8651 15.2249 11.6009 15.1864 11.3235C15.148 11.0459 15.176 10.7629 15.2696 10.4987L17.4662 4.27797L17.4913 4.1834C17.508 4.08667 17.4999 3.98661 17.4674 3.89288C17.424 3.76797 17.3388 3.66151 17.227 3.59096C17.1153 3.52062 16.9833 3.4899 16.8521 3.50437Z"/>
+                  </svg>
+                  <div class="lowbat-pct" id="lowBatPct">10<span>%</span></div>
+                  <div class="lowbat-label">电池电量低</div>
+                </div>
+              </div>
+
+              <!-- 覆盖层：低电关机（沿用低电量页排版：空电池 + 红色电量 + 即将关机 → 3 秒后黑屏关机） -->
+              <div class="overlay ov-shutdown" id="ovShutdown" role="alert" aria-label="电量耗尽，即将关机">
+                <div class="lowbat-center shutdown-center">
+                  <svg class="lowbat-ic shutdown-bat" viewBox="0 0 24 24" fill="none"
+                       stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <rect x="2" y="7" width="17" height="10" rx="2.4"/>
+                    <path d="M22 10.5v3"/>
+                    <rect class="shutdown-bat-level" x="4.6" y="9.6" width="1.6" height="4.8" rx=".8" fill="currentColor" stroke="none"/>
+                  </svg>
+                  <div class="lowbat-pct" id="shutdownPct">1<span>%</span></div>
+                  <div class="lowbat-label">即将关机</div>
+                </div>
+              </div>
+
+              <!-- 覆盖层：UV 调时长（长按弹出，左右滑 ±10 秒，点击开始，再长按退出）；和 UV 页同一排版，图标不转 = 还没开始 -->
+              <div class="overlay ov-uvadj" id="ovUvAdjust" role="dialog" aria-label="UV 时长调整">
+                <div class="uv-stage">
+                  <div class="uv-core">
+                      <svg class="uv-ic" viewBox="0 0 52 52" fill="none" stroke="currentColor" stroke-width="4.333" stroke-linecap="round" aria-hidden="true">
+                        <circle cx="26" cy="26" r="8.233"/>
+                        <path d="M26 9.967V4.767" transform="rotate(0 26 26)"/><path d="M26 10.065V4.859" transform="rotate(45 26 26)"/><path d="M26 9.967V4.767" transform="rotate(90 26 26)"/><path d="M26 10.065V4.859" transform="rotate(135 26 26)"/><path d="M26 9.967V4.767" transform="rotate(180 26 26)"/><path d="M26 10.065V4.859" transform="rotate(225 26 26)"/><path d="M26 9.967V4.767" transform="rotate(270 26 26)"/><path d="M26 10.065V4.859" transform="rotate(315 26 26)"/>
+                      </svg>
+                      <div class="uv-sec" id="uvAdjustValue"><i id="uvAdjustSec">60</i><span>s</span></div>
+                  </div>
+                </div>
+                <div class="uv-status">点击开始</div>
+              </div>
+
+              <!-- 覆盖层：喝水提醒（默认「小蓝喝水」，旧的水面等动效保留备用） -->
+              <div class="overlay ov-remind" id="ovRemind">
+                <div class="remind-scene" id="remindScene" data-anim="pet">
+
+                  <!-- 默认 · 杯宠喝水：打招呼 → 水杯弹出 → 端起来眯眼喝 → 放下冒爱心（JS 驱动，见 app.js「提醒：杯宠喝水」） -->
+                  <div class="ra ra-pet">
+                    <svg class="ra-art" viewBox="0 0 240 480" aria-hidden="true">
+                      <defs>
+                        <linearGradient id="pdBlue" gradientUnits="userSpaceOnUse" x1="-72" y1="0" x2="72" y2="0">
+                          <stop class="pet-a" offset="0"/><stop class="pet-b" offset="1"/>
+                        </linearGradient>
+                        <linearGradient id="pdWater" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="58" y2="0">
+                          <stop offset="0" stop-color="#35C5FF"/><stop offset="1" stop-color="#55D6FF"/>
+                        </linearGradient>
+                        <clipPath id="pdBall"><circle r="72"/></clipPath>
+                        <clipPath id="pdCupIn"><path d="M1 0L7 62Q8 70 16 70H42Q50 70 51 62L57 0Z"/></clipPath>
+                      </defs>
+                      <!-- 打招呼：身体两侧的波纹 -->
+                      <path class="pd-wave" d="M-66.8 -27A72 72 0 0 0 -66.8 27M66.8 -27A72 72 0 0 1 66.8 27"/>
+                      <path class="pd-wave" d="M-66.8 -27A72 72 0 0 0 -66.8 27M66.8 -27A72 72 0 0 1 66.8 27"/>
+                      <g id="pdBody">
+                        <g class="pet-back"></g>
+                        <circle r="72" fill="url(#pdBlue)"/>
+                        <g class="pet-front"></g>
+                        <g clip-path="url(#pdBall)">
+                          <g class="pet-face"></g>
+                          <g id="pdEyeL"><g id="pdEyeMatL"><rect x="-6.696" y="-14.832" width="13.392" height="29.664" rx="6.696"/></g><path class="pd-joy" d="M-10 4.5Q0 -9 10 4.5"/></g>
+                          <g id="pdEyeR"><g id="pdEyeMatR"><rect x="-6.696" y="-14.832" width="13.392" height="29.664" rx="6.696"/></g><path class="pd-joy" d="M-10 4.5Q0 -9 10 4.5"/></g>
+                        </g>
+                      </g>
+                      <path class="pd-heart" d="M0 -2.5c-2.4-4-8-2.4-8 1.6 0 3.2 8 8 8 8s8-4.8 8-8c0-4-5.6-5.6-8-1.6Z"/>
+                      <path class="pd-heart" d="M0 -2.5c-2.4-4-8-2.4-8 1.6 0 3.2 8 8 8 8s8-4.8 8-8c0-4-5.6-5.6-8-1.6Z"/>
+                      <!-- 弹出杯子时的小亮线、喝水时嘴边的小水珠 -->
+                      <line class="pd-spark"/><line class="pd-spark"/><line class="pd-spark"/>
+                      <g id="pdCup">
+                        <path class="pd-gap" d="M1 0L7 62Q8 70 16 70H42Q50 70 51 62L57 0Z"/>
+                        <g clip-path="url(#pdCupIn)"><g id="pdLevel"><path id="pdSurf" fill="url(#pdWater)"/></g></g>
+                        <path class="pd-glass" d="M1 0L7 62Q8 70 16 70H42Q50 70 51 62L57 0Z"/>
+                      </g>
+                      <circle class="pd-drop"/><circle class="pd-drop"/><circle class="pd-drop"/><circle class="pd-drop"/>
+                    </svg>
+                    <div class="ra-title pd-title">该喝水啦</div>
+                  </div>
+
+                  <!-- 0 · 水位下降：保温杯没有吸管，只有水面轻晃、水位下降 -->
+                  <div class="ra ra-suction">
+                    <svg class="ra-art" viewBox="0 0 240 480" aria-hidden="true">
+                      <defs>
+                        <linearGradient id="lsWater" x1="0" y1="0" x2="0" y2="1">
+                          <stop offset="0" stop-color="#D6F8FF" stop-opacity=".92"/><stop offset=".18" stop-color="#8CE0FF" stop-opacity=".88"/><stop offset=".55" stop-color="#2E9EF5" stop-opacity=".8"/><stop offset="1" stop-color="#0451A8" stop-opacity=".9"/>
+                        </linearGradient>
+                      </defs>
+
+                      <g class="ls-sway">
+                        <g class="ls-liquid">
+                          <path class="ls-water" d="M-24 226Q40 222 100 224T240 226T300 226L300 500L-24 500Z"/>
+                          <path class="ls-surface" d="M-24 226Q40 222 100 224T240 226T300 226"/>
+                          <!-- 水面下一条柔和的反光带，跟着水面一起起伏，替代原来的光斑圆和气泡 -->
+                          <path class="ls-sheen" d="M-24 238Q40 234 100 236T240 238T300 238"/>
+                        </g>
+                      </g>
+                    </svg>
+                    <div class="ls-scrim"></div>
+                    <div class="ra-title">DRINKING</div>
+                  </div>
+
+                  <!-- 0 · 吸管杯：弯吸管伸出画面，水位三口下降；几颗水珠落下续满 -->
+                  <div class="ra ra-straw">
+                    <div class="ra-aura" style="top:200px"></div>
+                    <svg class="ra-art" viewBox="0 0 240 480" aria-hidden="true">
+                      <defs>
+                        <clipPath id="sgClip">
+                          <path d="M82 150L86 264q1 16 18 16h32q17 0 18-16l4-114z"/>
+                        </clipPath>
+                        <linearGradient id="sgWater" x1="0" y1="0" x2="0" y2="1">
+                          <stop offset="0" stop-color="#A8ECFF" stop-opacity=".78"/><stop offset="1" stop-color="#0A84FF" stop-opacity=".55"/>
+                        </linearGradient>
+                      </defs>
+
+                      <ellipse class="sg-shadow" cx="120" cy="294" rx="46" ry="6"/>
+
+                      <g>
+                        <!-- 杯身 -->
+                        <g>
+                          <path class="sg-glass" d="M82 150L86 264q1 16 18 16h32q17 0 18-16l4-114z"/>
+                          <ellipse class="sg-rim" cx="120" cy="150" rx="38" ry="6"/>
+                          <g clip-path="url(#sgClip)">
+                            <g class="sg-liquid">
+                              <g class="sg-drift">
+                                <path d="M68 190q9-4 18 0t18 0t18 0t18 0t18 0t18 0v130H68z" fill="url(#sgWater)"/>
+                                <path d="M68 190q9-4 18 0t18 0t18 0t18 0t18 0t18 0" fill="none" stroke="#D9F7FF" stroke-width="2.2"/>
+                              </g>
+                              <circle class="sg-bub" cx="104" cy="252" r="2.4"/>
+                              <circle class="sg-bub b2" cx="132" cy="258" r="1.8"/>
+                            </g>
+                            <path class="sg-gloss" d="M93 160c-1 24-1 60 0 88 4 2 7 2 11 0-1-28-1-64 0-88-3-2-8-2-11 0z"/>
+                          </g>
+                        </g>
+
+                        <!-- 弯吸管 -->
+                        <g>
+                          <path class="sg-straw-edge" d="M128 262L140 200Q142 190 152 188L206 -10"/>
+                          <path class="sg-straw-core" d="M128 262L140 200Q142 190 152 188L206 -10"/>
+                          <path class="sg-straw-hi" d="M124 260L136 200"/>
+                          <circle class="sg-straw-bub" cx="129" cy="258" r="2"/>
+                          <circle class="sg-straw-bub b2" cx="129" cy="258" r="1.6"/>
+                          <circle class="sg-straw-bub b3" cx="129" cy="258" r="1.4"/>
+                        </g>
+
+                        <!-- 续杯水珠 -->
+                        <g class="sg-refill">
+                          <circle class="sg-refill-drop" cx="100" cy="88" r="2.2"/>
+                          <circle class="sg-refill-drop d2" cx="105" cy="84" r="1.8"/>
+                          <circle class="sg-refill-drop d3" cx="96" cy="92" r="1.6"/>
+                        </g>
+
+                        <circle class="sg-drop" cx="148" cy="200" r="2.4"/>
+                      </g>
+                    </svg>
+                    <div class="ra-title">DRINKING</div>
+                  </div>
+
+                  <!-- A · 水滴灌注：细描边水滴 → 水位上涨 → 满水发光 → 排空 -->
+                  <div class="ra ra-fill">
+                    <div class="ra-aura rf-aura" style="top:200px"></div>
+                    <svg class="ra-art" viewBox="0 0 240 480" aria-hidden="true">
+                      <defs>
+                        <clipPath id="rfClip">
+                          <path d="M12 2.6C12 2.6 5.5 10.1 5.5 14.8a6.5 6.5 0 0 0 13 0C18.5 10.1 12 2.6 12 2.6z"/>
+                        </clipPath>
+                        <!-- 与首页小机器人同一组蓝色渐变 -->
+                        <linearGradient id="rfGrad" x1="0" y1="0" x2="1" y2="1">
+                          <stop offset="0" stop-color="#6EC0F6"/><stop offset="1" stop-color="#3585F8"/>
+                        </linearGradient>
+                        <radialGradient id="rfShineGrad" cx=".5" cy=".5" r=".5">
+                          <stop offset="0" stop-color="#fff" stop-opacity=".5"/><stop offset="1" stop-color="#fff" stop-opacity="0"/>
+                        </radialGradient>
+                      </defs>
+                      <g transform="translate(55.2 126) scale(5.4)">
+                        <path class="rf-body" d="M12 2.6C12 2.6 5.5 10.1 5.5 14.8a6.5 6.5 0 0 0 13 0C18.5 10.1 12 2.6 12 2.6z"/>
+                        <g clip-path="url(#rfClip)">
+                          <g class="rf-liquid">
+                            <g class="rf-drift">
+                              <path d="M-24 0q3-1.1 6 0t6 0t6 0t6 0t6 0t6 0t6 0t6 0t6 0t6 0t6 0t6 0v30h-72z" fill="url(#rfGrad)"/>
+                              <path d="M-24 0q3-1.1 6 0t6 0t6 0t6 0t6 0t6 0t6 0t6 0t6 0t6 0t6 0t6 0" fill="none" stroke="#D6F2FF" stroke-width=".5" opacity=".85"/>
+                            </g>
+                          </g>
+                          <g class="rf-shine">
+                            <ellipse cx="8" cy="12" rx="2.4" ry="6" fill="url(#rfShineGrad)" transform="rotate(32 8 12)"/>
+                          </g>
+                        </g>
+                        <path class="rf-outline" d="M12 2.6C12 2.6 5.5 10.1 5.5 14.8a6.5 6.5 0 0 0 13 0C18.5 10.1 12 2.6 12 2.6z"/>
+                      </g>
+                    </svg>
+                    <div class="ra-title">DRINKING</div>
+                  </div>
+
+                  <!-- B · 滴水涟漪：大水滴常驻，小水珠从底部脱出落入水面 -->
+                  <div class="ra ra-drip">
+                    <div class="ra-aura" style="top:212px"></div>
+                    <svg class="ra-art" viewBox="0 0 240 480" aria-hidden="true">
+                      <defs>
+                        <linearGradient id="rdGrad" x1="0" y1="0" x2="0" y2="1">
+                          <stop offset="0" stop-color="#8CE0FF"/><stop offset="1" stop-color="#0A84FF"/>
+                        </linearGradient>
+                        <radialGradient id="rdShine" cx=".32" cy=".28" r=".5">
+                          <stop offset="0" stop-color="#fff" stop-opacity=".75"/><stop offset="1" stop-color="#fff" stop-opacity="0"/>
+                        </radialGradient>
+                      </defs>
+                      <ellipse class="rd-water" cx="120" cy="286" rx="64" ry="8.5"/>
+                      <ellipse class="rd-water-2" cx="120" cy="286" rx="96" ry="14"/>
+                      <ellipse class="rd-glowring" cx="120" cy="286" rx="15" ry="4"/>
+                      <ellipse class="rd-ring r1" cx="120" cy="286" rx="15" ry="4"/>
+                      <ellipse class="rd-ring r2" cx="120" cy="286" rx="15" ry="4"/>
+                      <ellipse class="rd-ring r3" cx="120" cy="286" rx="15" ry="4"/>
+                      <g transform="translate(84 160) scale(3)">
+                        <g class="rd-float">
+                          <path d="M12 2.6C12 2.6 5.5 10.1 5.5 14.8a6.5 6.5 0 0 0 13 0C18.5 10.1 12 2.6 12 2.6z" fill="url(#rdGrad)"/>
+                          <ellipse cx="9.4" cy="13.2" rx="2.1" ry="3.1" fill="url(#rdShine)" transform="rotate(-24 9.4 13.2)"/>
+                        </g>
+                      </g>
+                      <circle class="rd-bead" cx="120" cy="219" r="5"/>
+                      <circle class="rd-splash s1" cx="114" cy="278" r="2.4"/>
+                      <circle class="rd-splash s2" cx="127" cy="278" r="2"/>
+                    </svg>
+                    <div class="ra-title">DRINKING</div>
+                  </div>
+
+                  <!-- C · 呼吸脉冲：实心水滴 + 三圈错相声呐波，最克制省电 -->
+                  <div class="ra ra-pulse">
+                    <div class="ra-aura" style="top:202px"></div>
+                    <svg class="ra-art" viewBox="0 0 240 480" aria-hidden="true">
+                      <defs>
+                        <linearGradient id="rpGrad" x1="0" y1="0" x2="0" y2="1">
+                          <stop offset="0" stop-color="#8CE0FF"/><stop offset="1" stop-color="#0A84FF"/>
+                        </linearGradient>
+                        <radialGradient id="rpShine" cx=".3" cy=".26" r=".5">
+                          <stop offset="0" stop-color="#fff" stop-opacity=".8"/><stop offset="1" stop-color="#fff" stop-opacity="0"/>
+                        </radialGradient>
+                      </defs>
+                      <ellipse class="rp-ring g" cx="120" cy="202" rx="26" ry="26"/>
+                      <ellipse class="rp-ring r1" cx="120" cy="202" rx="26" ry="26"/>
+                      <ellipse class="rp-ring r2" cx="120" cy="202" rx="26" ry="26"/>
+                      <ellipse class="rp-ring r3" cx="120" cy="202" rx="26" ry="26"/>
+                      <g transform="translate(88 170) scale(2.6667)">
+                        <g class="rp-drop">
+                          <path d="M12 2.6C12 2.6 5.5 10.1 5.5 14.8a6.5 6.5 0 0 0 13 0C18.5 10.1 12 2.6 12 2.6z" fill="url(#rpGrad)"/>
+                          <ellipse cx="9.4" cy="13.2" rx="2.1" ry="3.1" fill="url(#rpShine)" transform="rotate(-24 9.4 13.2)"/>
+                        </g>
+                      </g>
+                    </svg>
+                    <div class="ra-title">DRINKING</div>
+                  </div>
+
+                </div>
+              </div>
+
+              <!-- 覆盖层：纯黑息屏（无任何显示） -->
+              <div class="overlay ov-sleep" id="ovSleep"></div>
+
+              <!-- 覆盖层：两步解锁（长按蓄能圆环 → 右滑解锁） -->
+              <div class="overlay ov-lock" id="ovLock">
+                <div class="lock-orb-wrap">
+                  <svg class="lock-svg" viewBox="0 0 176 176">
+                    <defs>
+                      <linearGradient id="wlGrad" x1="127.5%" y1="-27.5%" x2="0%" y2="100%">
+                        <stop offset="0%" stop-color="#8CE0FF"/>
+                        <stop offset="100%" stop-color="#0A84FF"/>
+                      </linearGradient>
+                    </defs>
+                    <circle class="lock-track" cx="88" cy="88" r="80"/>
+                    <circle class="lock-progress" id="lockCircle" cx="88" cy="88" r="80"
+                            stroke="url(#wlGrad)" stroke-dasharray="502.66" stroke-dashoffset="502.66"/>
+                  </svg>
+                  <div class="lock-core">
+                    <svg class="lock-ic closed" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                      <rect x="3" y="10" width="18" height="12" rx="2"/>
+                      <path d="M7 10V7a5 5 0 0 1 10 0v3"/>
+                      <circle cx="12" cy="16" r="2.1" fill="currentColor" stroke="none"/>
+                    </svg>
+                    <svg class="lock-ic opened" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                      <rect x="3" y="10" width="18" height="12" rx="2"/>
+                      <path d="M7 10V7a5 5 0 0 1 9.33-2.5"/>
+                      <circle cx="12" cy="16" r="2.1" fill="currentColor" stroke="none"/>
+                    </svg>
+                    <div class="lock-anim" id="lockAnim"></div>
+                  </div>
+                </div>
+                <div class="lock-freed" aria-hidden="true">已解锁</div>
+
+                <!-- 第一步：长按解锁 / 第二步：右滑解锁 -->
+                <div class="lock-step-hold" id="lockStepHold">长按解锁</div>
+                <div class="lock-step-swipe" id="lockStepSwipe">
+                  <span class="swipe-chevrons" aria-hidden="true">
+                    <svg viewBox="0 0 13 22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3.3 3.2L9.3 11l-6 7.8"/></svg>
+                    <svg viewBox="0 0 13 22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3.3 3.2L9.3 11l-6 7.8"/></svg>
+                    <svg viewBox="0 0 13 22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3.3 3.2L9.3 11l-6 7.8"/></svg>
+                  </span>
+                </div>
+              </div>
+
+              <!-- 全屏居中大图标瞬时反馈（替代小提示条，0.9" 清晰可读） -->
+              <!-- 状态灯环：首页 / 水温只显示锁和 UV，绿 = 锁好，红 = 未锁；UV 只有锁好才能运行，运行时绿、紫每 5 秒切换一次。饮水页 = 今日进度。黄 = 充电，画在充电页里；息屏时不显示 -->
+              <div class="edge-ring" id="edgeRing" data-mode="off" aria-hidden="true">
+                <svg class="edge-layer edge-lid" viewBox="0 0 240 480"><path pathLength="100" d="M120 4 H210 A26 26 0 0 1 236 30 V450 A26 26 0 0 1 210 476 H30 A26 26 0 0 1 4 450 V30 A26 26 0 0 1 30 4 H120 Z"/></svg>
+                <svg class="edge-layer edge-uv" viewBox="0 0 240 480"><path pathLength="100" d="M120 4 H210 A26 26 0 0 1 236 30 V450 A26 26 0 0 1 210 476 H30 A26 26 0 0 1 4 450 V30 A26 26 0 0 1 30 4 H120 Z"/></svg>
+                <!-- 进度：长按蓄力、今日饮水，和充电一样从 12 点顺时针沿边走 -->
+                <svg class="edge-layer edge-run" viewBox="0 0 240 480">
+                  <linearGradient id="edgeBlue" x1="100%" y1="0%" x2="0%" y2="100%"><stop offset="0%" stop-color="#8CE0FF"/><stop offset="100%" stop-color="#0A84FF"/></linearGradient>
+                  <path class="edge-run-track" d="M120 4 H210 A26 26 0 0 1 236 30 V450 A26 26 0 0 1 210 476 H30 A26 26 0 0 1 4 450 V30 A26 26 0 0 1 30 4 H120 Z"/>
+                  <path class="edge-run-line" id="edgeRunLine" pathLength="100" d="M120 4 H210 A26 26 0 0 1 236 30 V450 A26 26 0 0 1 210 476 H30 A26 26 0 0 1 4 450 V30 A26 26 0 0 1 30 4 H120 Z"/>
+                </svg>
+              </div>
+
+              <div class="hud-flash" id="hudFlash" aria-live="polite">
+                <div class="hud-icon" id="hudIcon"></div>
+                <div class="hud-text" id="hudText"></div>
+              </div>
+            </div><!-- /oled -->
+          </div><!-- /oled-frame -->
+        </div>
+
+        <!-- 屏幕下方：极细无显示电容触摸条（纯物理凹槽，无任何发光/显示） -->
+        <div class="touch-strip" id="touchStrip" aria-label="杯盖电容触摸条">
+          <div class="ts-groove" id="tsTrack"></div>
+        </div>
+      </div><!-- /lid-shell -->
+
+      <!-- 规格纸签名：屏幕实际尺寸标注 -->
+      <div class="dim dim-w" aria-hidden="true"><i></i><span>10.2 mm</span></div>
+      <div class="dim dim-h" aria-hidden="true"><i></i><span>20.4 mm</span></div>
+      </div><!-- /device -->
+    </div><!-- /focus-scene -->
+
+    <!-- ===== 模式 B：实机立体 · 0.9" 1:2 比例 + 真 3D 凸出杯盖 ===== -->
+    <div class="lid3d-scene" id="lid3dScene">
+      <div class="viewport-3d" id="viewport3d">
+        <div class="bottle-rig" id="bottleRig">
+          <!-- 圆柱形瓶盖 + 瓶颈 + 上半瓶身（不随 rotateY 扁平化，动态光影随角度偏移） -->
+          <div class="cyl-assembly" id="cylAssembly">
+            <div class="cyl-lid">
+              <div class="cyl-lid-top"></div>
+              <div class="cyl-lid-seam"></div>
+              <div class="cyl-lid-spec" id="lidSpec"></div>
+            </div>
+            <div class="cyl-neck">
+              <div class="cyl-neck-spec" id="neckSpec"></div>
+            </div>
+            <div class="cyl-body">
+              <div class="cyl-body-spec" id="bodySpec"></div>
+            </div>
+          </div>
+
+          <!-- 真 3D 旋转层：凸出于圆柱杯盖表面的 0.9" 屏幕模组（高度与瓶盖齐平） -->
+          <div class="pivot-3d" id="pivot3d">
+            <div class="module-shadow" id="moduleShadow"></div>
+
+            <!-- 3D 挤出屏幕模组盒：宽 72px × 高 132px（内屏 54×108 = 1:2，高度与 132px 瓶盖完全一致），凸出厚度 22px -->
+            <div class="screen-pod" id="screenPod">
+              <div class="pod-face pod-front">
+                <div class="pod-screen-slot" id="podMount"></div>
+                <div class="pod-glass-glare"></div>
+              </div>
+              <div class="pod-face pod-back"></div>
+              <div class="pod-face pod-left"></div>
+              <div class="pod-face pod-right"></div>
+              <div class="pod-face pod-top"></div>
+              <div class="pod-face pod-bottom"></div>
+            </div>
+
+            <!-- 圆柱表面的无显示极细电容触摸条（纯物理凹槽） -->
+            <div class="lid-touch-strip" id="lidTouchStrip" aria-label="杯盖电容触摸条"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 3D 画布左上角的旋转控制 -->
+      <div class="rot-bar">
+        <div class="rot-ctrl">
+          <span class="rot-label">旋转</span>
+          <input type="range" class="rot-slider" id="rotSlider" min="-70" max="70" value="0" aria-label="旋转角度">
+          <output id="rotOut">0°</output>
+          <button class="rot-reset" id="rotReset">回正</button>
+        </div>
+      </div>
+    </div>
+    <footer class="stage-foot">
+      <span><kbd>←</kbd><kbd>→</kbd> 切换视图</span>
+      <span><kbd>空格</kbd> 轻点</span>
+      <span><kbd>H</kbd> 长按</span>
+    </footer>
+  </main>
+
+  <!-- ===================== 场景模拟 ===================== -->
+  <aside class="inspector">
+    <header class="ins-head">
+      <h2>演示控制</h2>
+      <p>所有触发都会即时显示在 0.9″ 屏上</p>
+    </header>
+
+    <!-- 杯盖 -->
+    <section class="ins-group">
+      <div class="ins-row">
+        <h3 class="ins-title">杯盖状态</h3>
+        <output class="ins-val" id="simLidVal">已盖好</output>
+      </div>
+      <div class="seg lid-seg" id="lidSeg">
+        <button data-lid="closed" class="on">已盖好</button>
+        <button data-lid="loose">未盖好</button>
+      </div>
+      <div class="seg lock-seg" id="lidLockSeg">
+        <button data-locked="1">锁定</button>
+        <button data-locked="0" class="on">开锁</button>
+      </div>
+      <p class="ins-hint">已盖好：点「锁定 / 开锁」，屏幕全屏提示「已锁定 / 已开锁」约 2 秒，之后首页、水温页边缘保持绿色 / 红色。开锁会自动关闭 UV。未盖好：下次开锁先提示杯盖页，可在杯盖页长按触摸条（或按 H）锁定 / 开锁</p>
+    </section>
+
+    <!-- 杯宠造型（圆球 / 小猫 / 小狗）：按钮由 app.js 的 PET_LOOKS 生成；颜色跟着水温变 -->
+    <section class="ins-group">
+      <div class="ins-row">
+        <h3 class="ins-title" id="petShapeLabel">杯宠造型</h3>
+        <output class="ins-val pet-shape-val" id="petShapeVal">圆球</output>
+      </div>
+      <div class="pet-swatches" id="petSwatches" role="group" aria-labelledby="petShapeLabel"></div>
+      <p class="ins-hint">颜色跟着水温变：15° 及以下蓝色，16–55° 绿色，56–74° 橙色，75° 起红色并冒汗</p>
+    </section>
+
+    <!-- 水温 -->
+    <section class="ins-group">
+      <div class="ins-row">
+        <h3 class="ins-title" id="tempLabel">水温</h3>
+        <output class="ins-val" id="simTempVal" for="tempSlider" data-zone="warm">45<span class="u">°C</span></output>
+      </div>
+      <input type="range" class="temp-slider" id="tempSlider" min="4" max="100" value="45" aria-labelledby="tempLabel">
+      <div class="preset-row">
+        <button data-temp="8">冰水 <span class="n">8°</span></button>
+        <button data-temp="45" class="on">适宜 <span class="n">45°</span></button>
+        <button data-temp="66">温热 <span class="n">66°</span></button>
+        <button data-temp="88">烫口 <span class="n">88°</span></button>
+      </div>
+    </section>
+
+    <!-- 场景触发 -->
+    <section class="ins-group">
+      <h3 class="ins-title">场景触发</h3>
+      <div class="action-grid">
+        <button class="act-btn primary" id="btnSip">
+          <svg class="ic" aria-hidden="true"><use href="#i-drop"/></svg>
+          <span>喝一口 <span class="n">随机</span></span>
+        </button>
+        <button class="act-btn" id="btnRemind">
+          <svg class="ic" aria-hidden="true"><use href="#i-bell"/></svg>
+          <span>喝水提醒</span>
+        </button>
+        <button class="act-btn" id="btnCharge">
+          <svg class="ic" aria-hidden="true"><use href="#i-zap"/></svg>
+          <span>充电态</span>
+        </button>
+        <button class="act-btn" id="btnWireless">
+          <svg class="ic" aria-hidden="true"><use href="#i-zap"/></svg>
+          <span>无线充电 <span class="n">倒置</span></span>
+        </button>
+        <button class="act-btn" id="btnSleep">
+          <svg class="ic" aria-hidden="true"><use href="#i-moon"/></svg>
+          <span>息屏 / 唤醒</span>
+        </button>
+      </div>
+      <div class="seg charge-seg" id="chargeSeg" aria-label="充电时的页面" hidden>
+        <button class="on">充电</button>
+        <button>蓝牙</button>
+        <button>防丢</button>
+        <button>SN 码</button>
+      </div>
+    </section>
+
+    <!-- 视图 -->
+    <section class="ins-group">
+      <h3 class="ins-title">视图</h3>
+      <div class="seg" id="pageSeg">
+        <button data-page="0" class="on">杯盖</button>
+        <button data-page="1">首页</button>
+        <button data-page="2">水温</button>
+        <button data-page="3">饮水</button>
+        <button data-page="4">UV</button>
+      </div>
+    </section>
+
+    <!-- 设备状态 -->
+    <section class="ins-group">
+      <h3 class="ins-title">设备状态</h3>
+      <div class="action-grid">
+        <button class="act-btn" id="btnPower">
+          <svg class="ic" aria-hidden="true"><use href="#i-plug"/></svg>
+          <span>未连接电源</span>
+        </button>
+        <button class="act-btn" id="btnLowBat">
+          <svg class="ic" aria-hidden="true"><use href="#i-battery"/></svg>
+          <span>低电 <span class="n">15%</span></span>
+        </button>
+        <button class="act-btn" id="btnFull">
+          <svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>
+          <span>充电完成 <span class="n">100%</span></span>
+        </button>
+        <button class="act-btn" id="btnShutdown">
+          <svg class="ic" aria-hidden="true"><use href="#i-battery"/></svg>
+          <span>低电关机 <span class="n">1%</span></span>
+        </button>
+      </div>
+      <p class="ins-hint">电量低于 <span class="n">20%</span> 时显示低电量提示页；充电到 <span class="n">100%</span> 时显示绿色对勾完成反馈；到低电保护条件时提示「即将关机」<span class="n">3</span> 秒后黑屏关机，只有接上电源（充电态）才会重新亮起。</p>
+    </section>
+
+    <!-- 硬件与手势 -->
+    <section class="ins-group ins-notes">
+      <h3 class="ins-title">硬件与手势</h3>
+      <ul>
+        <li>
+          <span class="nk">纯显示屏幕</span>
+          <p>0.9″（<span class="n">10.2 × 20.4 mm</span>）无触控；交互条无发光、无显示。</p>
+        </li>
+        <li>
+          <span class="nk">状态灯环</span>
+          <p>首页 / 水温只显示锁和 UV：绿 = 杯盖锁好，红 = 未锁或没盖好。UV 只有锁好才能启动，运行中绿、紫每 5 秒切换一次；开锁或开盖时 UV 自动关闭。饮水页边缘是今日进度（蓝）；充电是黄色，电量低于 <span class="n">20%</span> 时转红。</p>
+        </li>
+        <li>
+          <span class="nk">亮屏与解锁</span>
+          <p>息屏时碰一下触摸条，直接亮起首页和灯环；再操作才出现「长按解锁」：长按 1 秒蓄能，右滑解锁（隐藏手势：这一步反着向左滑会完全锁死，提示“已锁定”，之后亮屏不再先显示首页，解锁时要播完解锁动画才能进入），杯盖未盖好时先落在杯盖页的“已开锁”状态，否则直接进首页；顶部不显示时间和电量，只有低电量时右上角亮一个红点，小宠物犯困。</p>
+        </li>
+        <li>
+          <span class="nk">连接电源</span>
+          <p>屏幕边缘从 12 点方向顺时针跑到当前电量；低于 <span class="n">20%</span> 时中间的闪电和数字转红，边缘保持黄色。</p>
+          <p>无线充电时杯子倒扣，屏幕内容旋转 180°，倒过来看是正的。</p>
+          <p>充电时左右滑动切换四页：充电、蓝牙、防丢、SN 码。蓝牙页和防丢页长按开启 / 关闭，关着是灰色，开着是蓝色。后三页双击回到充电页，不需要先解锁。</p>
+        </li>
+        <li>
+          <span class="nk">左右滑动</span>
+          <p>解锁后切换首页、水温、饮水、UV 四页；杯盖未盖好时前面多一页杯盖。</p>
+        </li>
+        <li>
+          <span class="nk">单击 / 双击</span>
+          <p>单击执行主操作（首页轻拍宠物有反馈，饮水页记一次喝水，演示中饮水量随机）；双击回首页，在首页双击息屏。</p>
+        </li>
+        <li>
+          <span class="nk">长按 1 秒</span>
+          <p>杯盖页长按锁定 / 开锁杯盖；其他页长按进入 UV 调时长（默认 <span class="n">60 秒</span>），右滑 <span class="n">+10 秒</span>、左滑 <span class="n">−10 秒</span>，点击开始，再次长按退出；运行中长按关闭；<span class="n">30 秒</span>无操作自动息屏上锁。</p>
+        </li>
+        <li>
+          <span class="nk">字体</span>
+          <p>中文使用 OPPO Sans 4.0，英文与数字使用 Inter。</p>
+        </li>
+      </ul>
+      <button class="reset-link" id="btnReset">
+        <svg class="ic" aria-hidden="true"><use href="#i-reset"/></svg>
+        <span>重置演示状态</span>
+      </button>
+    </section>
+  </aside>
+
+  </div><!-- /work -->
+</div>
+    <script src="app.js?v=3.0.0"></script>
+</body>
+</html>

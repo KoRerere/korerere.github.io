@@ -1,0 +1,2598 @@
+/* ============================================================
+   Smart Lid — 0.9" (1:2) 瓶盖交互原型
+   页面框架：浅色规格纸；屏内 UI 与 3D 杯体保持原样
+   物理尺寸：0.9 英寸，1:2 宽高比 = 10.22 × 20.45 mm
+   ============================================================ */
+
+/* 字体全部由项目自带，所有设备看到的一致（许可见 fonts/README.md）
+   中文：OPPO Sans 4.0；英文与数字：Inter */
+@font-face {
+  font-family: "OPPO Sans Lid";
+  src: url("fonts/OPPOSans-4.0-subset.woff2?v=3") format("woff2");
+  font-weight: 100 700;
+  font-display: swap;
+  unicode-range: U+2E80-9FFF, U+F900-FAFF, U+FF00-FFEF;
+}
+/* 上面的精简字体缺「牙」「断」，从 OPPO Sans Bold 单独补 */
+@font-face {
+  font-family: "OPPO Sans Lid";
+  src: url("fonts/OPPOSans-B-extra.woff") format("woff");
+  font-weight: 100 700;
+  font-display: swap;
+  unicode-range: U+7259, U+65AD;
+}
+@font-face {
+  font-family: "Inter Lid";
+  src: url("fonts/Inter-latin.woff2") format("woff2");
+  font-weight: 100 900;
+  font-display: swap;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --oled: #000000;
+
+  /* 屏内（OLED）文字色；页面框架请用下面的 --page-* */
+  --ink: #f5f5f7;
+  --ink-2: rgba(245, 245, 247, .62);
+  --ink-3: rgba(245, 245, 247, .36);
+
+  /* Apple 语义色 */
+  --cyan: #5AC8FA;
+  --blue: #0A84FF;
+  --green: #30D158;
+  --amber: #FF9F0A;
+  --yellow: #FFEA00; /* 充电黄 */
+  --red: #FF453A;
+  --violet: #BF5AF2;
+
+  --font: "Inter Lid", "OPPO Sans Lid", -apple-system, "PingFang SC", "Helvetica Neue", sans-serif;
+  --font-round: "Inter Lid", "OPPO Sans Lid", -apple-system, "PingFang SC", "Helvetica Neue", sans-serif;
+  /* watchOS 标志性动效曲线：零过冲阻尼弹簧 + Apple 分页缓出，克制顺滑 */
+  --wos-page: cubic-bezier(.32, .72, 0, 1);       /* watchOS 翻页/滑动 */
+  --wos-snappy: cubic-bezier(.2, .9, .2, 1);      /* watchOS 瞬时反馈/解锁/HUD */
+  --big-ic: 132px; /* 提示页 / 反馈页的大图标：Figma 66×66 @1x（17:125）；充电页的闪电除外 */
+  --wos-breathe: cubic-bezier(.45, .05, .55, .95);/* watchOS 呼吸光晕（类正念） */
+  --ease-out: cubic-bezier(.16, .84, .3, 1);       /* 提醒动效：水位上涨 / 脉冲扩散 */
+  --ease: var(--wos-page);
+  --spring: var(--wos-snappy);
+
+  /* 3D 实机尺寸变量（1 mm ≈ 5.28 px） */
+  --cyl-w: 360px;          /* 瓶盖直径 ≈ 68-72 mm */
+  --cyl-r: 180px;          /* 圆柱半径 */
+  --lid-h: 132px;          /* 瓶盖高度 ≈ 25 mm（与屏幕模组等高） */
+  --pod-w: 68px;           /* 屏幕模组宽（含极窄金属边框） */
+  --pod-h: 132px;          /* 屏幕模组高 = 瓶盖高度，完全齐平 */
+  --pod-d: 22px;           /* 相对圆柱表面向前凸出的立体厚度 ≈ 4.2 mm */
+  --ry: 0deg;
+
+  /* ---------- 页面框架：浅色规格纸 ---------- */
+  --page-paper: #F8F5EF;      /* 页眉与侧栏 */
+  --page-stage: #F1ECE2;      /* 舞台纸面 */
+  --page-raised: #FCFAF5;     /* 浮起的控件表面 */
+  --page-sunken: #ECE6DB;     /* 凹下的轨道 */
+  --page-ink: #1B1815;
+  --page-ink-2: #57514A;
+  --page-ink-3: #6F675B;
+  --page-line: rgba(27, 24, 21, .10);
+  --page-line-strong: rgba(27, 24, 21, .22);
+  --page-accent: #0B5C9E;
+  --page-mono: "Inter Lid", "OPPO Sans Lid", -apple-system, "PingFang SC", "Helvetica Neue", sans-serif;
+}
+
+/* ============================================================
+   页面框架 — 工作台上的规格纸
+   ============================================================ */
+html, body {
+  height: 100%;
+  background: var(--page-stage);
+  color: var(--page-ink);
+  font-family: var(--font);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  overflow: hidden;
+  user-select: none;
+}
+
+.sprite { position: absolute; width: 0; height: 0; overflow: hidden; }
+.ic {
+  width: 16px;
+  height: 16px;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+:where(button, input, a, [tabindex]):focus-visible {
+  outline: 2px solid var(--page-accent);
+  outline-offset: 2px;
+}
+
+.workspace { display: flex; flex-direction: column; height: 100%; }
+.work { display: flex; flex: 1; min-height: 0; }
+
+/* 页眉 */
+.appbar {
+  flex: none;
+  height: 64px;
+  padding: 0 28px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  background: var(--page-paper);
+  border-bottom: 1px solid var(--page-line);
+}
+.brand { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.brand-mark { display: inline-flex; align-items: center; color: var(--page-ink); }
+.brand-mark svg { display: block; }
+.brand-name {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--page-ink);
+  white-space: nowrap;
+}
+.brand-rule { width: 1px; height: 16px; background: var(--page-line-strong); }
+.brand-sub {
+  font-family: var(--page-mono);
+  font-size: 11px;
+  letter-spacing: .01em;
+  color: var(--page-ink-3);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.mode-switch {
+  flex: none;
+  display: flex;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 10px;
+  background: var(--page-sunken);
+  border: 1px solid var(--page-line);
+}
+.mode-switch button {
+  height: 28px;
+  padding: 0 12px;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--page-ink-2);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color .12s var(--ease), color .12s var(--ease), border-color .12s var(--ease);
+}
+.mode-switch button:hover { color: var(--page-ink); }
+.mode-switch button.on {
+  background: var(--page-raised);
+  border-color: var(--page-line);
+  color: var(--page-ink);
+  box-shadow: 0 1px 2px rgba(27, 24, 21, .06);
+}
+
+/* ============================================================
+   主舞台
+   ============================================================ */
+.stage {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  background: radial-gradient(130% 100% at 50% -10%, #F9F5EE 0%, #F1ECE2 52%, #E9E2D5 100%);
+}
+
+/* 模式切换显示控制 */
+.focus-scene,
+.lid3d-scene {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+.stage[data-mode="focus"] .lid3d-scene { display: none; }
+.stage[data-mode="lid3d"] .focus-scene { display: none; }
+.stage[data-mode="lid3d"] .stage-foot { display: none; }
+
+/* 设备与规格标注 */
+.device { position: relative; }
+.dim {
+  position: absolute;
+  color: var(--page-ink-3);
+  font-family: var(--page-mono);
+  font-size: 11px;
+  line-height: 1;
+  letter-spacing: .02em;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+.dim i { position: absolute; display: block; background: rgba(27, 24, 21, .26); }
+.dim i::before,
+.dim i::after {
+  content: "";
+  position: absolute;
+  display: block;
+  background: rgba(27, 24, 21, .26);
+}
+
+/* 宽度：沿屏幕外框底边 */
+.dim-w { left: 22px; width: 252px; bottom: -42px; height: 1px; }
+.dim-w i { left: 0; right: 0; top: 0; height: 1px; }
+.dim-w i::before,
+.dim-w i::after { top: -3px; width: 1px; height: 7px; }
+.dim-w i::before { left: 0; }
+.dim-w i::after { right: 0; }
+.dim-w span { position: absolute; top: 8px; left: 50%; transform: translateX(-50%); }
+
+/* 高度：沿屏幕外框右侧 */
+.dim-h { top: 20px; left: calc(100% + 24px); height: 492px; width: 1px; }
+.dim-h i { top: 0; bottom: 0; left: 0; width: 1px; }
+.dim-h i::before,
+.dim-h i::after { left: -3px; width: 7px; height: 1px; }
+.dim-h i::before { top: 0; }
+.dim-h i::after { bottom: 0; }
+.dim-h span { position: absolute; top: 50%; left: 10px; transform: translateY(-50%); white-space: nowrap; }
+
+/* ============================================================
+   模式 A：屏幕聚焦（严格 1:2 比例 240×480）
+   ============================================================ */
+.lid-shell {
+  width: 296px;
+  padding: 20px 20px 18px;
+  border-radius: 50px;
+  background: linear-gradient(165deg, #252529 0%, #161619 45%, #111114 100%);
+  box-shadow:
+    inset 0 1px 1px rgba(255, 255, 255, .14),
+    inset 0 -1px 2px rgba(0, 0, 0, .65),
+    0 28px 56px -24px rgba(26, 21, 15, .52),
+    0 8px 16px -10px rgba(26, 21, 15, .30),
+    0 1px 2px rgba(26, 21, 15, .16);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+}
+
+.oled-mount {
+  width: 252px;
+  height: 492px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* 1:2 屏幕本体（外框 252×492，内部 OLED 严格 240×480） */
+.oled-frame {
+  width: 252px;
+  height: 492px;
+  padding: 6px;
+  border-radius: 36px;
+  background: #050506;
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, .08),
+    0 2px 12px rgba(0, 0, 0, .8);
+  flex: none;
+}
+
+.oled {
+  position: relative;
+  width: 240px;
+  height: 480px; /* 严格 1:2，纯显示无触控 */
+  border-radius: 30px;
+  background: var(--oled);
+  overflow: hidden;
+  cursor: default;
+  --font: "Inter Lid", "OPPO Sans Lid", -apple-system, "PingFang SC", "Helvetica Neue", sans-serif;
+  font-family: var(--font);
+}
+
+/* ============================================================
+   OLED 内部 UI —— 严格对齐 Figma「Smart Lid · 0.9″ 全部界面」
+   设计稿 120×240 @1×，此处 240×480（2×）
+   ============================================================ */
+.status-bar {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 56px;
+  z-index: 25;
+  pointer-events: none;
+  transition: opacity .35s var(--ease);
+  padding: 12px 16px;
+  display: flex;
+  align-items: flex-start;
+}
+/* 低电量红点：右上角，避开灯环的圆角 */
+.sb-dot {
+  width: 12px;
+  height: 12px;
+  margin-left: auto;
+  border-radius: 50%;
+  background: var(--red);
+}
+.sb-dot[hidden] { display: none; }
+
+.pager {
+  display: flex;
+  width: 100%;
+  height: 100%;
+  --page: 0;
+  --drag: 0px;
+  transform: translate3d(calc(var(--page) * -100% + var(--drag)), 0, 0);
+  transition: transform .56s var(--wos-page);
+}
+.pager.dragging { transition: none; }
+
+.view {
+  position: relative;
+  flex: 0 0 100%;
+  width: 100%;
+  height: 100%;
+  text-align: center;
+  opacity: .42;
+  transform: scale(.96);
+  transition: opacity .52s var(--wos-page), transform .56s var(--wos-page);
+}
+.view.active { opacity: 1; transform: scale(1); }
+
+/* ---------- View 1 · 入户页（Figma 17-48：蓝色小宠物 + 水温） ---------- */
+.v-home { padding: 0; }
+
+.pet-stage {
+  /* 四屏统一：上半块中心 y=160，下半块中心 y=350，左右按实际墨迹居中，切页时重心不跳 */
+  position: absolute;
+  top: 72px;
+  left: 0;
+  width: 240px;
+  height: 176px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.pet {
+  width: 160px;
+  height: 160px;
+  overflow: visible;
+  z-index: 2;
+}
+
+/* 本体不漂浮：静止时靠呼吸、眨眼和视线漂移保持“活着” */
+.bot-breathe,
+.bot-pop {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.bot-breathe { animation: botBreathe 6.5s var(--wos-breathe) infinite; }
+.bot-avatar { transition: opacity .6s var(--ease), filter .6s var(--ease); }
+.bot-body { fill: url(#botBodyGrad); }
+/* 杯宠配色：只跟水温走，首页和侧栏造型按钮共用；喝水提醒固定用蓝色。分档见 app.js getThermalInfo */
+[data-thermal] { --pet-a: #12B76A; --pet-b: #7BE495; }            /* 16–55°：适宜，绿 */
+[data-thermal="cold"] { --pet-a: #0A84FF; --pet-b: #5AC8FA; }     /* ≤15°：蓝 */
+[data-thermal="hot"] { --pet-a: #FF8A1F; --pet-b: #FFC85C; }      /* 56–74°：橙，和水温数字一致 */
+[data-thermal="danger"] { --pet-a: #FF2D2D; --pet-b: #FF7A5C; }   /* ≥75°：红，加出汗 */
+.ra-pet { --pet-a: #0A84FF; --pet-b: #5AC8FA; }
+.pet-a { stop-color: var(--pet-a); transition: stop-color .6s var(--ease); }
+.pet-b { stop-color: var(--pet-b); transition: stop-color .6s var(--ease); }
+/* 猫耳内侧、狗耳都从身体颜色调出来，换色时不会撞色 */
+.pet-ear-in { fill: color-mix(in srgb, var(--pet-b) 40%, #fff); }
+.pet-ear-dark { fill: color-mix(in srgb, var(--pet-a) 58%, #000); }
+.pet-stage[data-shape="cat"] .pet-zzz { transform: translate(14px, -12px); } /* 让开右耳 */
+
+.bot-eye-unit { transition: opacity .2s var(--ease); }
+.bot-eye {
+  fill: #000;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.pet-stage.blinking .bot-eye { animation: botBlinkOnce .18s var(--wos-snappy); }
+.bot-eye-mood {
+  transform-box: fill-box;
+  transform-origin: center;
+  transition: transform .38s var(--wos-snappy);
+}
+@keyframes botBreathe {
+  0%, 100% { transform: scale(1); }
+  50%      { transform: scale(1.006); }
+}
+@keyframes botBlinkOnce {
+  0%   { transform: scaleY(1); }
+  42%  { transform: scaleY(.08); }
+  100% { transform: scaleY(1); }
+}
+
+/* 热：疼得眯成 > <，忍一阵后睁眼缓一下，4.8 秒一轮。身体不抖，只留平时的呼吸 */
+.pet-stage[data-mood="hot"] .bot-eye-mood { transform: scaleX(1.06) scaleY(1.12); animation: painEye 4.8s infinite; }
+.bot-pain {
+  display: none;
+  fill: none;
+  stroke: #000;
+  stroke-width: 6.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.pet-stage[data-mood="hot"] .bot-pain { display: block; animation: painSqueeze 4.8s infinite; }
+/* 轻拍时先让眼睛露出来，才看得到 wink */
+.pet-stage[data-mood="hot"].petted .bot-pain { display: none; }
+.pet-stage[data-mood="hot"].petted .bot-eye-mood { animation: none; }
+@keyframes painSqueeze {
+  0%       { opacity: 0; transform: scaleY(.3); }
+  1%       { opacity: 1; transform: scaleY(.3); animation-timing-function: cubic-bezier(.3, 1.5, .5, 1); }
+  6%, 58%  { opacity: 1; transform: scale(1); }
+  62%      { opacity: 1; transform: scaleY(.3); }
+  63%, 100% { opacity: 0; transform: scaleY(.3); }
+}
+@keyframes painEye {
+  0%, 62%  { opacity: 0; transform: scaleY(.15); }
+  63%      { opacity: 1; transform: scaleY(.15); animation-timing-function: ease-out; }
+  69%, 95% { opacity: 1; transform: scaleX(1.06) scaleY(1.12); animation-timing-function: ease-in; }
+  99.9%    { opacity: 1; transform: scaleY(.15); }
+  100%     { opacity: 0; transform: scaleY(.15); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pet-stage[data-mood="hot"] .bot-pain { animation: none; }
+  .pet-stage[data-mood="hot"]:not(.petted) .bot-eye-mood { animation: none; opacity: 0; }
+}
+/* 出汗看水温，不看情绪：低电量犯困时水很烫，也照样出汗
+   额角一滴，4.8 秒一轮，和表情同步：眯眼时从皮肤里慢慢渗出来，攒够了往下坠一小段、停一下，睁眼时再流下去。
+   流的时候拉长，边走边变小（水留在湿痕里），最后湿痕自己干掉 */
+.pet-sweat { display: none; }
+.oled[data-thermal="danger"] .pet-sweat { display: block; }
+.sw { offset-path: path("M0 0Q5 11 8 27"); offset-rotate: 0deg; animation: sweatRun 4.8s infinite; }
+.sw-bead { transform-origin: 0 0; animation: sweatBead 4.8s infinite; }
+.sw-trail { fill: none; stroke: #fff; stroke-width: 5; stroke-linecap: round; stroke-dasharray: 1 2; animation: sweatTrail 4.8s infinite; }
+@keyframes sweatRun {
+  0%, 42%   { offset-distance: 0%; animation-timing-function: cubic-bezier(.5, 0, .3, 1); }
+  52%, 62%  { offset-distance: 24%; animation-timing-function: cubic-bezier(.5, 0, .4, 1); }
+  84%, 100% { offset-distance: 100%; }
+}
+@keyframes sweatBead {
+  0%, 6%    { opacity: 0; transform: scale(.15); animation-timing-function: ease-out; }
+  16%       { opacity: 1; transform: scale(.55, .5); animation-timing-function: ease-in-out; }
+  38%       { opacity: 1; transform: scale(1); animation-timing-function: ease-in-out; }
+  47%       { opacity: 1; transform: scale(.94, 1.12); animation-timing-function: ease-in-out; }
+  56%, 62%  { opacity: 1; transform: scale(.98); animation-timing-function: ease-in-out; }
+  73%       { opacity: 1; transform: scale(.84, 1.12); animation-timing-function: ease-in-out; }
+  84%       { opacity: 1; transform: scale(.78); animation-timing-function: ease-in; }
+  95%, 100% { opacity: 0; transform: scale(.6, .5); }
+}
+@keyframes sweatTrail {
+  0%, 42%   { stroke-dashoffset: 1; opacity: 0; animation-timing-function: cubic-bezier(.5, 0, .3, 1); }
+  52%, 62%  { stroke-dashoffset: .76; opacity: .2; animation-timing-function: cubic-bezier(.5, 0, .4, 1); }
+  84%       { stroke-dashoffset: 0; opacity: .2; animation-timing-function: ease-out; }
+  99%, 100% { stroke-dashoffset: 0; opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sw, .sw-bead { animation: none; }
+  .sw-trail { display: none; }
+}
+
+/* 冷：眼睛收窄 */
+.pet-stage[data-mood="cold"] .bot-eye-mood { transform: scaleX(.96) scaleY(.82); }
+
+/* 困：打盹循环（JS 驱动眼皮下垂 / 点头 / 惊醒），身体软软地呼吸，Zzz 在睡着时飘出 */
+.pet-stage[data-mood="sleepy"] .bot-eye-mood { transform: none; }
+.pet-stage[data-mood="sleepy"] .bot-eye { animation: none; }
+.pet-stage[data-mood="sleepy"] .bot-breathe {
+  transform-origin: 50% 100%;
+  animation: botSnooze 4.2s var(--wos-breathe) infinite;
+}
+.pet-stage[data-mood="sleepy"] .bot-avatar { opacity: .9; filter: saturate(.82) brightness(.92); }
+.bot-pop { will-change: transform; }
+@keyframes botSnooze {
+  0%, 100% { transform: scale(1, 1); }
+  50%      { transform: scale(1.018, .978); }
+}
+.pet-zzz {
+  position: absolute;
+  top: 10px;
+  left: 166px;
+  width: 60px;
+  height: 70px;
+  z-index: 3;
+  display: none;
+  font-family: var(--font-round);
+  font-weight: 800;
+  color: #cfeaff;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity .9s var(--ease);
+}
+.pet-stage[data-mood="sleepy"] .pet-zzz { display: block; }
+.pet-stage[data-mood="sleepy"].dozing .pet-zzz { opacity: 1; }
+.pet-zzz span {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  line-height: 1;
+  opacity: 0;
+  text-shadow: 0 0 6px rgba(110, 192, 246, .55);
+  animation: zzzDrift 3.3s cubic-bezier(.3, .1, .4, 1) infinite;
+}
+.pet-zzz span:nth-child(1) { font-size: 10px; }
+.pet-zzz span:nth-child(2) { font-size: 13px; animation-delay: 1.1s; }
+.pet-zzz span:nth-child(3) { font-size: 17px; animation-delay: 2.2s; }
+@keyframes zzzDrift {
+  0%   { opacity: 0;   transform: translate(0, 0) rotate(-6deg) scale(.6); }
+  18%  { opacity: .95; }
+  50%  {               transform: translate(14px, -24px) rotate(-16deg) scale(.95); }
+  75%  { opacity: .7; }
+  100% { opacity: 0;   transform: translate(22px, -50px) rotate(-8deg) scale(1.1); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pet-zzz span { animation-duration: 6s; }
+}
+
+/* 轻拍：眼睛眯起 + 爱心上浮 */
+.pet-hearts { opacity: 0; }
+.pet-hearts path {
+  fill: #FF453A;
+  opacity: 0;
+  transform-box: fill-box;
+  transform-origin: center;
+  scale: 1.3;
+  filter: drop-shadow(0 0 6px rgba(255, 69, 58, .65));
+}
+/* 随机 wink：一只眼闭上，另一只保持睁开 */
+.pet-stage.wink-l .bot-eye-mood-l,
+.pet-stage.wink-r .bot-eye-mood-r {
+  transform: translateY(3px) rotate(8deg) scaleX(1.8) scaleY(.26);
+  transition-duration: .16s;
+}
+.pet-stage.petted .bot-eye-mood-r {
+  transform: translateY(3px) rotate(8deg) scaleX(1.8) scaleY(.26);
+  transition-duration: .16s;
+}
+/* wink 时睁开的那只眼也轻微带一点倾斜，更接近参考图 */
+.pet-stage.wink-r .bot-eye-mood-l,
+.pet-stage.wink-l .bot-eye-mood-r,
+.pet-stage.petted .bot-eye-mood-l {
+  transform: rotate(8deg);
+  transition-duration: .16s;
+}
+.pet-stage.petted .bot-pop { animation: botPop .55s var(--wos-snappy); }
+.pet-stage.petted .pet-hearts { opacity: 1; }
+.pet-stage.petted .pet-hearts path { animation: heartRise 1.05s ease-out forwards; }
+.pet-stage.petted .pet-hearts path:nth-child(2) { animation-delay: .1s; }
+.pet-stage.petted .pet-hearts path:nth-child(3) { animation-delay: .2s; }
+@keyframes botPop {
+  0%   { transform: scale(1); }
+  35%  { transform: scale(1.045); }
+  100% { transform: scale(1); }
+}
+@keyframes heartRise {
+  0%   { opacity: 0; transform: translateY(7px) scale(.4); }
+  30%  { opacity: 1; }
+  100% { opacity: 0; transform: translateY(-24px) scale(1); }
+}
+
+/* 温度大字，首页 / 水温页 / 温度高提示共用（Figma 3:1018，按比例整体放大到 108）
+   数字紧排；C 是数字的 3/4，左上角一个小圆圈，和数字同一条基线 */
+.temp-big {
+  position: absolute;
+  left: 0;
+  right: 0;
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  height: 97px;
+  font-family: var(--font);
+  font-size: 108px;
+  font-weight: 700;
+  line-height: 97px;
+  letter-spacing: -.04em;
+  white-space: nowrap;
+  color: var(--zone-num);
+  transition: color .4s var(--ease);
+}
+.temp-3 .temp-big { font-size: 90px; } /* 100°C */
+.degc {
+  position: relative;
+  margin-left: .1em;
+  padding-left: .083em;
+  font-size: .75em;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: 0;
+  color: #fff;
+  opacity: .78;
+}
+.degc::before {
+  content: "";
+  position: absolute;
+  top: -.08em;
+  left: 0;
+  box-sizing: border-box;
+  width: .217em;
+  height: .217em;
+  border: .05em solid currentColor;
+  border-radius: 50%;
+}
+
+.home-temp { top: 301px; } /* 中心 y=350 */
+
+/* ---------- View 0 · 杯盖状态（光环） ---------- */
+.v-lid {
+  --lid-ring: rgba(245, 245, 247, .38);
+  --lid-glow: transparent;
+  --lid-red: #EE5744; /* Figma 75:506 专用红，比全局 --red 略橙 */
+  padding: 0;
+}
+/* 未盖好 / 半开 / 开盖：红色等长光环（Figma 75:506，无外发光） */
+.v-lid[data-lid="loose"],
+.v-lid[data-ring="blue"] {
+  --lid-ring: var(--lid-red);
+}
+.v-lid.holding {
+  --lid-ring: #69E7FF;
+  --lid-glow: rgba(105, 231, 255, .35);
+}
+
+.lid-halo {
+  position: absolute;
+  top: 80px;
+  left: 10px;
+  width: 220px;
+  height: 220px;
+  color: var(--lid-ring);
+}
+.lid-halo-svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+  transform: rotate(-90deg);
+}
+#lidRaysBreathe {
+  transform-box: view-box;
+  transform-origin: 110px 110px;
+}
+#lidRays {
+  transform-box: view-box;
+  transform-origin: 110px 110px;
+}
+.v-lid[data-ring="blue"]:not(.holding) #lidRaysBreathe {
+  animation: lid-rays-breathe 4.2s ease-in-out infinite alternate;
+}
+/* 长按时：光环换成与解锁页一致的等宽蓄能圆环 */
+.v-lid.holding #lidRaysBreathe { opacity: 0; }
+.lid-hold-track,
+.lid-hold-progress {
+  fill: none;
+  stroke-width: 20;
+  opacity: 0;
+}
+.lid-hold-track { stroke: rgba(255, 255, 255, .2); }
+.lid-hold-progress {
+  stroke-linecap: round;
+  transition: stroke-dashoffset .12s linear;
+}
+.v-lid.holding .lid-hold-track,
+.v-lid.holding .lid-hold-progress { opacity: 1; }
+@keyframes lid-rays-breathe {
+  from { transform: scale(1); }
+  to   { transform: scale(1.018); }
+}
+@keyframes lid-ring-spin {
+  to { transform: rotate(360deg); }
+}
+.lid-ray {
+  stroke: var(--lid-ring);
+  stroke-width: 4;
+  filter: drop-shadow(0 0 5px var(--lid-glow));
+  transition: stroke .3s var(--ease), filter .3s var(--ease), opacity .12s linear;
+}
+.lid-ray.hold-hidden { opacity: 0; }
+.lid-core {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding-bottom: 8px; /* 设计稿里文字比环心高 4px */
+}
+.lid-state {
+  font-family: var(--font);
+  font-size: 40px;
+  font-weight: 600;
+  line-height: 1.4;
+  letter-spacing: 0;
+  color: #fff;
+}
+.lid-lock {
+  position: absolute;
+  top: 336px;
+  left: 24px;
+  right: 24px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-size: 36px;
+  font-weight: 500;
+  line-height: 1.4;
+  color: var(--lid-red);
+  transition: color .3s var(--ease);
+}
+.lid-lock-ic {
+  width: 40px;
+  height: 40px;
+  flex: none;
+  color: currentColor;
+  transition: color .3s var(--ease);
+}
+.lid-lock-closed { display: none; }
+.lid-lock.locked { color: var(--green); }
+.lid-lock.locked .lid-lock-open { display: none; }
+.lid-lock.locked .lid-lock-closed { display: block; }
+@media (prefers-reduced-motion: reduce) {
+  .lid-ray { transition: none; }
+  .v-lid[data-ring="blue"] #lidRaysBreathe { animation: none; }
+}
+
+/* ---------- View 2 · 水温 ---------- */
+.v-temp { padding: 0; }
+
+/* 区温语义色 */
+.oled { --zone-num: #ffffff; }
+.oled[data-thermal="hot"]  { --zone-num: #FFC266; }
+.oled[data-thermal="danger"] { --zone-num: #FF453A; }
+
+/* 设计稿只有「正常水温」有一团很淡的白光（Figma 3:64） */
+.temp-glow {
+  position: absolute;
+  top: 105px;
+  left: 13px;
+  width: 100px;
+  height: 100px;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(255, 255, 255, .12), rgba(255, 255, 255, .068) 25%, rgba(255, 255, 255, .03) 50%, rgba(255, 255, 255, .008) 75%, rgba(255, 255, 255, 0));
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity .6s var(--ease);
+}
+.oled[data-thermal="warm"] .temp-glow { opacity: 1; }
+
+/* 上半块：中心 y=160，与首页宠物同高 */
+.temp-hero { top: 112px; }
+
+.glance-card {
+  position: absolute;
+  top: 308px; /* 下半块：中心 y=350 */
+  left: 12px;
+  width: 216px;
+  height: 86px; /* 只留图标和数字 */
+  padding: 16px 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.gc-row {
+  display: flex;
+  align-items: center;
+  justify-content: center; /* 没有背景框，图标和数字靠拢居中 */
+  gap: 12px;
+  height: 54px;
+}
+.gc-ic { width: 44px; height: 44px; margin-left: -9px; /* 抵掉瓶子图标左侧的留白 */ color: var(--cyan); }
+.gc-water { transition: transform .9s var(--wos-snappy); }
+.gc-wave-anim { animation: gc-wave-drift 4.4s ease-in-out infinite alternate; }
+@keyframes gc-wave-drift {
+  from { transform: translateX(-2.5px); }
+  to   { transform: translateX(2.5px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .gc-water { transition: none; }
+  .gc-wave-anim { animation: none; }
+}
+.gc-num {
+  font-family: var(--font);
+  font-size: 54px;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: 0;
+  color: #fff;
+}
+.gc-num span { font-size: 28px; font-weight: 500; color: rgba(245, 245, 247, .82); margin-left: 6px; }
+
+/* ---------- View 3 · 饮水 ---------- */
+.v-hydro { padding: 0; }
+
+.ring-box {
+  position: absolute;
+  left: 22px;
+  top: 60px;
+  width: 196px;
+  height: 196px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform .52s var(--wos-snappy);
+}
+.ring-box.pulse { transform: scale(1.02); }
+.ring-center {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+.ring-pct {
+  font-family: var(--font);
+  font-size: 84px;
+  font-weight: 700;
+  letter-spacing: -1.5px;
+  line-height: 1;
+  color: var(--ink);
+}
+.ring-pct span { font-size: 42px; font-weight: 500; color: var(--cyan); margin-left: 2px; letter-spacing: 0; }
+.ring-sub {
+  font-family: var(--font);
+  font-size: 34px; /* 数字比中文字形矮，大一档看起来才接近 */
+  font-weight: 600;
+  line-height: 38px; /* 固定行高，切到「目标已完成」时百分比不跳 */
+  color: rgba(245, 245, 247, .62);
+}
+.ring-sub.is-done { font-size: 32px; } /* 中文「目标已完成」 */
+.ring-sub span { color: var(--ink-3); margin-left: 4px; } /* 目标量 */
+
+/* ---------- View 4 · UV ---------- */
+.v-uv { padding: 0; }
+
+/* 图标在上半块（中心 y=160），秒数和文案在下半块（合起来中心 y=334，给底部翻页条留出空隙） */
+.uv-stage,
+.uv-core { position: absolute; inset: 0; }
+.uv-ic { position: absolute; top: 94px; left: 54px; width: var(--big-ic); height: var(--big-ic); color: var(--violet); } /* 与「UV 打开 / 关闭」反馈页的图标同大 */
+.uv-stage.running .uv-ic {
+  transform-origin: 50% 50%;
+  animation: uv-spin 12s linear infinite; /* 顺时针慢转 */
+}
+@keyframes uv-spin {
+  to { transform: rotate(360deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .uv-stage.running .uv-ic { animation: none; }
+  .uv-stage .uv-sec { transition: none; }
+}
+.uv-sec {
+  position: absolute;
+  top: 266px;
+  left: 0;
+  right: 0;
+  text-align: center;
+  font-family: var(--font);
+  font-size: 80px; /* 与首页水温同大 */
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: 0;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums; /* UV 倒计时 / 调时：等宽，跳数字时不左右移动 */
+}
+.uv-sec span { font-size: 36px; font-weight: 700; color: rgba(245, 245, 247, .82); margin-left: 2px; }
+
+/* 未开启、运行中、调时长的秒数都在同一高度，切换时不跳；运行中只是没有下面的文案 */
+.uv-sec { transition: transform .16s var(--wos-snappy); }
+.uv-sec.bump { transform: scale(1.06); }
+.uv-sec i { font-style: normal; }
+.uv-status[hidden] { display: none; }
+.ov-uvadj { padding: 0; }
+
+/* 调时长：秒数和「点击开始」用透明度错拍呼吸（文字慢半拍），提示还没开始；紫色灯环常亮不动。
+   都挂在 .show 上，弹出时一起起拍 */
+.ov-uvadj.show :is(.uv-sec, .uv-status) { animation: uv-breathe-fade 3s ease-in-out infinite; }
+.ov-uvadj.show .uv-status { animation-delay: .45s; }
+@keyframes uv-breathe-fade { 0%, 100% { opacity: 1; } 50% { opacity: .45; } }
+@media (prefers-reduced-motion: reduce) {
+  .ov-uvadj.show :is(.uv-sec, .uv-status) { animation: none; }
+}
+
+/* 状态文案（Figma：MiSans 15 Demibold @1x），无按钮底 */
+.uv-status {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 359px;
+  font-family: var(--font);
+  font-size: 30px;
+  font-weight: 600;
+  line-height: 1.2;
+  text-align: center;
+  color: #fff;
+}
+
+/* ---------- 页码点 ---------- */
+/* 翻页条（Figma 117:569，@2x）：当前页 64×20 长条，其余 30.67×20 短条，间距 12，总宽 192 */
+.page-dots {
+  position: absolute;
+  top: 438px; /* 比设计稿低 1px（@1x） */
+  left: 24px;
+  width: 192px;
+  height: 20px;
+  display: flex;
+  gap: 12px;
+  z-index: 10;
+  pointer-events: none;
+  transition: opacity .3s var(--ease);
+}
+/* 切换时旧的缩短变暗、新的伸长变亮；时长和曲线与翻页一致，两条此消彼长，总宽不变 */
+.page-dots i {
+  flex: none;
+  width: calc(92px / 3);
+  height: 20px;
+  border-radius: 10px;
+  background: #D9D9D9;
+  opacity: .5;
+  transition: width .56s var(--wos-page), opacity .56s var(--wos-page);
+}
+.page-dots i.on { width: 64px; opacity: 1; }
+@media (prefers-reduced-motion: reduce) { .page-dots i { transition: none; } }
+
+/* ---------- 覆盖层基类 ---------- */
+.overlay {
+  position: absolute;
+  inset: 0;
+  background: #000;
+  z-index: 20;
+  opacity: 0;
+  pointer-events: none;
+  transform: scale(.96);
+  transition: opacity .48s var(--wos-page), transform .52s var(--wos-page);
+}
+.overlay.show {
+  opacity: 1;
+  pointer-events: auto;
+  transform: scale(1);
+  transition: opacity .44s var(--wos-snappy), transform .5s var(--wos-snappy);
+}
+
+/* 两行提示文案：第一行 Semibold 纯白，第二行 Medium 82% */
+.msg-2 {
+  position: absolute;
+  left: 0;
+  right: 0;
+  font-size: 32px;
+  font-weight: 700;
+  line-height: 44px;
+  text-align: center;
+  white-space: nowrap;
+  color: #fff;
+}
+.msg-2 span { display: block; font-weight: 500; color: rgba(255, 255, 255, .82); }
+
+/* 防烫（设计稿 3:1394） */
+.ov-hot { padding: 0; }
+.hot-ic {
+  position: absolute;
+  top: 70px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 112px; /* 56×56 @1x */
+  height: 112px;
+  color: #FF453A;
+}
+.hot-temp { top: 196px; }
+.hot-title { top: 318px; }
+
+/* 杯盖未盖好（手动模拟告警页） */
+.ov-lidwarn { padding: 0; }
+.lidwarn-ic {
+  position: absolute;
+  top: 124px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 112px; /* 56×56 @1x */
+  height: 112px;
+  color: var(--red);
+}
+.lidwarn-title { top: 256px; color: var(--red); }
+
+/* 充电中（Figma 3:1430）：8px 实心边缘进度 · 插电后从 12 点顺时针跑到当前电量 */
+.ov-charge {
+  --charge-ink: var(--yellow);
+  --charge-soft: rgba(255, 234, 0, .18);
+  padding: 0;
+}
+/* 充电态要“先亮起来再跑”，比其它覆盖层淡入更快，别把开场扫光吃掉 */
+.ov-charge.show {
+  transition: opacity .2s var(--wos-snappy), transform .24s var(--wos-snappy);
+}
+/* 无线充电：杯子倒扣，内容绕屏幕中心旋转 180°，倒过来看是正的（用独立的 rotate，不影响淡入缩放） */
+.overlay.flipped, .hud-flash.flipped { rotate: 180deg; }
+.edge-ring.flipped { rotate: 180deg; }
+.status-bar.flipped { rotate: 180deg; transform-origin: 50% 240px; }
+/* 低电量：整条边缘进度与中心的闪电、电量一起转红 */
+.ov-charge.low {
+  --charge-ink: var(--red);
+  --charge-soft: rgba(255, 69, 58, .18);
+}
+
+.charge-edge {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.charge-edge-track,
+.charge-edge-line { fill: none; stroke-width: 8; }
+/* 未充到的一段只留极淡的边，让屏幕边界保持完整 */
+.charge-edge-track { stroke: var(--charge-soft); }
+/* 进度：pathLength=100，dashoffset 由 JS 逐帧推进（与长按解锁同一条缓动） */
+.charge-edge-line {
+  stroke: var(--charge-ink);
+  stroke-linecap: round;
+  stroke-dasharray: 100;
+  stroke-dashoffset: 100;
+}
+
+/* 充电时的四页，翻页方式和首页那几页一样 */
+.ov-charge { overflow: hidden; }
+.charge-edge { transition: opacity .3s var(--ease); }
+.ov-charge.away .charge-edge { opacity: 0; }
+.charge-pager {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  --page: 0;
+  --drag: 0px;
+  transform: translate3d(calc(var(--page) * -100% + var(--drag)), 0, 0);
+  transition: transform .56s var(--wos-page);
+}
+.charge-pager.dragging { transition: none; }
+.cv {
+  position: relative;
+  flex: 0 0 100%;
+  text-align: center;
+  font-family: var(--font);
+  opacity: .42;
+  transform: scale(.96);
+  transition: opacity .52s var(--wos-page), transform .56s var(--wos-page);
+}
+.cv.active { opacity: 1; transform: scale(1); }
+/* 图标 56×56 @1x，中心、大字、状态的位置和 UV 页一致 */
+.cv-ic {
+  position: absolute;
+  top: 104px;
+  left: 64px;
+  width: 112px;
+  height: 112px;
+  color: #8E8E93; /* 关着：灰色 */
+  transition: color .45s var(--ease);
+}
+#cvBt .cv-ic { top: 96px; left: 56px; width: 128px; height: 128px; } /* 64×64 @1x：标志窄，放大一点才和其他图标一样重 */
+.cv.on .cv-ic { color: #3D9BFF; } /* 开着：蓝色 */
+.cv-title {
+  position: absolute;
+  top: 290px;
+  left: 0;
+  right: 0;
+  font-size: 40px;
+  font-weight: 700;
+  line-height: 52px;
+  color: #fff;
+}
+.cv-status {
+  position: absolute;
+  top: 354px;
+  left: 0;
+  right: 0;
+  font-size: 30px;
+  font-weight: 500;
+  line-height: 1.2;
+  color: rgba(255, 255, 255, .82);
+}
+/* 开着：蓝牙的信号波、「查找」的光束慢慢明暗 */
+.cv.on .cv-live { animation: cv-live 2.4s ease-in-out .45s infinite; }
+@keyframes cv-live { 0%, 100% { opacity: 1; } 50% { opacity: .3; } }
+
+/* SN 码：13 位分两行，一行放不下 */
+.sn-label { position: absolute; top: 140px; left: 0; right: 0; font-size: 34px; font-weight: 600; line-height: 40px; color: rgba(245, 245, 247, .62); }
+.sn-code { position: absolute; top: 194px; left: 0; right: 0; font-size: 42px; font-weight: 700; line-height: 60px; color: var(--ink); font-variant-numeric: proportional-nums; font-feature-settings: normal; }
+@media (prefers-reduced-motion: reduce) {
+  .charge-pager, .cv { transition: none; }
+  .cv.on .cv-live { animation: none; }
+}
+
+.charge-center {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  /* 设计稿里内容中心比屏幕中心高 4px */
+  padding-bottom: 8px;
+}
+.bolt-ic {
+  width: 72px; /* 36×36 @1x */
+  height: 72px;
+  flex: none;
+  color: var(--charge-ink);
+}
+/* 正在充电：暗色闪电从下往上灌满 → 停一下 → 淡出再来；充满（.full）时只灌一次，停在设计稿的实心闪电 */
+.bolt-base { opacity: .28; }
+.ov-charge.full .bolt-base { opacity: 1; }
+.ov-charge.show:not(.full) .bolt-level { animation: bolt-fill 2.4s infinite; }
+.ov-charge.show.full .bolt-level { animation: bolt-fill-once 1.4s cubic-bezier(.45, .05, .35, 1); }
+.ov-charge.show.full .bolt-base { animation: bolt-base-once 1.4s step-end; }
+@keyframes bolt-fill-once { from { transform: translateY(26px); } to { transform: translateY(2px); } }
+@keyframes bolt-base-once { from { opacity: .28; } to { opacity: 1; } }
+@keyframes bolt-fill {
+  0%   { transform: translateY(26px); opacity: 1; animation-timing-function: cubic-bezier(.45, .05, .35, 1); }
+  60%  { transform: translateY(2px); opacity: 1; }
+  80%  { transform: translateY(2px); opacity: 1; animation-timing-function: ease-in-out; }
+  100% { transform: translateY(2px); opacity: 0; }
+}
+.charge-pct {
+  font-family: var(--font);
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+  font-size: 80px;
+  font-weight: 800;
+  line-height: 1;
+  white-space: nowrap;
+  color: var(--charge-ink);
+}
+.charge-pct span { font-size: 40px; opacity: .85; }
+
+/* 进度跑到当前电量后，中心轻轻收一下，像长按解锁完成时的那一下 */
+.ov-charge.settled .charge-center { animation: charge-settle .52s var(--wos-snappy); }
+@keyframes charge-settle {
+  0%   { transform: scale(1); }
+  34%  { transform: scale(1.035); }
+  100% { transform: scale(1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ov-charge.settled .charge-center { animation: none; }
+  .ov-charge.show :is(.bolt-level, .bolt-base) { animation: none !important; }
+}
+
+/* 请先连接电源线 */
+.ov-power { padding: 0; }
+.power-ic {
+  position: absolute;
+  top: 132px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 88px; /* 44×44 @1x */
+  height: 88px;
+  color: #fff;
+  opacity: .5; /* 整体半透明：写在颜色里的话，线条重叠处会变亮 */
+}
+.power-text { top: 240px; }
+/* 插头和插座靠近 → 插上（变亮，停一下）→ 分开，2.8 秒一次，提示去接电源。静止画面就是设计稿的图标
+   插头走 (2.5, -2.5)，插座走 (-2.5, 2.5)；插脚在插座组里，要多走一倍才跟得上插头 */
+.ov-power.show {
+  & .power-ic { animation: pw-glow 2.8s infinite; }
+  & .pw-plug { --d: translate(2.5px, -2.5px); }
+  & .pw-socket { --d: translate(-2.5px, 2.5px); }
+  & .pw-pins { --d: translate(5px, -5px); }
+  & :is(.pw-plug, .pw-socket, .pw-pins) { animation: pw-join 2.8s infinite; }
+}
+@keyframes pw-join {
+  0%, 18% { transform: translate(0, 0); animation-timing-function: cubic-bezier(.6, 0, .7, 1); }
+  40%, 66% { transform: var(--d); animation-timing-function: cubic-bezier(.4, 0, .2, 1); }
+  88%, 100% { transform: translate(0, 0); }
+}
+@keyframes pw-glow {
+  0%, 36% { opacity: .5; animation-timing-function: ease-out; }
+  42%, 64% { opacity: 1; animation-timing-function: ease-in-out; }
+  86%, 100% { opacity: .5; }
+}
+@media (prefers-reduced-motion: reduce) { .ov-power.show :is(.power-ic, .power-ic g) { animation: none; } }
+
+/* 低电量提示（Figma 37:196）：闪电在上 · 电量 · 电池电量低，间距都是 12px */
+.ov-lowbat { padding: 0; }
+.lowbat-center {
+  position: absolute;
+  top: calc(50% - 8px);
+  left: 50%;
+  transform: translate(-50%, -50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+.lowbat-ic {
+  width: 96px; /* 48×48 @1x：即将关机 */
+  height: 96px;
+  flex: none;
+  color: var(--red);
+}
+.ov-lowbat .lowbat-ic { width: 80px; height: 80px; } /* 40×40 @1x：电池电量低 */
+/* 闪电慢慢闪烁，1.9 秒一次；数字和文字不动 */
+.ov-lowbat.show .lowbat-ic { animation: lowbat-blink 1.9s ease-in-out infinite; }
+@keyframes lowbat-blink { 0%, 100% { opacity: 1; } 50% { opacity: .2; } }
+@media (prefers-reduced-motion: reduce) { .ov-lowbat.show .lowbat-ic { animation: none; } }
+.lowbat-pct {
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+  font-family: var(--font);
+  font-size: 96px;
+  font-weight: 800;
+  line-height: 1;
+  color: var(--red);
+  white-space: nowrap;
+}
+.lowbat-pct span { font-size: 44px; opacity: .85; }
+/* 电量数字视觉居中：百分号又小又轻，按外框居中时数字会显得偏左，统一右移 */
+.charge-pct, .lowbat-pct, .hud-flash[data-icon="check"] .hud-text.num { position: relative; left: 10px; }
+.lowbat-label {
+  font-family: var(--font);
+  font-size: 32px;
+  font-weight: 700;
+  line-height: 1.4;
+  color: #fff;
+  text-align: center;
+  white-space: nowrap;
+}
+
+/* ---------- 喝水提醒：四种可切换动效 ---------- */
+.ov-remind { padding: 0; }
+.remind-scene { position: absolute; inset: 0; }
+.ra { position: absolute; inset: 0; opacity: 0; visibility: hidden; }
+.remind-scene[data-anim="fill"]  .ra-fill,
+.remind-scene[data-anim="drip"]  .ra-drip,
+.remind-scene[data-anim="pulse"] .ra-pulse { opacity: 1; visibility: visible; }
+.remind-scene[data-anim="straw"] .ra-straw { opacity: 1; visibility: visible; }
+.remind-scene[data-anim="suction"] .ra-suction,
+.remind-scene[data-anim="pet"] .ra-pet { opacity: 1; visibility: visible; }
+
+/* 默认 · 小蓝喝水（姿态由 JS 逐帧给）；进场不做淡入，由首页那只直接变过来 */
+.ov-remind.show:has([data-anim="pet"]) { transition: none; }
+.ra-pet .pd-title { top: 336px; font-size: 40px; letter-spacing: 0; text-indent: 0; }
+.pd-gap { fill: #0F2030; stroke: #0F2030; stroke-width: 2; stroke-linejoin: round; }
+.pd-joy { fill: none; stroke: #000; stroke-width: 6.5; stroke-linecap: round; opacity: 0; }
+.pd-heart { fill: #FF6B8A; opacity: 0; }
+.pd-glass { fill: none; stroke: #F5F5F7; stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; }
+.pd-wave { fill: none; stroke: #6FD6FF; stroke-width: 3; stroke-linecap: round; opacity: 0; }
+.pd-spark { stroke: #8CE0FF; stroke-width: 3.5; stroke-linecap: round; opacity: 0; }
+.pd-drop { fill: #A5ECFF; opacity: 0; }
+
+.ra-art { position: absolute; inset: 0; width: 240px; height: 480px; overflow: visible; }
+.ra-title {
+  position: absolute; left: 0; right: 0; top: 310px;
+  text-align: center; font-size: 44px; font-weight: 700; line-height: 1.1;
+  letter-spacing: .04em; text-indent: .04em; color: #fff;
+}
+.ra-aura {
+  position: absolute; left: 50%; width: 250px; height: 250px;
+  margin: -125px 0 0 -125px; border-radius: 50%;
+  background: radial-gradient(circle, rgba(90, 200, 250, .2) 0%, rgba(90, 200, 250, 0) 70%);
+  animation: ra-breathe 3.6s var(--ease-out) infinite;
+  pointer-events: none;
+}
+@keyframes ra-breathe { 0%, 100% { opacity: .62; transform: scale(.94); } 50% { opacity: 1; transform: scale(1.03); } }
+
+/* 只有真正显示的提醒盖层才运行动画，隐藏时全部暂停 */
+.ov-remind .ra * { animation-play-state: paused; }
+.ov-remind.show .remind-scene[data-anim="fill"] .ra-fill *,
+.ov-remind.show .remind-scene[data-anim="drip"] .ra-drip *,
+.ov-remind.show .remind-scene[data-anim="pulse"] .ra-pulse *,
+.ov-remind.show .remind-scene[data-anim="straw"] .ra-straw *,
+.ov-remind.show .remind-scene[data-anim="suction"] .ra-suction * { animation-play-state: running; }
+
+
+/* 0 · 吸管杯 */
+.ra-straw .ra-title { top: 336px; }
+.sg-glass { fill: rgba(255, 255, 255, .035); stroke: rgba(230, 248, 255, .82); stroke-width: 2.2; stroke-linejoin: round; }
+.sg-rim { fill: none; stroke: rgba(230, 248, 255, .42); stroke-width: 1.5; }
+.sg-liquid { animation: sg-level 6s cubic-bezier(.3,.7,.2,1) infinite; }
+.sg-drift { animation: sg-drift 2.2s linear infinite; }
+.sg-bub { fill: rgba(230, 250, 255, .85); transform-box: fill-box; transform-origin: center; animation: sg-bub 2.4s ease-in infinite; }
+.sg-bub.b2 { animation-delay: .9s; }
+.sg-straw-edge { fill: none; stroke: rgba(90, 200, 250, .7); stroke-width: 6.5; stroke-linecap: round; stroke-linejoin: round; }
+.sg-straw-core { fill: none; stroke: rgba(234, 249, 255, .92); stroke-width: 3.2; stroke-linecap: round; stroke-linejoin: round; }
+.sg-straw-hi { fill: none; stroke: rgba(90, 200, 250, .55); stroke-width: 1.4; stroke-linecap: round; }
+.sg-straw-bub { fill: #5AC8FA; transform-box: fill-box; transform-origin: center; animation: sg-straw-bub 1.8s ease-in infinite; }
+.sg-straw-bub.b2 { animation-delay: .55s; }
+.sg-straw-bub.b3 { animation-delay: 1.1s; }
+.sg-gloss { fill: rgba(255, 255, 255, .09); }
+.sg-shadow { fill: rgba(0, 0, 0, .55); filter: blur(5px); }
+.sg-drop { fill: #8CE0FF; opacity: 0; animation: sg-drop 6s infinite; }
+.sg-refill { opacity: 0; animation: sg-refill-on 6s infinite; }
+.sg-refill-drop { fill: #BDEFFF; transform-box: fill-box; transform-origin: center; opacity: 0; animation: sg-refill 1.8s ease-in infinite; }
+.sg-refill-drop.d2 { animation-delay: .45s; }
+.sg-refill-drop.d3 { animation-delay: .9s; }
+@keyframes sg-level {
+  0%, 12% { transform: translateY(0); }
+  18%, 30% { transform: translateY(16px); }
+  36%, 48% { transform: translateY(32px); }
+  54%, 70% { transform: translateY(48px); }
+  86%, 100% { transform: translateY(0); }
+}
+@keyframes sg-drift { from { transform: translateX(-16px); } to { transform: translateX(0); } }
+@keyframes sg-bub {
+  0% { transform: translateY(16px) scale(.4); opacity: 0; }
+  18% { opacity: .75; }
+  80% { opacity: .4; }
+  100% { transform: translateY(-18px) scale(1); opacity: 0; }
+}
+@keyframes sg-straw-bub {
+  0% { transform: translate(0, 0) scale(.4); opacity: 0; }
+  12% { opacity: .95; }
+  82% { transform: translate(10px, -52px) scale(1); opacity: .85; }
+  100% { transform: translate(12px, -58px) scale(.5); opacity: 0; }
+}
+@keyframes sg-drop {
+  0%, 16% { opacity: 0; transform: translate(0, 0) scale(.4); }
+  18% { opacity: .9; }
+  25% { transform: translate(-4px, 14px) scale(.8); opacity: 0; }
+  100% { opacity: 0; }
+}
+@keyframes sg-refill-on { 0%, 68% { opacity: 0; } 74%, 88% { opacity: 1; } 94%, 100% { opacity: 0; } }
+@keyframes sg-refill {
+  0% { transform: translateY(0) scale(.5); opacity: 0; }
+  12% { opacity: .9; }
+  70% { transform: translateY(92px) scale(1); opacity: .9; }
+  82% { transform: translateY(100px) scale(1.3); opacity: 0; }
+  100% { opacity: 0; }
+}
+/* 0 · 水位下降（无吸管） */
+.ra-suction .ra-title { top: 298px; z-index: 7; }
+.ls-scrim { position: absolute; left: 0; right: 0; bottom: 0; height: 170px; background: linear-gradient(180deg, rgba(0,0,0,0) 0%, rgba(0,0,0,.75) 52%, #000 100%); z-index: 6; pointer-events: none; }
+.ls-sway { transform-box: view-box; transform-origin: 120px 300px; animation: ls-sway 5s ease-in-out infinite; }
+.ls-liquid { animation: ls-level 5s cubic-bezier(.3,.7,.2,1) forwards; }
+.ls-water { fill: url(#lsWater); }
+.ls-surface { fill: none; stroke: #E8FBFF; stroke-width: 2.2; stroke-linecap: round; }
+.ls-sheen { fill: none; stroke: #E8FBFF; stroke-width: 14; stroke-linecap: round; opacity: .14; filter: blur(5px); }
+.ls-bub { fill: rgba(235,252,255,.85); transform-box: fill-box; transform-origin: center; animation: ls-bub 3s ease-in infinite; }
+.ls-bub.b2 { animation-delay: 1.2s; }
+@keyframes ls-sway {
+  0%, 100% { transform: rotate(-1.1deg) translate(-1.5px, 0); }
+  50% { transform: rotate(1.1deg) translate(1.5px, -2.5px); }
+}
+@keyframes ls-level {
+  0%, 8% { transform: translateY(0); }
+  58%, 100% { transform: translateY(34px); }
+}
+@keyframes ls-bub {
+  0% { transform: translateY(18px) scale(.4); opacity: 0; }
+  20% { opacity: .7; }
+  80% { opacity: .35; }
+  100% { transform: translateY(-24px) scale(1); opacity: 0; }
+}
+
+/* A · 水滴灌注 */
+/* 实心水滴：空的部分是一层很淡的蓝，水用首页小机器人的蓝色渐变，边线随灌满亮起 */
+.rf-body { fill: rgba(90, 200, 250, .1); }
+.rf-outline { fill: none; stroke: rgba(110, 192, 246, .38); stroke-width: .5; stroke-linejoin: round; animation: rf-edge 3.8s infinite; }
+.ra-fill .ra-title { top: 284px; }
+.rf-aura { background: radial-gradient(circle, rgba(53, 133, 248, .26) 0%, rgba(53, 133, 248, 0) 68%); }
+.rf-liquid { transform: translateY(21px); animation: rf-level 3.8s var(--ease-out) infinite; }
+.rf-drift { animation: rf-drift 1.5s linear infinite; }
+.rf-bubble { fill: rgba(220, 247, 255, .9); transform-box: fill-box; transform-origin: center; animation: rf-bubble 1.9s ease-in infinite; }
+.rf-bubble.b2 { animation-delay: .5s; animation-duration: 2.2s; }
+.rf-bubble.b3 { animation-delay: 1.1s; animation-duration: 1.7s; }
+.rf-shine { opacity: 0; animation: rf-shine 3.8s infinite; }
+@keyframes rf-level {
+  0%, 5% { transform: translateY(21px); }
+  10% { transform: translateY(16px); animation-timing-function: cubic-bezier(.35,0,.25,1); }
+  50% { transform: translateY(-1.5px); animation-timing-function: cubic-bezier(.22,1,.3,1); }
+  78% { transform: translateY(-1.5px); }
+  88%, 100% { transform: translateY(21px); }
+}
+@keyframes rf-drift { from { transform: translateX(-12px); } to { transform: translateX(0); } }
+@keyframes rf-bubble {
+  0% { transform: translateY(14px) scale(.4); opacity: 0; }
+  18% { opacity: .85; }
+  80% { opacity: .55; }
+  100% { transform: translateY(-6px) scale(1); opacity: 0; }
+}
+@keyframes rf-shine {
+  0%, 48% { transform: translate(-22px, 8px); opacity: 0; }
+  54% { opacity: .5; }
+  66% { transform: translate(20px, -10px); opacity: 0; }
+  100% { opacity: 0; }
+}
+@keyframes rf-edge {
+  0%, 44% { stroke: rgba(110, 192, 246, .38); }
+  50%, 78% { stroke: rgba(170, 222, 255, .95); }
+  86%, 100% { stroke: rgba(110, 192, 246, .38); }
+}
+
+/* B · 滴水涟漪 */
+.rd-water { fill: none; stroke: rgba(90, 200, 250, .18); stroke-width: 1.6; animation: rd-water 3.4s ease-in-out infinite; }
+.rd-water-2 { fill: none; stroke: rgba(90, 200, 250, .07); stroke-width: 1.2; }
+.rd-ring { fill: none; stroke: var(--cyan); stroke-width: 1.9; transform-box: fill-box; transform-origin: center; }
+.rd-ring.r1 { animation: rd-ripple 3.4s infinite; }
+.rd-ring.r2 { animation: rd-ripple 3.4s infinite .13s; }
+.rd-ring.r3 { animation: rd-ripple 3.4s infinite .26s; }
+.rd-glowring { fill: none; stroke: rgba(90, 200, 250, .3); stroke-width: 8; filter: blur(6px); transform-box: fill-box; transform-origin: center; animation: rd-ripple 3.4s infinite; }
+.rd-float { transform-box: fill-box; transform-origin: center; animation: rd-float 3.4s ease-in-out infinite; }
+.rd-bead { fill: var(--ice, #8CE0FF); transform-box: fill-box; transform-origin: center; animation: rd-bead 3.4s infinite; }
+.rd-splash { fill: #8CE0FF; opacity: 0; transform-box: fill-box; transform-origin: center; }
+.rd-splash.s1 { animation: rd-splash1 3.4s infinite; }
+.rd-splash.s2 { animation: rd-splash2 3.4s infinite; }
+@keyframes rd-float {
+  0%, 100% { transform: translateY(0) scale(1); }
+  30% { transform: translateY(-2px) scale(1); }
+  40% { transform: translateY(1px) scale(1.035); }
+  52% { transform: translateY(0) scale(1); }
+  70% { transform: translateY(-3px) scale(1); }
+}
+@keyframes rd-bead {
+  0%, 33% { transform: translateY(0) scale(.3); opacity: 0; }
+  37% { transform: translateY(2px) scale(.85); opacity: 1; }
+  42% { transform: translateY(5px) scale(1, .92); opacity: 1; animation-timing-function: cubic-bezier(.5,0,.9,.4); }
+  55% { transform: translateY(55px) scale(1, 1.12); opacity: 1; }
+  57% { transform: translateY(62px) scale(1.18, .55); opacity: .95; }
+  59%, 100% { transform: translateY(64px) scale(.4); opacity: 0; }
+}
+@keyframes rd-ripple {
+  0%, 54% { transform: scale(.3); opacity: 0; }
+  58% { opacity: .58; }
+  78% { transform: scale(2.7); opacity: 0; }
+  100% { transform: scale(2.7); opacity: 0; }
+}
+@keyframes rd-water { 0%, 100% { opacity: .85; } 58% { opacity: 1; } }
+@keyframes rd-splash1 {
+  0%, 56% { transform: translate(0, 0) scale(.4); opacity: 0; }
+  58% { opacity: .9; }
+  66% { transform: translate(-13px, -18px) scale(.9); opacity: .8; }
+  72% { transform: translate(-19px, 2px) scale(.5); opacity: 0; }
+  100% { opacity: 0; }
+}
+@keyframes rd-splash2 {
+  0%, 56% { transform: translate(0, 0) scale(.4); opacity: 0; }
+  58% { opacity: .85; }
+  67% { transform: translate(14px, -15px) scale(.8); opacity: .75; }
+  73% { transform: translate(21px, 3px) scale(.45); opacity: 0; }
+  100% { opacity: 0; }
+}
+
+/* C · 呼吸脉冲 */
+.rp-drop { transform-box: fill-box; transform-origin: center; animation: rp-bob 3s ease-in-out infinite; }
+.rp-ring { fill: none; stroke: rgba(140, 224, 255, .55); stroke-width: 1.8; transform-box: fill-box; transform-origin: center; animation: rp-pulse 3s var(--ease-out) infinite; }
+.rp-ring.g { stroke-width: 7; opacity: .16; filter: blur(5px); }
+.rp-ring.r2 { animation-delay: .5s; }
+.rp-ring.r3 { animation-delay: 1s; }
+@keyframes rp-bob { 0%, 100% { transform: translateY(2px) scale(1); } 50% { transform: translateY(-4px) scale(1.02); } }
+@keyframes rp-pulse {
+  0% { transform: scale(.55); opacity: 0; }
+  12% { opacity: .55; }
+  62% { transform: scale(1.8); opacity: 0; }
+  100% { transform: scale(1.8); opacity: 0; }
+}
+
+/* 减少动态：直接给每种变体一个可读的静态终态 */
+@media (prefers-reduced-motion: reduce) {
+  .ov-remind .ra * { animation: none !important; }
+  .rf-liquid { transform: translateY(-1.5px); }
+  .rf-shine, .rf-bubble, .rd-bead, .rd-ring, .rd-splash, .rp-ring { display: none; }
+  .sg-bub, .sg-straw-bub, .sg-refill, .sg-drop { display: none; }
+  .ls-bub { display: none; }
+}
+
+.ov-sleep { background: #000; }
+
+/* ---------- 解锁（设计稿：等宽圆环 + 锁 + 长按解锁） ---------- */
+.ov-lock { background: #050506; }
+.lock-orb-wrap {
+  position: absolute;
+  left: 32px;
+  top: 102px;
+  width: 176px;
+  height: 176px;
+}
+.lock-svg {
+  position: absolute;
+  inset: 0;
+  width: 176px;
+  height: 176px;
+  overflow: visible;
+  transform: rotate(-90deg);
+}
+.lock-track { fill: none; stroke: rgba(255, 255, 255, .2); stroke-width: 20; }
+.lock-progress {
+  fill: none;
+  stroke-width: 20;
+  stroke-linecap: round;
+  opacity: 0;
+  transition: stroke-dashoffset .12s linear;
+}
+.ov-lock.holding .lock-progress,
+.ov-lock.ready .lock-progress { opacity: 1; }
+.lock-core {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.lock-ic { width: 56px; height: 56px; color: #fff; } /* 28×28 @1x */
+.lock-ic.opened { display: none; }
+.ov-lock.ready .lock-ic.closed { display: none; }
+.ov-lock.ready .lock-ic.opened { display: block; }
+
+/* 完全锁死后的解锁动画，共 1.9 秒：锁梁弹开（沿用已开锁的动作）→「已解锁」→ 圆环散开，露出首页 */
+.lock-anim, .lock-freed { display: none; }
+.lock-freed {
+  position: absolute;
+  top: 314px;
+  left: 0;
+  right: 0;
+  font-size: 40px;
+  font-weight: 600;
+  line-height: 1.4;
+  text-align: center;
+  color: #fff;
+}
+.ov-lock.freeing {
+  & .lock-ic, & .lock-step-hold, & .lock-step-swipe { display: none; }
+  & .lock-anim { display: block; width: 56px; height: 56px; color: #fff; animation: free-out .35s 1.5s ease-in forwards; }
+  & .lk { display: block; width: 100%; height: 100%; }
+  & .lk-bar { animation: lk-open .55s .2s backwards; }
+  & .lk-all { animation: lk-pop .5s .2s backwards; }
+  & .lock-progress { opacity: 1; }
+  & .lock-svg { animation: free-ring .5s 1.4s cubic-bezier(.4, 0, .7, .4) forwards; }
+  & .lock-freed { display: block; animation: free-in .35s .6s ease-out backwards, free-out .35s 1.5s ease-in forwards; }
+}
+@keyframes free-ring { to { opacity: 0; transform: rotate(-90deg) scale(1.3); } }
+@keyframes free-in { from { opacity: 0; transform: translateY(8px); } }
+@keyframes free-out { to { opacity: 0; } }
+
+.lock-step-hold {
+  position: absolute;
+  top: 314px;
+  left: 0;
+  right: 0;
+  font-family: var(--font);
+  font-size: 40px;
+  font-weight: 600;
+  line-height: 1.4;
+  letter-spacing: 0;
+  color: #fff;
+  text-align: center;
+  transition: opacity .35s var(--wos-page);
+}
+.ov-lock.ready .lock-step-hold { display: none; }
+
+.lock-step-swipe {
+  position: absolute;
+  top: 318px;
+  left: 78px;
+  width: 84px;
+  height: 44px;
+  display: none;
+  align-items: center;
+  justify-content: center;
+}
+.ov-lock.ready .lock-step-swipe { display: flex; }
+.swipe-chevrons { display: flex; align-items: center; gap: 3px; }
+.swipe-chevrons svg {
+  width: 26px;
+  height: 44px;
+  color: var(--cyan);
+  opacity: .55;
+  animation: chevFlow 1.5s var(--wos-breathe) infinite backwards;
+}
+.swipe-chevrons svg:nth-child(2) { animation-delay: .2s; }
+.swipe-chevrons svg:nth-child(3) { animation-delay: .4s; }
+@keyframes chevFlow {
+  0%   { opacity: .5;  transform: translateX(-4px); }
+  28%  { opacity: 1;   transform: translateX(0); }
+  62%  { opacity: .85; transform: translateX(3px); animation-timing-function: cubic-bezier(.4, 0, .4, 1); }
+  100% { opacity: .5;  transform: translateX(-4px); }
+}
+
+/* 四周有灯环，状态栏往里让一点 */
+.status-bar { padding: 26px 26px 0; }
+
+/* ---------- 状态灯环 ----------
+   和充电同一条路径、同样 8px，贴着屏幕边缘：整圈 = 状态，沿边走 = 进度
+   蓝 = 今日饮水进度，红 = 杯盖打开，绿 = 杯盖锁闭，紫 = UV 启动，黄 = 充电（.charge-edge） */
+.edge-ring {
+  position: absolute;
+  inset: 0;
+  z-index: 31; /* 盖在反馈画面之上，锁定 / 开锁时颜色立刻可见 */
+  pointer-events: none;
+  opacity: 1;
+  transition: opacity .5s var(--wos-page);
+}
+.edge-ring[data-mode="off"] { opacity: 0; transition-duration: .15s; }
+.edge-layer {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  transition: opacity .5s var(--wos-page);
+}
+.edge-layer path { fill: none; stroke: currentColor; stroke-width: 8; transition: stroke .4s; }
+.edge-lid { color: var(--green); }
+.edge-ring[data-lid="open"] .edge-lid { color: var(--red); }
+.edge-uv { color: var(--violet); }
+.edge-ring[data-mode="lid"] .edge-lid,
+.edge-ring[data-mode="uv"] .edge-uv,
+.edge-ring[data-mode="run"] .edge-run { opacity: 1; }
+.edge-run,
+.edge-ring[data-mode="run"] .edge-layer { transition-duration: .18s; }
+.edge-run[data-tone="green"] { color: var(--green); }
+.edge-run[data-tone="red"] { color: var(--red); }
+.edge-run[data-tone="violet"] { color: var(--violet); }
+.edge-run[data-tone="blue"] { color: var(--cyan); }
+.edge-layer .edge-run-track { opacity: .2; }
+.edge-run[data-tone="violet"] .edge-run-track { opacity: .32; }
+.edge-run[data-tone="blue"] .edge-run-track { stroke: #fff; }
+.edge-run.empty .edge-run-line { opacity: 0; }
+.edge-layer .edge-run-line { stroke-linecap: round; stroke-dasharray: 100; stroke-dashoffset: 100; transition: none; }
+.edge-run[data-tone="blue"] .edge-run-line { stroke: url(#edgeBlue); }
+/* 喝水后补上新增的一段：等反馈淡出再起步，到终点自然减速 */
+.edge-layer.grow .edge-run-line { transition: stroke-dashoffset var(--grow, 1.1s) cubic-bezier(.3, .1, .15, 1) .35s; }
+.edge-layer.ticking .edge-run-line { transition: stroke-dashoffset 1s linear; } /* UV 每秒一跳，补成连续 */
+/* 两种状态同时存在：每 5 秒切换一次，一轮 10 秒。每种颜色常亮约 3.8 秒，两头各 0.6 秒渐亮、渐暗，不混色
+   延迟多减 0.6 秒：一进来绿色就是亮的，不会先黑一下 */
+.edge-ring[data-mode="both"] :is(.edge-lid, .edge-uv) { animation: edge-swap 10s linear -.6s infinite; }
+.edge-ring[data-mode="both"] .edge-uv { animation-delay: -5.6s; }
+@keyframes edge-swap {
+  0%   { opacity: 0; animation-timing-function: var(--wos-breathe); }
+  6%   { opacity: 1; }
+  44%  { opacity: 1; animation-timing-function: var(--wos-breathe); }
+  50%, 100% { opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .edge-layer.grow .edge-run-line { transition: none; }
+  /* 不做呼吸：上半圈是杯盖的颜色，下半圈是 UV 紫 */
+  .edge-ring[data-mode="both"] :is(.edge-lid, .edge-uv) { animation: none; opacity: 1; }
+  .edge-ring[data-mode="both"] .edge-lid path { stroke-dasharray: 50 50; stroke-dashoffset: 25; }
+  .edge-ring[data-mode="both"] .edge-uv path { stroke-dasharray: 50 50; stroke-dashoffset: -25; }
+}
+
+/* ---------- 瞬时反馈 HUD ---------- */
+.hud-flash {
+  position: absolute;
+  inset: 0;
+  z-index: 30;
+  background: #000;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 24px;
+  padding-bottom: 37px;
+  text-align: center;
+  opacity: 0;
+  transform: scale(.96);
+  pointer-events: none;
+  transition: opacity .5s var(--wos-page), transform .5s var(--wos-page);
+}
+.hud-flash.show {
+  opacity: 1;
+  transform: scale(1);
+  transition: opacity .36s var(--wos-snappy), transform .42s var(--wos-snappy);
+}
+.hud-icon {
+  width: var(--big-ic);
+  height: var(--big-ic);
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--ink);
+}
+.hud-icon svg { width: 100%; height: 100%; }
+.hud-flash[data-icon="check"] .hud-icon { width: 96px; height: 96px; } /* 充电完成：48×48 @1x */
+.hud-flash[data-icon="check"] .hud-text.num { font-size: 80px; font-weight: 800; letter-spacing: 0; line-height: 1; } /* 与充电中的数字同大，百分号同样缩小 */
+.hud-flash[data-icon="check"] .hud-text small { font-size: 40px; margin-left: 4px; opacity: .85; }
+/* 已锁定 / 已开锁 / 先锁好杯盖：锁图形更满，用 56×56 @1x */
+.hud-flash:is([data-icon="lock"], [data-icon="lockOpen"]) .hud-icon { width: 112px; height: 112px; }
+.hud-text {
+  font-family: var(--font);
+  font-size: 48px;
+  font-weight: 700;
+  letter-spacing: 0;
+  line-height: 1.1;
+  color: var(--ink);
+}
+/* 纯数字反馈（+250 / 100%）更大 */
+.hud-text.num { font-size: 64px; letter-spacing: .04em; }
+.hud-flash[data-tone="cyan"] .hud-icon,
+.hud-flash[data-tone="cyan"] .hud-text { color: var(--cyan); }
+.hud-flash[data-tone="violet"] .hud-icon,
+.hud-flash[data-tone="violet"] .hud-text { color: var(--violet); }
+.hud-flash[data-tone="green"] .hud-icon,
+.hud-flash[data-tone="green"] .hud-text { color: var(--green); }
+.hud-flash[data-tone="amber"] .hud-icon,
+.hud-flash[data-tone="amber"] .hud-text { color: var(--amber); }
+.hud-flash[data-tone="muted"] .hud-icon { color: rgba(245, 245, 247, .62); }
+.hud-flash[data-tone="red"] .hud-icon,
+.hud-flash[data-tone="red"] .hud-text { color: var(--red); }
+.hud-flash[data-tone="muted"] .hud-text { color: var(--ink); }
+.hud-flash[data-icon="uvDone"] .hud-text { font-size: 38px; letter-spacing: 0; } /* 字多，两边留出空隙 */
+.hud-flash[data-icon="lock"][data-tone="red"] .hud-text { font-size: 38px; } /* 「先锁好杯盖」：与「UV 已完成」同字号 */
+
+/* 已锁定 / 已开锁：只做一下，起止都是设计稿的两个图标；「先锁好杯盖」不播
+   开锁：锁梁向上弹，右端脱开，回落成断口。锁定：锁梁先提一点，再压下扣进锁身，整把锁跟着一顿 */
+.lk { overflow: visible; }
+.lk-all { transform-origin: 12px 16px; }
+.hud-flash[data-icon="lockOpen"] {
+  & .lk-bar { animation: lk-open .55s .35s backwards; }
+  & .lk-all { animation: lk-pop .5s .35s backwards; }
+}
+.hud-flash[data-icon="lock"][data-tone="green"] {
+  & .lk-bar { animation: lk-close .4s .35s backwards; }
+  & .lk-all { animation: lk-click .32s .73s backwards; }
+}
+@keyframes lk-open {
+  0% { stroke-dashoffset: 0; transform: translateY(0); animation-timing-function: cubic-bezier(.15, .8, .3, 1); }
+  42% { stroke-dashoffset: 7; transform: translateY(-2.4px); animation-timing-function: cubic-bezier(.45, 0, .3, 1); }
+  100% { stroke-dashoffset: 5.62; transform: translateY(0); }
+}
+@keyframes lk-pop {
+  0% { transform: scale(1); animation-timing-function: ease-out; }
+  35% { transform: scale(1.07); animation-timing-function: ease-in-out; }
+  100% { transform: scale(1); }
+}
+@keyframes lk-close {
+  0% { stroke-dashoffset: 5.62; transform: translateY(0); animation-timing-function: ease-out; }
+  45% { stroke-dashoffset: 5.62; transform: translateY(-1.8px); animation-timing-function: cubic-bezier(.6, 0, .9, .5); }
+  100% { stroke-dashoffset: 0; transform: translateY(0); }
+}
+@keyframes lk-click {
+  0% { transform: none; animation-timing-function: ease-out; }
+  30% { transform: translateY(1px) scale(1.04, .95); animation-timing-function: ease-in-out; }
+  100% { transform: none; }
+}
+@media (prefers-reduced-motion: reduce) { .hud-flash :is(.lk-bar, .lk-all) { animation: none !important; } }
+
+/* 今日饮水页 · 最近 3 次：左时间、右饮水量，最近一次的水量用蓝色 */
+.v-hydro .sip-log { position: absolute; top: 272px; left: 28px; width: 184px; }
+.v-hydro .sip-row { display: flex; justify-content: space-between; align-items: baseline; font-size: 28px; font-weight: 600; line-height: 40px; color: var(--ink); font-variant-numeric: tabular-nums; }
+.v-hydro :is(.sip-row i, .sip-row em) { font-style: normal; }
+.v-hydro .sip-row i { font-weight: 500; color: rgba(245, 245, 247, .62); }
+.v-hydro .sip-row:first-child em { color: var(--cyan); }
+.v-hydro .sip-row small { font-size: 20px; font-weight: 500; margin-left: 3px; }
+
+/* UV 已完成：图标 48×48 @1x。太阳在屏幕正中转着慢慢停下（0–2.2s）→ 收拢，同时上移 → 对勾连画三遍（2.5–4.75s），文字在第一遍时出现（2.8s）并保持
+   动画都挂在 .show 上，每次弹出重新播放；静止画面就是对勾 + 文字 */
+.hud-flash[data-icon="uvDone"] { --uvd-k: 1.2; } /* 整体快慢：下面的秒数都乘它，越大越慢；改了要同步 app.js 里的停留时间 */
+.hud-flash[data-icon="uvDone"] .hud-icon { width: 96px; height: 96px; }
+.uvd { overflow: visible; }
+.uvd-spin, .uvd-rays, .uvd-core { transform-origin: 26px 26px; }
+.uvd-rays, .uvd-core { opacity: 0; }
+.uvd-check { stroke-dasharray: 1 2; }
+.hud-flash.show[data-icon="uvDone"] .hud-icon { animation: uvd-rise calc(.6s * var(--uvd-k)) cubic-bezier(.4, 0, .2, 1) calc(2.25s * var(--uvd-k)) backwards; }
+.hud-flash.show[data-icon="uvDone"] .hud-text { animation: uvd-text calc(.45s * var(--uvd-k)) var(--wos-snappy) calc(2.8s * var(--uvd-k)) backwards; }
+.hud-flash.show .uvd-spin { animation: uvd-spin calc(2.2s * var(--uvd-k)) cubic-bezier(.3, .5, .4, 1) backwards; }
+.hud-flash.show .uvd-rays { animation: uvd-gather calc(.35s * var(--uvd-k)) ease-in calc(2.2s * var(--uvd-k)) backwards; }
+.hud-flash.show .uvd-core { animation: uvd-gather calc(.3s * var(--uvd-k)) ease-in calc(2.3s * var(--uvd-k)) backwards; }
+.hud-flash.show .uvd-check { animation: uvd-draw calc(2.25s * var(--uvd-k)) cubic-bezier(.35, 0, .2, 1) calc(2.5s * var(--uvd-k)) backwards; }
+@keyframes uvd-spin { from { transform: rotate(-135deg); } to { transform: rotate(0); } }
+@keyframes uvd-gather { from { opacity: 1; transform: scale(1); } 70% { opacity: 1; } to { opacity: 0; transform: scale(.3); } }
+@keyframes uvd-rise { from { transform: translateY(51px); } to { transform: translateY(0); } } /* 51px：对勾位置到屏幕正中 */
+/* 对勾连画三遍：每遍 0.9s = 画出 0.45s、停 0.25s、顺着笔画擦掉 0.2s；第三遍画完停住 */
+@keyframes uvd-draw {
+  0% { opacity: 0; stroke-dashoffset: 1; } /* 藏住起笔处的圆头 */
+  .5% { opacity: 1; }
+  40%, 80% { opacity: 1; stroke-dashoffset: 1; }
+  20%, 31%, 60%, 71%, 100% { opacity: 1; stroke-dashoffset: 0; }
+  39.8%, 79.8% { opacity: 1; stroke-dashoffset: -1; }
+  39.9%, 79.9% { opacity: 0; stroke-dashoffset: -1; }
+}
+@keyframes uvd-text { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+@media (prefers-reduced-motion: reduce) {
+  .hud-flash.show[data-icon="uvDone"] :is(.hud-icon, .hud-text, .uvd *) { animation: none; }
+}
+
+/* UV 页轻点提示「长按开启 / 长按关闭」：图标与运行页同大同位，文字白色 */
+.hud-flash[data-icon="uv"] { justify-content: flex-start; gap: 84px; padding: 94px 0 0; }
+.hud-flash[data-icon="uv"] .hud-text { color: #fff; line-height: 80px; }
+
+/* UV 打开 / 关闭（Figma 17:123、3:1496）：只有居中的大图标，文字只留给读屏 */
+.hud-flash:is([data-icon="uvTurnOn"], [data-icon="uvTurnOff"]) { gap: 0; padding-bottom: 0; }
+.hud-flash:is([data-icon="uvTurnOn"], [data-icon="uvTurnOff"]) .hud-text {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+/* 转速 60°/s（6 秒一圈）；光线每 45° 重合一次，所以停下时正好对齐设计稿 */
+.uvt { overflow: visible; }
+.uvt-rays { transform-origin: 26px 26px; }
+.uvt-slash { stroke-dasharray: 1 2; }
+/* 打开：全程匀速。转整个 svg 而不是里面的 <g>，由合成器处理，不受页面脚本影响 */
+.uvt.on { animation: uvt-spin 12s linear infinite; }
+/* 关闭：匀速转 → 斜线从左上切到右下，转动随之停住；斜线连切 3 次，最后一次停住不动 */
+.uvt.off .uvt-rays { animation: uvt-stop 1.65s backwards; }
+.uvt.off .uvt-slash { animation: uvt-slash 2.75s cubic-bezier(.45, 0, .85, .4) 1.3s backwards; }
+/* 第一刀完整盖住左上、右下两道光时把它们撤掉，之后斜线滑出也不再出现 */
+.uvt.off .uvt-cut { opacity: 0; animation: uvt-cut 1.9s step-end; }
+@keyframes uvt-cut { from { opacity: 1; } to { opacity: 0; } }
+@keyframes uvt-spin { to { transform: rotate(360deg); } }
+@keyframes uvt-stop {
+  0% { transform: rotate(-90deg); animation-timing-function: linear; }
+  81.818% { transform: rotate(-9deg); animation-timing-function: cubic-bezier(.333, .667, .667, 1); }
+  100% { transform: rotate(0deg); }
+}
+/* 每刀 .55s 切入（先慢后快）→ 停 .15s → .35s 滑出；1.05 = 还没切入，0 = 完整斜线，-1.05 = 从右下滑出 */
+@keyframes uvt-slash {
+  0%, 38.19%, 40%, 78.19%, 80% { stroke-dashoffset: 1.05; }
+  20%, 25.45%, 60%, 65.45%, 100% { stroke-dashoffset: 0; }
+  38.18%, 78.18% { stroke-dashoffset: -1.05; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .uvt, .uvt * { animation: none !important; }
+}
+
+
+/* 屏幕下方：极细无显示物理触摸凹槽（无发光、无显示、无文字） */
+.touch-strip {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2px 0;
+}
+.ts-groove {
+  width: 212px;
+  height: 16px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #0b0b0d 0%, #161619 100%);
+  box-shadow:
+    inset 0 1.5px 3px rgba(0, 0, 0, .85),
+    0 1px 0 rgba(255, 255, 255, .09);
+  cursor: pointer;
+  touch-action: none;
+}
+
+/* ============================================================
+   模式 B：实机立体 · 真 3D 凸出屏幕模组（高度与瓶盖齐平）
+   ============================================================ */
+.lid3d-scene {
+  position: absolute;
+  inset: 0;
+  height: auto;
+  padding: 0;
+  gap: 0;
+  justify-content: flex-end;
+}
+
+.viewport-3d {
+  width: 480px;
+  height: 460px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  cursor: default;
+}
+
+.bottle-rig {
+  position: relative;
+  width: var(--cyl-w);
+  height: 420px;
+  perspective: 1100px;
+  perspective-origin: 50% 66px; /* 精确对准 132px 瓶盖的垂直中线 */
+}
+
+/* 圆柱主体（始终处于 3D 屏幕模组后层，避免 Z=0 平面切割） */
+.cyl-assembly {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+}
+
+/* 瓶盖：高度严格 = 132px（与屏幕模组等高），顶部极克制微弧 */
+.cyl-lid {
+  position: relative;
+  width: var(--cyl-w);
+  height: var(--lid-h);
+  border-radius: 26px 26px 14px 14px / 18px 18px 10px 10px;
+  background:
+    linear-gradient(90deg,
+      #101113 0%,
+      #1d1f23 14%,
+      #2d3036 32%,
+      #25282d 52%,
+      #181a1d 76%,
+      #0e0f11 100%);
+  box-shadow:
+    inset 0 2px 3px rgba(255, 255, 255, .14),
+    inset 0 -3px 8px rgba(0, 0, 0, .65),
+    0 18px 34px rgba(0, 0, 0, .45);
+  overflow: hidden;
+}
+
+.cyl-lid-top {
+  position: absolute;
+  top: 0;
+  left: 8px;
+  right: 8px;
+  height: 14px;
+  border-radius: 50%;
+  background: radial-gradient(ellipse at 50% 0%, rgba(255, 255, 255, .14), rgba(255, 255, 255, 0) 75%);
+}
+
+.cyl-lid-seam {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: linear-gradient(90deg, rgba(0,0,0,.7), rgba(255,255,255,.08) 40%, rgba(0,0,0,.8));
+}
+
+.cyl-lid-spec,
+.cyl-neck-spec,
+.cyl-body-spec {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 96px;
+  left: 50%;
+  transform: translateX(calc(-50% + var(--spec-x, -40px)));
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .075), transparent);
+  pointer-events: none;
+}
+
+/* 不锈钢颈环 */
+.cyl-neck {
+  position: relative;
+  width: 344px;
+  height: 28px;
+  margin: 0 auto;
+  background: linear-gradient(90deg,
+    #35373b 0%,
+    #787c82 18%,
+    #d6dae0 36%,
+    #adb2b9 52%,
+    #5f6369 76%,
+    #2b2d30 100%);
+  box-shadow:
+    inset 0 4px 6px rgba(0, 0, 0, .55),
+    inset 0 -2px 4px rgba(0, 0, 0, .35);
+  overflow: hidden;
+}
+
+/* 瓶身上半截（底部自然融入背景，不喧宾夺主） */
+.cyl-body {
+  position: relative;
+  width: var(--cyl-w);
+  height: 260px;
+  border-radius: 18px 18px 0 0 / 12px 12px 0 0;
+  background:
+    linear-gradient(180deg, rgba(11, 11, 13, 0) 35%, #0b0b0d 100%),
+    linear-gradient(90deg,
+      #121315 0%,
+      #222428 16%,
+      #31343a 34%,
+      #26292e 54%,
+      #191b1e 78%,
+      #0e0f11 100%);
+  box-shadow: inset 0 2px 4px rgba(255, 255, 255, .08);
+  overflow: hidden;
+}
+
+/* 真 3D 旋转轴心：先沿 Z 轴退回一个圆柱半径，使圆柱正面落在 z=0 与瓶盖完全同面、等高 */
+.pivot-3d {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: 0;
+  height: var(--lid-h);
+  z-index: 2;
+  transform-style: preserve-3d;
+  transform: translateZ(calc(var(--cyl-r) * -1)) rotateY(var(--ry));
+  transition: transform .08s linear;
+}
+.pivot-3d.smooth {
+  transition: transform .55s var(--ease);
+}
+
+/* 屏幕模组在圆柱表面上的接触投影 */
+.module-shadow {
+  position: absolute;
+  top: 4px;
+  left: calc(var(--pod-w) / -2 - 6px);
+  width: calc(var(--pod-w) + 12px);
+  height: calc(var(--pod-h) - 6px);
+  border-radius: 14px;
+  background: rgba(0, 0, 0, .68);
+  filter: blur(8px);
+  transform: translateZ(calc(var(--cyl-r) - 2px));
+  pointer-events: none;
+}
+
+/* 真 3D 挤出屏幕模组盒：与瓶盖等高（top: 0, height: 132px），相对圆柱正面（z=0）向前凸出 22px */
+.screen-pod {
+  position: absolute;
+  top: 0;
+  left: calc(var(--pod-w) / -2);
+  width: var(--pod-w);
+  height: var(--pod-h);
+  transform-style: preserve-3d;
+  transform: translateZ(calc(var(--cyl-r) - 2px));
+}
+
+.pod-face {
+  position: absolute;
+  backface-visibility: hidden;
+}
+
+/* 正面（外表面，含 0.9" 1:2 屏幕） */
+.pod-front {
+  inset: 0;
+  border-radius: 12px;
+  background: linear-gradient(160deg, #1a1b1f 0%, #0b0b0d 100%);
+  border: 1px solid rgba(255, 255, 255, .14);
+  box-shadow:
+    inset 0 1px 1px rgba(255, 255, 255, .20),
+    0 2px 10px rgba(0, 0, 0, .55);
+  transform: translateZ(var(--pod-d));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+/* 0.9" 1:2 屏幕内嵌位：54 × 108 px（严格 1:2，四周各留 7px/12px 极窄黑边） */
+.pod-screen-slot {
+  width: 54px;
+  height: 108px;
+  border-radius: 7px;
+  overflow: hidden;
+  background: #000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* 当 .oled-frame 挂载到 3D 模组内时，等比缩放到 54×108 (240*0.225 = 54, 480*0.225 = 108) */
+.pod-screen-slot .oled-frame {
+  padding: 0;
+  width: 240px;
+  height: 480px;
+  border-radius: 30px;
+  background: #000;
+  box-shadow: none;
+  transform: scale(0.225);
+  transform-origin: center center;
+}
+
+.pod-glass-glare {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(125deg, rgba(255, 255, 255, .14) 0%, rgba(255, 255, 255, 0) 42%);
+  pointer-events: none;
+}
+
+/* 背面（贴合圆柱内部） */
+.pod-back {
+  inset: 0;
+  border-radius: 10px;
+  background: #0c0d0f;
+  transform: rotateY(180deg);
+}
+
+/* 左侧面（22px 立体凸出厚度，转动向右时清晰可见） */
+.pod-left {
+  top: 4px;
+  left: 0;
+  width: var(--pod-d);
+  height: calc(var(--pod-h) - 8px);
+  border-radius: 3px;
+  background: linear-gradient(90deg, #16181c 0%, #2e3239 48%, #474c56 82%, #1e2025 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .25), inset 0 -1px 0 rgba(0, 0, 0, .6);
+  transform-origin: left center;
+  transform: rotateY(-90deg);
+}
+
+/* 右侧面（22px 立体凸出厚度，转动向左时清晰可见） */
+.pod-right {
+  top: 4px;
+  right: 0;
+  width: var(--pod-d);
+  height: calc(var(--pod-h) - 8px);
+  border-radius: 3px;
+  background: linear-gradient(90deg, #1e2025 0%, #4a4f5a 18%, #2e3239 55%, #141619 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .25), inset 0 -1px 0 rgba(0, 0, 0, .6);
+  transform-origin: right center;
+  transform: rotateY(90deg);
+}
+
+/* 顶面（与瓶盖顶部完全齐平！） */
+.pod-top {
+  top: 0;
+  left: 4px;
+  width: calc(var(--pod-w) - 8px);
+  height: var(--pod-d);
+  border-radius: 4px;
+  background: linear-gradient(180deg, #25282e 0%, #3d424b 60%, #2a2d33 100%);
+  box-shadow: inset 0 1px 1px rgba(255, 255, 255, .22);
+  transform-origin: top center;
+  transform: rotateX(90deg);
+}
+
+/* 底面（与瓶盖下沿齐平） */
+.pod-bottom {
+  bottom: 0;
+  left: 4px;
+  width: calc(var(--pod-w) - 8px);
+  height: var(--pod-d);
+  border-radius: 4px;
+  background: linear-gradient(180deg, #0d0e10 0%, #1c1e22 100%);
+  transform-origin: bottom center;
+  transform: rotateX(-90deg);
+}
+
+/* 瓶盖圆柱表面的极细无显示物理触摸凹槽 */
+.lid-touch-strip {
+  position: absolute;
+  top: calc(var(--lid-h) + 6px);
+  left: -32px;
+  width: 64px;
+  height: 8px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #09090b 0%, #151619 100%);
+  box-shadow:
+    inset 0 1px 2px rgba(0, 0, 0, .9),
+    0 1px 0 rgba(255, 255, 255, .12);
+  transform: translateZ(calc(var(--cyl-r) + 2px));
+  cursor: pointer;
+  touch-action: none;
+}
+
+/* 旋转控制条：3D 画布左上角的观察工具 */
+.rot-bar {
+  position: absolute;
+  top: 24px;
+  left: 28px;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+.rot-hint {
+  font-size: 12px;
+  color: var(--page-ink-2);
+}
+.rot-ctrl {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: var(--page-raised);
+  border: 1px solid var(--page-line);
+  box-shadow: 0 1px 2px rgba(27, 24, 21, .06);
+}
+.rot-label {
+  font-size: 11.5px;
+  color: var(--page-ink-3);
+}
+.rot-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 148px;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--page-sunken);
+  cursor: pointer;
+}
+.rot-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--page-ink);
+  box-shadow: 0 1px 3px rgba(27, 24, 21, .28);
+}
+.rot-ctrl output {
+  width: 36px;
+  text-align: right;
+  font-family: var(--page-mono);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  color: var(--page-ink-2);
+}
+.rot-reset {
+  height: 26px;
+  padding: 0 8px;
+  border-radius: 6px;
+  border: 1px solid var(--page-line-strong);
+  background: transparent;
+  color: var(--page-ink);
+  font-family: inherit;
+  font-size: 11px;
+  cursor: pointer;
+  transition: background-color .12s var(--ease);
+}
+.rot-reset:hover { background: var(--page-sunken); }
+
+/* 舞台底部快捷键提示 */
+.stage-foot {
+  position: absolute;
+  left: 28px;
+  bottom: 22px;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  font-size: 11px;
+  color: var(--page-ink-3);
+}
+.stage-foot span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.stage-foot kbd {
+  display: inline-block;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 4px;
+  border-radius: 4px;
+  border: 1px solid var(--page-line-strong);
+  background: var(--page-raised);
+  font-family: var(--page-mono);
+  font-size: 10px;
+  line-height: 16px;
+  text-align: center;
+  color: var(--page-ink-2);
+}
+
+/* ============================================================
+   右侧极简 UX 场景模拟器
+   ============================================================ */
+.inspector {
+  width: 384px;
+  flex: none;
+  background: var(--page-paper);
+  border-left: 1px solid var(--page-line);
+  padding: 28px 28px 36px;
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.ins-head h2 { font-size: 16px; font-weight: 600; color: var(--page-ink); }
+.ins-head p { margin-top: 6px; font-size: 12.5px; line-height: 1.55; color: var(--page-ink-3); }
+.ins-group {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding-top: 24px;
+  border-top: 1px solid var(--page-line);
+}
+.ins-head + .ins-group { padding-top: 0; border-top: 0; }
+.ins-row { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.ins-title { font-size: 12px; font-weight: 500; color: var(--page-ink-2); letter-spacing: 0; }
+.ins-val {
+  display: inline-flex;
+  align-items: baseline;
+  font-family: var(--page-mono);
+  font-size: 18px;
+  font-weight: 500;
+  line-height: 1;
+  color: var(--page-ink);
+  font-variant-numeric: tabular-nums;
+}
+.ins-val .u {
+  margin-left: 3px;
+  font-size: 11px;
+  font-weight: 400;
+  letter-spacing: 0;
+  color: var(--page-ink-3);
+}
+.ins-val::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  margin-right: 8px;
+  border-radius: 50%;
+  align-self: center;
+  background: var(--zone-color, var(--page-ink-3));
+  transition: background-color .2s var(--ease);
+}
+.ins-val[data-zone="cold"]   { --zone-color: #5E8EA8; }
+.ins-val[data-zone="warm"]   { --zone-color: #7C9A7E; }
+.ins-val[data-zone="hot"]    { --zone-color: #B8893C; }
+.ins-val[data-zone="danger"] { --zone-color: #B24B37; }
+
+/* 温度：一支尺，而不是一条彩虹 */
+.temp-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 8px;
+  border-radius: 4px;
+  background:
+    linear-gradient(90deg,
+      var(--page-ink) 0 var(--p, 45%),
+      var(--page-sunken) var(--p, 45%) 100%);
+  cursor: pointer;
+}
+.temp-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--page-raised);
+  border: 1.5px solid var(--page-ink);
+  box-shadow: 0 1px 3px rgba(27, 24, 21, .20);
+  cursor: pointer;
+}
+.temp-slider::-moz-range-thumb {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--page-raised);
+  border: 1.5px solid var(--page-ink);
+  cursor: pointer;
+}
+.temp-slider::-moz-range-track { height: 8px; border-radius: 4px; background: transparent; }
+
+.preset-row { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.preset-row button {
+  height: 36px;
+  padding: 0 4px;
+  border-radius: 8px;
+  border: 1px solid var(--page-line);
+  background: transparent;
+  color: var(--page-ink-2);
+  font-family: inherit;
+  font-size: 11.5px;
+  font-weight: 500;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color .12s var(--ease), color .12s var(--ease), border-color .12s var(--ease);
+}
+.preset-row button:hover { background: var(--page-sunken); color: var(--page-ink); }
+.preset-row button.on {
+  background: var(--page-raised);
+  border-color: rgba(27, 24, 21, .30);
+  color: var(--page-ink);
+  box-shadow: 0 1px 2px rgba(27, 24, 21, .05);
+}
+.preset-row button.on .n { color: var(--page-ink); }
+
+/* 规格里的数字统一等宽 */
+.inspector .n {
+  font-family: var(--page-mono);
+  font-size: 11px;
+  font-weight: 400;
+  letter-spacing: 0;
+  font-variant-numeric: tabular-nums;
+}
+.preset-row .n { font-size: 10.5px; color: var(--page-ink-3); }
+
+/* 杯宠造型：每一格是一种造型，颜色和屏幕上一样跟着水温变 */
+.pet-swatches { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+.pet-swatches button {
+  height: 44px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background: transparent;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+.pet-swatches svg { width: 32px; height: 32px; display: block; }
+.pet-swatches button:hover { background: var(--page-sunken); }
+.pet-swatches button[aria-pressed="true"] { background: var(--page-raised); border-color: var(--page-ink); }
+.pet-shape-val { font-size: 13px; }
+.pet-shape-val::before { content: none; }
+
+.action-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.act-btn {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--page-line);
+  background: transparent;
+  color: var(--page-ink);
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color .12s var(--ease), border-color .12s var(--ease), transform .12s var(--ease);
+}
+.act-btn .ic { color: var(--page-ink-3); transition: color .12s var(--ease); }
+.act-btn:hover { background: var(--page-sunken); border-color: var(--page-line-strong); }
+.act-btn:hover .ic { color: var(--page-ink-2); }
+.act-btn:active { transform: translateY(1px); }
+.act-btn.primary {
+  background: var(--page-ink);
+  border-color: var(--page-ink);
+  color: var(--page-paper);
+}
+.act-btn.primary .ic { color: rgba(248, 245, 239, .70); }
+.act-btn.primary .n { color: rgba(248, 245, 239, .64); }
+.act-btn.primary:hover { background: #2A251F; border-color: #2A251F; }
+.act-btn.active {
+  background: var(--page-sunken);
+  border-color: var(--page-line-strong);
+  box-shadow: inset 0 0 0 1px rgba(27, 24, 21, .05);
+}
+.act-btn.active .ic { color: var(--page-ink-2); }
+
+/* 分段 tabs：有几个选项就平分整条宽度 */
+.seg {
+  display: flex;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 10px;
+  background: var(--page-sunken);
+  border: 1px solid var(--page-line);
+}
+.seg button {
+  flex: 1 1 0;
+  min-width: 0;
+  height: 30px;
+  padding: 0 4px;
+  border: none;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--page-ink-2);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color .12s var(--ease), color .12s var(--ease), box-shadow .12s var(--ease);
+}
+.seg button:hover { color: var(--page-ink); }
+.seg button.on {
+  background: var(--page-raised);
+  color: var(--page-ink);
+  box-shadow: 0 1px 2px rgba(27, 24, 21, .08), inset 0 0 0 1px var(--page-line);
+}
+.ins-hint { margin-top: -2px; font-size: 11.5px; line-height: 1.5; color: var(--page-ink-3); }
+
+.ins-notes ul { list-style: none; display: flex; flex-direction: column; }
+.ins-notes li { padding: 12px 0; border-top: 1px solid var(--page-line); }
+.ins-notes li:first-child { padding-top: 0; border-top: 0; }
+.ins-notes li:last-child { padding-bottom: 0; }
+.nk { display: block; font-size: 12px; font-weight: 500; color: var(--page-ink); }
+.ins-notes p { margin-top: 4px; font-size: 12px; line-height: 1.6; color: var(--page-ink-3); }
+.ins-notes p .n { font-size: 11px; color: var(--page-ink-2); }
+
+.reset-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  align-self: flex-start;
+  padding: 6px 0;
+  margin-top: 4px;
+  border: none;
+  background: none;
+  color: var(--page-ink-3);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: color .12s var(--ease);
+}
+.reset-link .ic { width: 14px; height: 14px; }
+.reset-link:hover { color: var(--page-ink); }
+
+/* ============================================================
+   窄屏：先看设备，再看控件
+   ============================================================ */
+@media (max-width: 1100px) {
+  .dim { display: none; }
+}
+
+@media (max-width: 880px) {
+  html, body { overflow: auto; }
+  .workspace { height: auto; min-height: 100%; }
+  .work { flex-direction: column; }
+  .stage { flex: none; min-height: 664px; padding: 40px 0 56px; }
+  .inspector {
+    width: 100%;
+    border-left: none;
+    border-top: 1px solid var(--page-line);
+    padding: 28px 24px 40px;
+    overflow: visible;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 28px 32px;
+    align-items: start;
+  }
+  .ins-head { grid-column: 1 / -1; }
+  .ins-notes { grid-column: 1 / -1; }
+  .ins-head + .ins-group { padding-top: 24px; border-top: 1px solid var(--page-line); }
+}
+
+@media (max-width: 700px) {
+  .appbar { height: 56px; padding: 0 16px; gap: 12px; }
+  .brand-sub, .brand-rule { display: none; }
+  .stage { min-height: 664px; padding: 32px 0 56px; }
+  .inspector {
+    display: flex;
+    flex-direction: column;
+    gap: 28px;
+    align-items: stretch;
+    padding: 24px 20px 36px;
+  }
+  .ins-head + .ins-group { padding-top: 0; border-top: 0; }
+  .stage-foot {
+    left: 0;
+    right: 0;
+    bottom: 16px;
+    justify-content: center;
+    gap: 14px;
+  }
+}
+
+@media (max-width: 420px) {
+  .brand { gap: 8px; }
+  .brand-name { font-size: 14px; }
+  .mode-switch button { padding: 0 8px; font-size: 11.5px; }
+}
+@media (min-width: 1100px) {
+  .viewport-3d { transform: scale(1.28); transform-origin: 50% 100%; }
+}
+
+/* 「未盖好杯盖」勾选项：控制杯盖页是否出现 */
+.ins-check { display: flex; align-items: center; gap: 8px; margin-top: 10px; font-size: 13px; color: var(--page-ink); cursor: pointer; user-select: none; }
+.ins-check input { width: 15px; height: 15px; margin: 0; accent-color: currentColor; cursor: pointer; }
+.page-dots i.off { display: none; }
+#pageSeg button.off { display: none; }
+
+/* 杯盖锁定 / 开锁（仅已盖好时显示） */
+.lock-seg, .charge-seg { margin-top: 8px; }
+.seg[hidden] { display: none; }
+
+/* 低电关机：沿用低电量页排版，空电池轻轻闪两下；3 秒后内容淡出成纯黑（已关机） */
+.ov-shutdown { padding: 0; background: #000; }
+/* 横向电池比闪电矮，往下靠一点，和数字的视觉间距才一致 */
+.shutdown-bat { position: relative; top: 8px; }
+.shutdown-bat-level { animation: shutdown-blink 1s steps(1, end) infinite; animation-play-state: paused; }
+.ov-shutdown.show .shutdown-bat-level { animation-play-state: running; }
+@keyframes shutdown-blink { 0%, 49% { opacity: 1; } 50%, 100% { opacity: 0; } }
+.shutdown-center { transition: opacity .7s var(--ease), transform .7s var(--ease); }
+.ov-shutdown.off .shutdown-center { opacity: 0; transform: translate(-50%, -50%) scale(.94); }
+
+/* 页眉：总览页入口 */
+.overview-link {
+  margin-left: auto;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--page-ink-2);
+  text-decoration: none;
+  white-space: nowrap;
+}
+.overview-link:hover { color: var(--page-ink); text-decoration: underline; text-underline-offset: 3px; }
+
+/* 单屏模式（?screen=xxx）：只留 240×480 的屏幕本体 */
+html[data-embed], html[data-embed] body { background: #000; overflow: hidden; }
+html[data-embed] .workspace { display: none; }
+html[data-embed] .oled-frame { width: 240px; height: 480px; padding: 0; border-radius: 0; box-shadow: none; }
+html[data-embed] .oled { border-radius: 0; }
