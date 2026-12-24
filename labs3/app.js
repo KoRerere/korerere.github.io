@@ -2717,11 +2717,6 @@
       "lock": () => lock("", 0),
       "lock-hold": () => lock("holding", .55),
       "lock-swipe": () => lock("ready", 1),
-      "lock-free": () => {
-        lock("ready", 1);
-        playFree();
-        setInterval(() => { ovLock.classList.remove("freeing"); void ovLock.offsetWidth; playFree(); }, 3000);
-      },
       "home": () => setPage(1),
       "edge-locked": () => { S.lidLocked = true; renderLid(); setPage(1); },
       "edge-open": () => setPage(1),
