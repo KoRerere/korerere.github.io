@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Smart Lid 3 · 0.9″ 瓶盖交互原型</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23000'/%3E%3Ccircle cx='16' cy='16' r='8' fill='none' stroke='%235AC8FA' stroke-width='2.6'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="style.css?v=3.1.1">
+<link rel="stylesheet" href="style.css?v=3.2.0">
 <script>
   // index.html?screen=xxx：只显示某一个界面（总览页 overview.html 用）
   if (new URLSearchParams(location.search).has("screen")) document.documentElement.dataset.embed = "";
@@ -60,12 +60,7 @@
           <div class="oled-frame" id="oledFrame">
             <div class="oled" id="oled" data-thermal="warm">
 
-              <!-- 顶部不放时间和电量；只有低电量时右上角亮一个红点 -->
-              <header class="status-bar" id="statusBar">
-                <span class="sb-dot" id="sbLinkDot" role="img" aria-label="电量低" hidden></span>
-              </header>
-
-              <!-- 五页主视图容器（杯盖 + 入户页 + 三页数据） -->
+              <!-- 主视图容器（杯盖 + 首页 + 水温 + 饮水 + UV + 电量） -->
               <div class="pager" id="pager">
 
                 <!-- 0 · 杯盖状态：关盖 / 半开半关 / 开盖 -->
@@ -260,10 +255,18 @@
                   <div class="uv-status" id="uvStatus">长按开启</div>
                 </section>
 
+                <!-- 5 · 电量：和充电页同一版式，没在充电所以闪电不动；边缘 = 当前电量（edgeRing） -->
+                <section class="view v-bat" id="viewBat" aria-label="电量">
+                  <div class="charge-center">
+                    <svg class="bolt-ic" viewBox="0 0 28 28" fill="currentColor" aria-hidden="true"><path d="M18.5663 4.66666C18.6983 4.29259 18.6993 3.88477 18.5691 3.51005C18.439 3.13533 18.1854 2.81595 17.8499 2.60427C17.5144 2.3926 17.1169 2.30118 16.7227 2.34501C16.3284 2.38883 15.9608 2.56531 15.68 2.8455L5.17995 13.3455C4.93512 13.5902 4.76835 13.902 4.70072 14.2414C4.63309 14.5809 4.66765 14.9328 4.80003 15.2526C4.9324 15.5724 5.15664 15.8458 5.4444 16.0382C5.73215 16.2305 6.07049 16.3333 6.41662 16.3333H11.0856C11.1788 16.3335 11.2706 16.3559 11.3533 16.3988C11.4361 16.4417 11.5073 16.5038 11.5611 16.5798C11.6149 16.6559 11.6497 16.7438 11.6626 16.8361C11.6755 16.9284 11.6661 17.0224 11.6351 17.1103L9.43362 23.3333C9.30156 23.7075 9.30061 24.1155 9.43091 24.4903C9.56121 24.8652 9.81503 25.1846 10.1507 25.3962C10.4864 25.6078 10.8841 25.699 11.2785 25.6549C11.6728 25.6107 12.0405 25.4339 12.3211 25.1533L22.8211 14.6533C23.0656 14.4085 23.2321 14.0967 23.2994 13.7574C23.3668 13.418 23.332 13.0663 23.1996 12.7466C23.0671 12.427 22.8428 12.1538 22.5552 11.9616C22.2675 11.7694 21.9293 11.6667 21.5833 11.6667H16.9201C16.8267 11.6668 16.7346 11.6445 16.6516 11.6016C16.5686 11.5587 16.4971 11.4966 16.4431 11.4203C16.3892 11.344 16.3543 11.2559 16.3415 11.1634C16.3287 11.0708 16.3382 10.9766 16.3695 10.8885L18.5663 4.66666Z"/></svg>
+                    <div class="charge-pct" id="batPct">84<span>%</span></div>
+                  </div>
+                </section>
+
               </div><!-- /pager -->
 
               <div class="page-dots" id="pageDots">
-                <i class="on"></i><i></i><i></i><i></i><i></i>
+                <i class="on"></i><i></i><i></i><i></i><i></i><i></i>
               </div>
 
               <!-- 提示弹窗：升到 75° 时弹 3 秒，自己收起（设计稿：告警 + 红色七段数值 + 温度高/请稍候饮用） -->
@@ -299,7 +302,7 @@
                   <path class="charge-edge-line" id="chargeEdgePath" pathLength="100" d="M120 4 H210 A26 26 0 0 1 236 30 V450 A26 26 0 0 1 210 476 H30 A26 26 0 0 1 4 450 V30 A26 26 0 0 1 30 4 H120 Z"/>
                 </svg>
 
-                <!-- 充电时左右切换四页：充电 · 蓝牙 · 防丢 · SN 码。图标来自 Lucide（ISC） -->
+                <!-- 充电时左右切换五页：充电 · 蓝牙 · 防丢 · SN 码 · 恢复出厂设置。图标来自 Lucide（ISC） -->
                 <div class="charge-pager" id="chargePager">
                   <section class="cv active" aria-label="充电">
                     <div class="charge-center">
@@ -340,8 +343,21 @@
                     <div class="sn-label">SN</div>
                     <div class="sn-code">1289121<br>JSKA12</div>
                   </section>
+
+                  <!-- 恢复出厂设置：长按 → 二次确认（向左滑动）→ 已恢复。图标来自 Lucide（ISC） -->
+                  <section class="cv cv-wipe" id="cvWipe" data-step="idle" aria-label="恢复出厂设置">
+                    <svg class="cv-ic wipe-turn" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/>
+                    </svg>
+                    <svg class="cv-ic wipe-warn" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><path d="M12 9v4"/><path d="M12 17h.01"/>
+                    </svg>
+                    <div class="cv-title" id="wipeTitle">恢复出厂设置</div>
+                    <div class="cv-status" id="wipeStatus">长按恢复</div>
+                    <span class="swipe-chevrons wipe-chev" role="img" aria-label="向左滑动确认"><svg viewBox="0 0 13 22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9.7 3.2L3.7 11l6 7.8"/></svg><svg viewBox="0 0 13 22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9.7 3.2L3.7 11l6 7.8"/></svg><svg viewBox="0 0 13 22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9.7 3.2L3.7 11l6 7.8"/></svg></span>
+                  </section>
                 </div>
-                <div class="page-dots" id="chargeDots"><i class="on"></i><i></i><i></i><i></i></div>
+                <div class="page-dots" id="chargeDots"><i class="on"></i><i></i><i></i><i></i><i></i></div>
               </div>
 
               <!-- 覆盖层：未连接电源（请先连接电源线后绑定手机） -->
@@ -837,6 +853,7 @@
         <button>蓝牙</button>
         <button>防丢</button>
         <button>SN 码</button>
+        <button>恢复</button>
       </div>
     </section>
 
@@ -849,6 +866,7 @@
         <button data-page="2">水温</button>
         <button data-page="3">饮水</button>
         <button data-page="4">UV</button>
+        <button data-page="5">电量</button>
       </div>
     </section>
 
@@ -890,17 +908,17 @@
         </li>
         <li>
           <span class="nk">亮屏与解锁</span>
-          <p>息屏时碰一下触摸条，直接亮起首页和灯环；再操作才出现「长按解锁」：长按 1 秒蓄能，右滑解锁（隐藏手势：这一步反着向左滑会完全锁死，提示“已锁定”，之后亮屏不再先显示首页，解锁时要播完解锁动画才能进入），杯盖未盖好时先落在杯盖页的“已开锁”状态，否则直接进首页；顶部不显示时间和电量，只有低电量时右上角亮一个红点，小宠物犯困。</p>
+          <p>息屏时碰一下触摸条，直接亮起首页和灯环；再操作才出现「长按解锁」：长按 1 秒蓄能，右滑解锁（隐藏手势：这一步反着向左滑会完全锁死，提示“已锁定”，之后亮屏不再先显示首页，解锁时要播完解锁动画才能进入），杯盖未盖好时先落在杯盖页的“已开锁”状态，否则直接进首页；顶部不显示时间和电量，低电量时小宠物犯困。</p>
         </li>
         <li>
           <span class="nk">连接电源</span>
           <p>屏幕边缘从 12 点方向顺时针跑到当前电量；低于 <span class="n">20%</span> 时中间的闪电和数字转红，边缘保持黄色。</p>
           <p>无线充电时杯子倒扣，屏幕内容旋转 180°，倒过来看是正的。</p>
-          <p>充电时左右滑动切换四页：充电、蓝牙、防丢、SN 码。蓝牙页和防丢页长按开启 / 关闭，关着是灰色，开着是蓝色。后三页双击回到充电页，不需要先解锁。</p>
+          <p>充电时左右滑动切换五页：充电、蓝牙、防丢、SN 码、恢复出厂设置。蓝牙页和防丢页长按开启 / 关闭，关着是灰色，开着是蓝色。恢复出厂设置只清除「查找」的配对，不影响饮水记录和其他设置（原账号的锁要在手机「查找」里移除才会解除）；要长按 1 秒，松手后再向左滑动确认；向右滑、轻点或 6 秒不操作都会取消。后四页双击回到充电页，不需要先解锁。</p>
         </li>
         <li>
           <span class="nk">左右滑动</span>
-          <p>解锁后切换首页、水温、饮水、UV 四页；杯盖未盖好时前面多一页杯盖。</p>
+          <p>解锁后切换首页、水温、饮水、UV、电量五页；杯盖未盖好时前面多一页杯盖。</p>
         </li>
         <li>
           <span class="nk">单击 / 双击</span>
@@ -924,6 +942,6 @@
 
   </div><!-- /work -->
 </div>
-    <script src="app.js?v=3.1.1"></script>
+    <script src="app.js?v=3.2.0"></script>
 </body>
 </html>

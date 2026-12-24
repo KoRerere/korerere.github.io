@@ -13,13 +13,13 @@
   font-display: swap;
   unicode-range: U+2E80-9FFF, U+F900-FAFF, U+FF00-FFEF;
 }
-/* 上面的精简字体缺「牙」「断」，从 OPPO Sans Bold 单独补 */
+/* 上面的精简字体缺「牙」「断」「厂」，从 OPPO Sans Bold 单独补 */
 @font-face {
   font-family: "OPPO Sans Lid";
-  src: url("fonts/OPPOSans-B-extra.woff") format("woff");
+  src: url("fonts/OPPOSans-B-extra.woff?v=2") format("woff");
   font-weight: 100 700;
   font-display: swap;
-  unicode-range: U+7259, U+65AD;
+  unicode-range: U+7259, U+65AD, U+5382;
 }
 @font-face {
   font-family: "Inter Lid";
@@ -301,28 +301,6 @@ html, body {
    OLED 内部 UI —— 严格对齐 Figma「Smart Lid · 0.9″ 全部界面」
    设计稿 120×240 @1×，此处 240×480（2×）
    ============================================================ */
-.status-bar {
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  height: 56px;
-  z-index: 25;
-  pointer-events: none;
-  transition: opacity .35s var(--ease);
-  padding: 12px 16px;
-  display: flex;
-  align-items: flex-start;
-}
-/* 低电量红点：右上角，避开灯环的圆角 */
-.sb-dot {
-  width: 12px;
-  height: 12px;
-  margin-left: auto;
-  border-radius: 50%;
-  background: var(--red);
-}
-.sb-dot[hidden] { display: none; }
 
 .pager {
   display: flex;
@@ -947,6 +925,7 @@ html, body {
   opacity: .5;
   transition: width .56s var(--wos-page), opacity .56s var(--wos-page);
 }
+.page-dots i { width: 20px; } /* 首页、充电各 5 个点 */
 .page-dots i.on { width: 64px; opacity: 1; }
 @media (prefers-reduced-motion: reduce) { .page-dots i { transition: none; } }
 
@@ -1022,7 +1001,6 @@ html, body {
 /* 无线充电：杯子倒扣，内容绕屏幕中心旋转 180°，倒过来看是正的（用独立的 rotate，不影响淡入缩放） */
 .overlay.flipped, .hud-flash.flipped { rotate: 180deg; }
 .edge-ring.flipped { rotate: 180deg; }
-.status-bar.flipped { rotate: 180deg; transform-origin: 50% 240px; }
 /* 低电量：整条边缘进度与中心的闪电、电量一起转红 */
 .ov-charge.low {
   --charge-ink: var(--red);
@@ -1048,7 +1026,7 @@ html, body {
   stroke-dashoffset: 100;
 }
 
-/* 充电时的四页，翻页方式和首页那几页一样 */
+/* 充电时的五页，翻页方式和首页那几页一样 */
 .ov-charge { overflow: hidden; }
 .charge-edge { transition: opacity .3s var(--ease); }
 .ov-charge.away .charge-edge { opacity: 0; }
@@ -1111,7 +1089,31 @@ html, body {
 /* SN 码：13 位分两行，一行放不下 */
 .sn-label { position: absolute; top: 140px; left: 0; right: 0; font-size: 34px; font-weight: 600; line-height: 40px; color: rgba(245, 245, 247, .62); }
 .sn-code { position: absolute; top: 194px; left: 0; right: 0; font-size: 42px; font-weight: 700; line-height: 60px; color: var(--ink); font-variant-numeric: proportional-nums; font-feature-settings: normal; }
+/* 恢复出厂设置：红色。data-step = idle（长按）/ ask（向左滑动确认） */
+.cv-wipe .cv-ic, .cv-wipe .cv-title { color: var(--red); }
+.cv-wipe .cv-title { font-size: 34px; } /* 六个字，两边留出空隙 */
+.cv-wipe .wipe-warn, .cv-wipe .wipe-chev { opacity: 0; }
+.cv-wipe .cv-ic { transition: opacity .3s var(--ease); }
+.cv-wipe[data-step="ask"] {
+  & .wipe-turn { opacity: 0; }
+  & .wipe-warn { opacity: 1; }
+  & .wipe-chev { opacity: 1; }
+}
+/* 和「右滑解锁」同一个箭头提示，换成红色、朝左，放在原来那行字的位置 */
+.wipe-chev { position: absolute; top: 356px; left: 0; right: 0; justify-content: center; transition: opacity .3s var(--ease); }
+.swipe-chevrons.wipe-chev svg { color: var(--red); animation-name: chevFlowLeft; }
+.swipe-chevrons.wipe-chev svg:nth-child(1) { animation-delay: .4s; }
+.swipe-chevrons.wipe-chev svg:nth-child(3) { animation-delay: 0s; }
+@keyframes chevFlowLeft {
+  0%   { opacity: .5;  transform: translateX(4px); }
+  28%  { opacity: 1;   transform: translateX(0); }
+  62%  { opacity: .85; transform: translateX(-3px); animation-timing-function: cubic-bezier(.4, 0, .4, 1); }
+  100% { opacity: .5;  transform: translateX(4px); }
+}
+#chargeDots { transition: opacity .3s var(--ease); }
+.ov-charge.wiping #chargeDots { opacity: 0; } /* 确认时不能翻页 */
 @media (prefers-reduced-motion: reduce) {
+  .swipe-chevrons.wipe-chev svg { animation: none; }
   .charge-pager, .cv { transition: none; }
   .cv.on .cv-live { animation: none; }
 }
@@ -1160,6 +1162,10 @@ html, body {
   color: var(--charge-ink);
 }
 .charge-pct span { font-size: 40px; opacity: .85; }
+
+/* 电量页（UV 后面）：颜色和充电页一致，低电量转红 */
+.v-bat { --charge-ink: var(--yellow); }
+.v-bat.low { --charge-ink: var(--red); }
 
 /* 进度跑到当前电量后，中心轻轻收一下，像长按解锁完成时的那一下 */
 .ov-charge.settled .charge-center { animation: charge-settle .52s var(--wos-snappy); }
@@ -1604,9 +1610,6 @@ html, body {
   100% { opacity: .5;  transform: translateX(-4px); }
 }
 
-/* 四周有灯环，状态栏往里让一点 */
-.status-bar { padding: 26px 26px 0; }
-
 /* ---------- 状态灯环 ----------
    和充电同一条路径、同样 8px，贴着屏幕边缘：整圈 = 状态，沿边走 = 进度
    蓝 = 今日饮水进度，红 = 杯盖打开，绿 = 杯盖锁闭，紫 = UV 启动，黄 = 充电（.charge-edge） */
@@ -1638,6 +1641,7 @@ html, body {
 .edge-ring[data-mode="run"] .edge-layer { transition-duration: .18s; }
 .edge-run[data-tone="green"] { color: var(--green); }
 .edge-run[data-tone="red"] { color: var(--red); }
+.edge-run[data-tone="yellow"] { color: var(--yellow); }
 .edge-run[data-tone="violet"] { color: var(--violet); }
 .edge-run[data-tone="blue"] { color: var(--cyan); }
 .edge-layer .edge-run-track { opacity: .2; }
@@ -1762,7 +1766,9 @@ html, body {
   30% { transform: translateY(1px) scale(1.04, .95); animation-timing-function: ease-in-out; }
   100% { transform: none; }
 }
-@media (prefers-reduced-motion: reduce) { .hud-flash :is(.lk-bar, .lk-all) { animation: none !important; } }
+/* 先锁好杯盖：锁慢慢闪烁，和电池电量低的闪电同一个节奏，文字不动 */
+.hud-flash.show[data-icon="lock"][data-tone="red"] .lk { animation: lowbat-blink 1.9s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { .hud-flash :is(.lk, .lk-bar, .lk-all) { animation: none !important; } }
 
 /* 今日饮水页 · 最近 3 次：左时间、右饮水量，最近一次的水量用蓝色 */
 .v-hydro .sip-log { position: absolute; top: 272px; left: 28px; width: 184px; }
@@ -1786,6 +1792,8 @@ html, body {
 .hud-flash.show .uvd-rays { animation: uvd-gather calc(.35s * var(--uvd-k)) ease-in calc(2.2s * var(--uvd-k)) backwards; }
 .hud-flash.show .uvd-core { animation: uvd-gather calc(.3s * var(--uvd-k)) ease-in calc(2.3s * var(--uvd-k)) backwards; }
 .hud-flash.show .uvd-check { animation: uvd-draw calc(2.25s * var(--uvd-k)) cubic-bezier(.35, 0, .2, 1) calc(2.5s * var(--uvd-k)) backwards; }
+/* 充电完成（有线、无线）：同一个对勾，也连画三遍，不用等太阳 */
+.hud-flash.show[data-icon="check"] .uvd-check { animation: uvd-draw 2.7s cubic-bezier(.35, 0, .2, 1) .2s backwards; }
 @keyframes uvd-spin { from { transform: rotate(-135deg); } to { transform: rotate(0); } }
 @keyframes uvd-gather { from { opacity: 1; transform: scale(1); } 70% { opacity: 1; } to { opacity: 0; transform: scale(.3); } }
 @keyframes uvd-rise { from { transform: translateY(51px); } to { transform: translateY(0); } } /* 51px：对勾位置到屏幕正中 */
@@ -1800,7 +1808,7 @@ html, body {
 }
 @keyframes uvd-text { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
 @media (prefers-reduced-motion: reduce) {
-  .hud-flash.show[data-icon="uvDone"] :is(.hud-icon, .hud-text, .uvd *) { animation: none; }
+  .hud-flash.show[data-icon="uvDone"] :is(.hud-icon, .hud-text, .uvd *), .hud-flash.show[data-icon="check"] .uvd-check { animation: none; }
 }
 
 /* UV 页轻点提示「长按开启 / 长按关闭」：图标与运行页同大同位，文字白色 */

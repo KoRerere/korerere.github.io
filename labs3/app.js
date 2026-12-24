@@ -33,7 +33,6 @@
   const oled = $("#oled");
   const pager = $("#pager");
   const views = $$("#pager .view");
-  const statusBar = $("#statusBar");
   const pageDots = $("#pageDots");
   const dots = $$("#pageDots i");
   const hudFlash = $("#hudFlash");
@@ -84,9 +83,6 @@
   const uvSec = $("#uvSec");
   const uvStatus = $("#uvStatus");
 
-  // 状态栏
-  const sbLinkDot = $("#sbLinkDot");
-
   // 覆盖层
   const ovHot = $("#ovHot");
   const hotTemp = $("#hotTemp");
@@ -100,6 +96,8 @@
   const uvAdjustSec = $("#uvAdjustSec");
   const uvAdjustValue = $("#uvAdjustValue");
   const chargePct = $("#chargePct");
+  const batPct = $("#batPct");
+  const viewBat = $("#viewBat");
   const chargeEdgePath = $("#chargeEdgePath");
   const chargePager = $("#chargePager");
   const chargeViews = $$(".cv", chargePager);
@@ -110,6 +108,9 @@
   const btTitle = $("#btTitle");
   const btStatus = $("#btStatus");
   const cvFind = $("#cvFind");
+  const cvWipe = $("#cvWipe");
+  const wipeTitle = $("#wipeTitle");
+  const wipeStatus = $("#wipeStatus");
   const findTitle = $("#findTitle");
   const findStatus = $("#findStatus");
   const ovRemind = $("#ovRemind");
@@ -178,7 +179,8 @@
     unlocking: false,  // 锁死后的解锁动画正在播，期间触摸无响应
     charging: false,
     wireless: false,   // 充电方式：无线充电时杯子倒扣，屏幕内容旋转 180°
-    chargePage: 0,     // 充电时的页面 0:充电 1:蓝牙 2:防丢 3:SN 码
+    chargePage: 0,     // 充电时的页面 0:充电 1:蓝牙 2:防丢 3:SN 码 4:恢复出厂设置
+    wipe: "idle",      // 恢复出厂设置：idle 等长按 | ask 等向左滑动确认
     bluetooth: false,  // 蓝牙是否开启
     finder: false,     // 防丢是否开启
     unpowered: false,
@@ -241,7 +243,7 @@
     uv: uvToggleIcon("still"),
     uvTurnOn: uvToggleIcon("on"),
     uvTurnOff: uvToggleIcon("off"),
-    check: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 13l4.5 4.5L19.5 7"/></svg>`,
+    check: `<svg class="uvd" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path class="uvd-check" pathLength="1" d="M4.5 13l4.5 4.5L19.5 7"/></svg>`,
     uvDone: uvDoneIcon(),
     bell: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>`,
     bellOff: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M3 3l18 18"/></svg>`,
@@ -261,6 +263,8 @@
   let hotTimer = null;
   const FREE_MS = 1900; // 锁死后的解锁动画，必须播完才进首页（和 style.css 的 .ov-lock.freeing 对应）
   let freeTimer = null;
+  const LOCK_FIRST_MS = 3800; // 先锁好杯盖：锁 1.9 秒闪一次，闪两次
+  const CHECK_HUD_MS = 4000; // 充电完成：对勾连画三遍约 2.9 秒，再停 1 秒
   const LOCK_HUD_MS = 1900; // 已锁定 / 已开锁：动作约 0.9 秒做完，再停 1 秒
   function showHud(iconKey, text, tone = "default", duration = 900) {
     hudIcon.innerHTML = iconKey === "battery" ? batteryIcon(S.battery) : (HUD_ICONS[iconKey] || "");
@@ -328,6 +332,7 @@
       if (!S.uvRunning) return { key: "uv-idle", tone: "violet", p: 0 };
       return "uv"; // 运行中整圈紫边，剩余时间看中间的数字
     }
+    if (S.page === 5) return { key: "battery", tone: S.battery < LOW_BATTERY ? "red" : "yellow", p: S.battery / 100 };
     // 首页 / 水温：只显示锁和 UV。UV 只有锁好才能运行，所以运行时一定是绿、紫轮流
     return S.uvRunning ? "both" : "lid";
   }
@@ -364,6 +369,15 @@
         edgeRun.classList.remove("grow"); // 重置演示：直接回到当前值
       }
       hydroShown = st.p;
+    } else if (st.key === "battery") {
+      // 和插电时一样：进来先从 12 点跑到当前电量
+      if (entering) {
+        draw(0);
+        edgeRun.style.setProperty("--grow", `${CHARGE_SWEEP_MS}ms`);
+        void edgeRunLine.getBoundingClientRect();
+        edgeRun.classList.add("grow");
+      }
+      hydroShown = hydroProgress();
     } else {
       if (!entering && st.motion) edgeRun.classList.add(st.motion);
       if (st.key !== "done") hydroShown = hydroProgress();
@@ -1141,16 +1155,14 @@
     pageSegBtns[0].classList.toggle("off", !lidPrompt());
   }
 
-  // 状态栏 / 页码点的显隐：设计稿里这些界面是整屏画面，不带状态栏
-  const NO_STATUS = new Set(["sleep", "lock", "lidwarn", "lowbat", "shutdown"]);
   function renderChrome(ov) {
     const onLid = ov === null && S.page === 0;
-    statusBar.style.opacity = NO_STATUS.has(ov) || onLid ? "0" : "1";
     pageDots.style.opacity = ov !== null || onLid ? "0" : "1";
   }
 
+  const LAST_PAGE = 5; // 0 杯盖 1 首页 2 水温 3 饮水 4 UV 5 电量
   function setPage(index) {
-    S.page = Math.max(firstPage(), Math.min(4, index));
+    S.page = Math.max(firstPage(), Math.min(LAST_PAGE, index));
     pager.style.setProperty("--page", S.page);
     renderChrome(activeOverlay());
     views.forEach((v, i) => v.classList.toggle("active", i === S.page));
@@ -1266,7 +1278,7 @@
     S.sipLog.unshift([clockText(), amount]);
     // 刚好达标时先盖上 100% 反馈再刷新画面：灯环的增量动画要等反馈收起后才播，不能在背后播完
     if (before < S.goalMl && S.drankMl >= S.goalMl) {
-      showHud("check", "100%", "green", 1600);
+      showHud("check", "100%", "green", CHECK_HUD_MS);
     }
     renderOverlays();
     renderHydration(true);
@@ -1318,7 +1330,7 @@
     if (!lidSecured()) {
       S.uvAdjustOpen = false;
       renderOverlays();
-      showHud("lock", "先锁好杯盖", "red", 1600);
+      showHud("lock", "先锁好杯盖", "red", LOCK_FIRST_MS);
       return;
     }
     const duration = S.uvAdjust;
@@ -1438,8 +1450,9 @@
     chargeTo = 0;
   }
 
-  /* ---------------------- 充电时的四页：充电 · 蓝牙 · 防丢 · SN 码 ---------------------- */
+  /* ---------------------- 充电时的五页：充电 · 蓝牙 · 防丢 · SN 码 · 恢复出厂设置 ---------------------- */
   function setChargePage(index) {
+    if (S.wipe !== "idle") setWipe("idle");
     S.chargePage = Math.max(0, Math.min(chargeViews.length - 1, index));
     chargePager.style.setProperty("--page", S.chargePage);
     ovCharge.classList.toggle("away", S.chargePage > 0); // 黄色电量边只在充电页显示
@@ -1447,7 +1460,7 @@
       list.forEach((el, i) => el.classList.toggle(k ? "on" : "active", i === S.chargePage)));
   }
 
-  // 正显示充电的后三页
+  // 正显示充电的后四页
   function chargeExtra() {
     return S.chargePage > 0 && activeOverlay() === "charge";
   }
@@ -1469,17 +1482,44 @@
   function chargeHold() {
     if (S.chargePage === 1) setBluetooth(!S.bluetooth);
     else if (S.chargePage === 2) setFinder(!S.finder);
+    else if (S.chargePage === 4) setWipe("ask");
+  }
+
+  // 恢复出厂设置：只清「查找」的配对，和 AirTag 的重置一样，不动其他数据。
+  // 重置本机不会解除原账号的激活锁，机主还要在手机「查找」里移除。长按只是进入确认，松手后再向左滑动才执行
+  const WIPE_ASK_MS = 6000; // 不操作就自动取消
+  const WIPE_TEXT = {
+    idle: ["恢复出厂设置", "长按恢复"],
+    ask: ["清除查找配对", ""],
+  };
+  let wipeTimer = null;
+  function setWipe(step) {
+    clearTimeout(wipeTimer);
+    S.wipe = step;
+    cvWipe.dataset.step = step;
+    ovCharge.classList.toggle("wiping", step !== "idle");
+    [wipeTitle.textContent, wipeStatus.textContent] = WIPE_TEXT[step];
+    renderEdge();
+    if (EMBED_SCREEN !== null) return; // 总览页里定格
+    if (step === "ask") wipeTimer = setTimeout(() => setWipe("idle"), WIPE_ASK_MS);
+  }
+
+  function finishWipe() {
+    clearTimeout(wipeTimer);
+    setFinder(false);
+    showHud("check", "已恢复", "green", CHECK_HUD_MS);
+    // 等反馈盖住再换页，收起后停在防丢页：已关闭，可以重新配对
+    wipeTimer = setTimeout(() => setChargePage(2), 500);
   }
 
   chargeSegBtns.forEach((btn, i) => btn.addEventListener("click", () => setChargePage(i)));
 
   /* ---------------------- 电量 & 覆盖态 ---------------------- */
   function renderBattery() {
-    // 顶部只在低电量时亮一个红点，平时什么都不显示
     const low = S.battery < LOW_BATTERY;
     if (!low) S.lowBatAck = false;
-    sbLinkDot.hidden = !low;
-    chargePct.innerHTML = `${S.battery}<span>%</span>`;
+    chargePct.innerHTML = batPct.innerHTML = `${S.battery}<span>%</span>`;
+    viewBat.classList.toggle("low", low);
     ovCharge.classList.toggle("low", low);
     ovCharge.classList.toggle("full", S.battery >= 100); // 充满：闪电只灌一次就停住
 
@@ -1490,6 +1530,7 @@
     } else {
       paintCharge(target); // 未展示时先把边缘停在当前电量，下次插电重新起跑
     }
+    renderEdge();
     updateHome();
   }
 
@@ -1768,6 +1809,7 @@
     if (ov !== "remind" && prevOverlayId === "remind") syncPetDrink(false);
     prevOverlayId = ov;
     const wasCharge = ovCharge.classList.contains("show");
+    if (ov !== "charge" && S.wipe !== "idle") setWipe("idle"); // 拔掉电源或息屏：取消恢复
     ovSleep.classList.toggle("show", ov === "sleep");
     ovLock.classList.toggle("show", ov === "lock");
     ovLowBat.classList.toggle("show", ov === "lowbat");
@@ -1776,11 +1818,10 @@
     shutdownPct.innerHTML = `${S.battery}<span>%</span>`;
     lowBatPct.innerHTML = `${S.battery}<span>%</span>`;
     ovUvAdjust.classList.toggle("show", ov === "uvadj");
-    // 无线充电：充电页、低电量页和红点一起倒过来。退出时充电页保持倒置淡出，不在淡出途中翻正
+    // 无线充电：充电页、低电量页一起倒过来。退出时充电页保持倒置淡出，不在淡出途中翻正
     const flipped = S.charging && S.wireless;
     if (S.charging) ovCharge.classList.toggle("flipped", flipped);
     if (ov === "lowbat") ovLowBat.classList.toggle("flipped", flipped);
-    statusBar.classList.toggle("flipped", flipped);
     ovCharge.classList.toggle("show", ov === "charge");
     edgeRing.classList.toggle("flipped", flipped);
     chargeSeg.hidden = !S.charging;
@@ -1810,7 +1851,6 @@
     }
     prevCharging = S.charging;
 
-    // 锁屏 / 息屏 / 低电量提示页不显示红点，也不显示页码点
     renderChrome(ov);
     renderEdge();
 
@@ -1892,7 +1932,8 @@
       wakeToHome();
       return;
     }
-    if (chargeExtra()) return; // 后三页轻点没有动作：怎么操作页面上写着
+    if (S.wipe === "ask") { setWipe("idle"); return; } // 轻点 = 取消恢复
+    if (chargeExtra()) return; // 后四页轻点没有动作：怎么操作页面上写着
     if (isPeeking()) {
       askUnlock();
       return;
@@ -1974,6 +2015,11 @@
     if (ov === "charge") {
       if (S.dead && S.chargePage === 0) { // 锁死后不能翻到蓝牙、防丢
         askUnlock();
+        return;
+      }
+      if (S.wipe === "ask") {
+        if (dir === 1) finishWipe(); // 向左滑动 = 确认
+        else setWipe("idle"); // 向右 = 取消
         return;
       }
       setChargePage(S.chargePage + dir);
@@ -2129,7 +2175,7 @@
     if (S.uvRunning) {
       toggleUV();
     } else if (!lidSecured()) {
-      showHud("lock", "先锁好杯盖", "red", 1600); // UV 只有杯盖锁好才能启动
+      showHud("lock", "先锁好杯盖", "red", LOCK_FIRST_MS); // UV 只有杯盖锁好才能启动
     } else {
       openUvAdjust();
     }
@@ -2192,7 +2238,7 @@
     }
 
     if (chargeExtra()) {
-      if (S.chargePage === 3) return; // SN 码只展示
+      if (S.chargePage === 3 || S.wipe !== "idle") return; // SN 码只展示；恢复确认时只认滑动
       holdMode = "charge";
     } else if (S.locked) {
       holdMode = "lock";
@@ -2223,7 +2269,7 @@
       } else if (holdMode === "lid") {
         setLidHoldReveal(p);
       } else if (holdMode === "charge") {
-        holdEdge("blue", raw);
+        holdEdge(S.chargePage === 4 ? "red" : "blue", raw);
       } else if (activeOverlay() === null && !S.uvRunning) {
         holdEdge("violet", raw); // 任何页面长按都是去开 UV
       }
@@ -2302,6 +2348,8 @@
         return;
       }
 
+      if (holdDone && S.wipe === "ask") return; // 长按完要先松手，再滑才算确认
+
       dx = e.clientX - startX;
       if (Math.abs(dx) > 12 && !swiped) {
         swiped = true;
@@ -2311,12 +2359,12 @@
       }
       if (swiped && activeOverlay() === "charge") {
         const d = dragX();
-        const atEnd = (S.chargePage === 0 && d > 0) || (S.chargePage === chargeViews.length - 1 && d < 0);
+        const atEnd = (S.chargePage === 0 && d > 0) || (S.chargePage === chargeViews.length - 1 && d < 0) || S.wipe !== "idle";
         chargePager.style.setProperty("--drag", `${(atEnd ? d * 0.28 : d).toFixed(1)}px`);
       }
       if (swiped && activeOverlay() === null && !S.locked) {
         let offset = dx;
-        if ((S.page === firstPage() && dx > 0) || (S.page === 4 && dx < 0)) {
+        if ((S.page === firstPage() && dx > 0) || (S.page === LAST_PAGE && dx < 0)) {
           offset = dx * 0.28;
         }
         pager.style.setProperty("--drag", `${offset.toFixed(1)}px`);
@@ -2510,7 +2558,7 @@
     S.uvAdjustOpen = false;
     renderBattery();
     renderOverlays();
-    showHud("check", "100%", "green", 1600);
+    showHud("check", "100%", "green", CHECK_HUD_MS);
     resetIdleTimer();
   });
 
@@ -2684,6 +2732,11 @@
   /* ---------------------- 总览页：把屏幕定格在指定界面 ---------------------- */
   if (EMBED_SCREEN !== null) {
     const hold = (...args) => { showHud(...args); clearTimeout(hudTimer); };
+    // 动画只播一轮，总览里循环看。播完的动画 getAnimations 取不到，所以开头就存下来
+    const replayHud = (every) => {
+      const anims = hudFlash.getAnimations({ subtree: true }).filter((an) => an.animationName);
+      setInterval(() => anims.forEach((an) => { an.currentTime = 0; an.play(); }), every);
+    };
     const loopHud = (...args) => { hold(...args); setInterval(() => hold(...args), 2800); }; // 只播一遍，总览里循环看
     const lock = (cls, progress) => {
       S.locked = true;
@@ -2749,7 +2802,7 @@
       },
       "uv-adjust": () => { S.lidLocked = true; renderLid(); openUvAdjust(); },
       "hot": () => setTemp(88),
-      "lid-warn": () => { ovLidWarn.classList.add("show"); statusBar.style.opacity = "0"; edgeRing.dataset.mode = "off"; },
+      "lid-warn": () => { ovLidWarn.classList.add("show"); edgeRing.style.display = "none"; },
       "power": () => { S.unpowered = true; renderOverlays(); },
       "charge": () => { S.charging = true; renderOverlays(); },
       "charge-bt": () => chargeAt(1),
@@ -2757,23 +2810,26 @@
       "charge-find": () => chargeAt(2),
       "charge-find-on": () => { chargeAt(2); setFinder(true); },
       "charge-sn": () => chargeAt(3),
+      "charge-wipe": () => chargeAt(4),
+      "charge-wipe-ask": () => { chargeAt(4); setWipe("ask"); },
+      "hud-wiped": () => { hold("check", "已恢复", "green"); replayHud(5000); },
       "charge-full": () => { S.charging = true; battery(100, false); },
       "charge-low": () => { S.charging = true; battery(15, true); },
       "wireless": () => { S.charging = S.wireless = true; renderOverlays(); },
       "wireless-full": () => { S.charging = S.wireless = true; battery(100, false); },
       "wireless-low": () => { S.charging = S.wireless = true; battery(15, true); },
-      "hud-wireless-full": () => { S.charging = S.wireless = true; hold("check", "100%", "green"); },
+      "hud-wireless-full": () => { S.charging = S.wireless = true; hold("check", "100%", "green"); replayHud(5000); },
+      "bat": () => setPage(5),
+      "bat-low": () => { battery(15, true); setPage(5); },
       "low": () => battery(15, false),
       "shutdown": () => { S.shutdown = "warn"; battery(1, false); },
 
-      "hud-full": () => hold("check", "100%", "green"),
+      "hud-full": () => { hold("check", "100%", "green"); replayHud(5000); },
       "hud-uv-on": () => hold("uvTurnOn", "UV · 打开", "violet"),
       "hud-uv-off": () => hold("uvTurnOff", "UV · 关闭", "violet"),
       "hud-uv-done": () => {
         hold("uvDone", "UV 已完成", "violet");
-        // 只播一遍，总览里循环看。播完的动画 getAnimations 取不到，所以开头就存下来
-        const anims = hudFlash.getAnimations({ subtree: true }).filter((an) => an.animationName);
-        setInterval(() => anims.forEach((an) => { an.currentTime = 0; an.play(); }), 8500);
+        replayHud(8500);
       },
       "hud-uv-needlock": () => hold("lock", "先锁好杯盖", "red"),
       "hud-locked": () => { S.lidLocked = true; renderLid(); loopHud("lock", "已锁定", "green"); },
