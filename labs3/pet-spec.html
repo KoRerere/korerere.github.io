@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Smart Lid 3 · 杯宠尺寸标注</title>
+<style>
+  @font-face { font-family: "OPPO Sans Lid"; src: url("fonts/OPPOSans-4.0-subset.woff2?v=3") format("woff2"); font-weight: 100 700; unicode-range: U+2E80-9FFF, U+F900-FAFF, U+FF00-FFEF; }
+  @font-face { font-family: "Inter Lid"; src: url("fonts/Inter-latin.woff2") format("woff2"); font-weight: 100 900; }
+  :root { --paper: #F0ECE4; --raised: #F7F5F0; --line: #DDD7CB; --ink: #1B1815; --ink-2: #57514A; --ink-3: #6E675E; --body: #D6246E; --area: #0B6FB8; --body-on: #FF5C9E; --area-on: #4CC3FF; }
+  * { box-sizing: border-box; margin: 0; }
+  body { background: var(--paper); color: var(--ink); font: 13px/1.6 "Inter Lid", "OPPO Sans Lid", -apple-system, "PingFang SC", sans-serif; }
+  .bar { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; gap: 20px; padding: 16px 28px; background: var(--raised); border-bottom: 1px solid var(--line); }
+  h1 { font-size: 15px; font-weight: 600; margin-right: auto; }
+  .bar a { color: inherit; text-underline-offset: 3px; }
+  main { padding: 28px 28px 64px; max-width: 1240px; }
+  .lead { max-width: 62ch; color: var(--ink-2); margin-bottom: 28px; }
+  .figs { display: flex; flex-wrap: wrap; gap: 40px 24px; align-items: flex-start; }
+  figure { flex: none; }
+  h2 { font-size: 14px; font-weight: 600; }
+  figcaption { max-width: 318px; min-height: 68px; }
+  figcaption p { color: var(--ink-3); font-size: 12.5px; }
+  /* 1u = 设计稿 1px（屏幕 120×240） */
+  .plate { position: relative; --u: 2.1px; width: calc(var(--w) * var(--u)); height: calc(var(--h) * var(--u)); margin: 46px 22px 34px 64px; }
+  .shot { position: absolute; inset: 0; overflow: hidden; background: #000; border-radius: calc(15 * var(--u)); }
+  .shot.crop { border-radius: calc(15 * var(--u)) calc(15 * var(--u)) 0 0; }
+  .shot iframe { position: absolute; left: 0; top: 0; width: 240px; height: 480px; border: 0; transform-origin: 0 0; pointer-events: none; }
+  .plate svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; font: 600 5.2px "Inter Lid", "OPPO Sans Lid", sans-serif; }
+  table { border-collapse: collapse; margin-top: 12px; font-variant-numeric: tabular-nums; }
+  .tables { display: flex; flex-wrap: wrap; gap: 36px 56px; margin-top: 44px; }
+  th, td { text-align: left; padding: 7px 24px 7px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { font-weight: 500; color: var(--ink-3); font-size: 12px; }
+  td:first-child { font-weight: 500; }
+  i { display: inline-block; width: 9px; height: 9px; margin-right: 8px; border: 2px solid var(--body); }
+  i.a { border: 2px dashed var(--area); }
+  .note { margin-top: 14px; max-width: 68ch; color: var(--ink-2); }
+</style>
+</head>
+<body>
+<header class="bar">
+  <h1>Smart Lid 3 · 杯宠尺寸标注</h1>
+  <a href="overview.html">全部界面</a>
+  <a href="index.html">交互原型</a>
+</header>
+<main>
+  <p class="lead">图上数值以 120 × 240 的屏幕为准，原点在左上角，单位 px。面板分辨率不同就按比例换算；1px 约 0.085 mm。</p>
+  <div class="figs" id="figs"></div>
+
+  <div class="tables">
+    <section>
+      <h2>范围</h2>
+      <table>
+        <thead><tr><th>项目</th><th>位置 x, y</th><th>宽 × 高</th><th>240 × 480 时</th><th>实际尺寸</th></tr></thead>
+        <tbody>
+          <tr><td><i></i>杯宠本体（正圆，半径 36）</td><td>24, 44</td><td>72 × 72</td><td>48, 88 · 144 × 144</td><td>6.12 × 6.12 mm</td></tr>
+          <tr><td><i class="a"></i>预留范围</td><td>12, 26</td><td>96 × 92</td><td>24, 52 · 192 × 184</td><td>8.16 × 7.82 mm</td></tr>
+          <tr><td>圆心</td><td>60, 80</td><td></td><td>120, 160</td><td></td></tr>
+          <tr><td>眼睛（正面，圆角 3.5）</td><td>圆心左右各 9.6</td><td>7 × 14.8</td><td>14 × 29.7</td><td>0.6 × 1.26 mm</td></tr>
+          <tr><td>戴圣诞帽时的预留范围</td><td>12, 18</td><td>96 × 100</td><td>24, 36 · 192 × 200</td><td>8.16 × 8.5 mm</td></tr>
+        </tbody>
+      </table>
+      <p class="note">预留范围包含小猫小狗的耳朵、所有转头角度，以及轻拍时放大到 104.5%。本体的圆心始终不动，只有眼睛、耳朵和帽子跟着头转；犯困时整体下沉最多 1.3。飘起的 Zzz 和爱心是特效，不算在内。</p>
+    </section>
+    <section>
+      <h2>转头角度</h2>
+      <table>
+        <thead><tr><th>方向</th><th>左右</th><th>上下</th><th>歪头</th><th>停留</th></tr></thead>
+        <tbody>
+          <tr><td>正前</td><td>0°</td><td>0°</td><td>0°</td><td>2.8 秒</td></tr>
+          <tr><td>左前</td><td>−19.5°</td><td>14°</td><td>18.5°</td><td>2.2 秒</td></tr>
+          <tr><td>前偏左</td><td>−9°</td><td>7°</td><td>9°</td><td>2.2 秒</td></tr>
+          <tr><td>最左</td><td>−42°</td><td>10°</td><td>22°</td><td>2 秒</td></tr>
+          <tr><td>前偏右</td><td>10°</td><td>6°</td><td>−3°</td><td>2.1 秒</td></tr>
+          <tr><td>右</td><td>28°</td><td>6°</td><td>−8°</td><td>2.4 秒</td></tr>
+          <tr><td>最右</td><td>42°</td><td>12°</td><td>−14°</td><td>2 秒</td></tr>
+          <tr><td>上</td><td>4°</td><td>32°</td><td>0°</td><td>2.3 秒</td></tr>
+          <tr><td>下</td><td>−6°</td><td>−18°</td><td>0°</td><td>2.2 秒</td></tr>
+        </tbody>
+      </table>
+      <p class="note">左右：负数向左。上下：正数向上。歪头：正数顺时针。每次转头 0.9 秒，先快后慢。水温 75° 起，角度只用 60%。</p>
+    </section>
+  </div>
+</main>
+<script>
+  // 画面是真实的 index.html；下面的数值改了杯宠大小后要一起改
+  const BODY = { x: 24, y: 44, w: 72, h: 72 };
+  const AREA = { x: 12, y: 26, w: 96, h: 92 };
+  const line = (x1, y1, x2, y2, c, w = .6, dash = "") => `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${c}" stroke-width="${w}" stroke-dasharray="${dash}"/>`;
+  const text = (x, y, t, c, a = "middle") => `<text x="${x}" y="${y}" fill="${c}" text-anchor="${a}">${t}</text>`;
+  const rect = (b, c, dash = "") => `<rect x="${b.x}" y="${b.y}" width="${b.w}" height="${b.h}" fill="none" stroke="${c}" stroke-width=".9" stroke-dasharray="${dash}"/>`;
+  // 上方、左侧各一排：边距 / 尺寸 / 边距
+  function rulers(b, c, on, H, offset = 0) {
+    const X = [0, b.x, b.x + b.w, 120], Y = [0, b.y, b.y + b.h, 240];
+    const ty = -8 - offset, lx = -8 - offset;
+    let s = "";
+    for (const [i, v] of X.entries()) s += line(v, ty - 2, v, ty + 2, c) + (i % 3 ? line(v, ty + 2, v, b.y, on, .35, "1.5 1.5") : "");
+    s += line(0, ty, 120, ty, c, .5);
+    for (let i = 0; i < 3; i++) s += text((X[i] + X[i + 1]) / 2, ty - 4, X[i + 1] - X[i], i === 1 ? c : "#57514A");
+    const end = Math.min(H, 240);
+    for (const [i, v] of Y.entries()) if (v <= H) s += line(lx - 2, v, lx + 2, v, c) + (i % 3 ? line(lx + 2, v, b.x, v, on, .35, "1.5 1.5") : "");
+    s += line(lx, 0, lx, end, c, .5);
+    for (let i = 0; i < 3; i++) if (Y[i + 1] <= H) s += text(lx - 4, (Y[i] + Y[i + 1]) / 2 + 1.8, Y[i + 1] - Y[i], i === 1 ? c : "#57514A", "end");
+    return s;
+  }
+  const FIGS = [
+    { t: "杯宠本体", p: "红框 72 × 72，左右居中，离屏幕顶部 44。", src: "pet-spec", h: 240, draw: () =>
+      rect(BODY, "#FF5C9E") + rulers(BODY, "#D6246E", "#FF5C9E", 240)
+      + line(56, 80, 64, 80, "#fff", .7) + line(60, 76, 60, 84, "#fff", .7) + text(60, 93, "圆心 60, 80", "#fff")
+      + line(0, 247, 120, 247, "#57514A", .5) + text(60, 254, "屏幕 120 × 240", "#57514A") },
+    { t: "预留范围 · 小狗", p: "蓝色虚线框 96 × 92。转头、耳朵、轻拍放大都不会超出，别的内容不要放进来。", src: "pet-spec-dog", h: 134, draw: () => rect(BODY, "#FF5C9E") + rect(AREA, "#4CC3FF", "3 2") + rulers(AREA, "#0B6FB8", "#4CC3FF", 134) },
+    { t: "预留范围 · 小猫", p: "同一个框。画面是实时的，可以看着它转头。", src: "pet-spec-cat", h: 134, draw: () => rect(BODY, "#FF5C9E") + rect(AREA, "#4CC3FF", "3 2") + rulers(AREA, "#0B6FB8", "#4CC3FF", 134) },
+  ];
+  for (const f of FIGS) {
+    const fig = document.createElement("figure");
+    fig.innerHTML = `<figcaption><h2>${f.t}</h2><p>${f.p}</p></figcaption>
+      <div class="plate" style="--w:120;--h:${f.h}"><div class="shot${f.h < 240 ? " crop" : ""}"><iframe title="${f.t}" tabindex="-1" src="index.html?screen=${f.src}" style="transform:scale(1.05)"></iframe></div>
+      <svg viewBox="0 0 120 ${f.h}" aria-hidden="true">${f.draw()}</svg></div>`;
+    document.getElementById("figs").append(fig);
+  }
+</script>
+</body>
+</html>

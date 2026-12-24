@@ -391,6 +391,12 @@ html, body {
 .pet-ear-dark { fill: color-mix(in srgb, var(--pet-a) 58%, #000); }
 .pet-stage[data-shape="cat"] .pet-zzz { transform: translate(14px, -12px); } /* 让开右耳 */
 
+/* 圣诞帽：形状由 app.js poseHat 按头的角度算 */
+.hat-brim, .hat-shade { fill: none; stroke: #fff; stroke-width: 12.5; stroke-linecap: round; stroke-linejoin: round; }
+.hat-shade { stroke: #000; stroke-opacity: .16; }
+.hat-fold { fill: none; stroke: #8E0F1A; stroke-opacity: .38; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+.hat-pom { fill: #fff; stroke: #000; stroke-opacity: .12; stroke-width: 1.5; }
+
 .bot-eye-unit { transition: opacity .2s var(--ease); }
 .bot-eye {
   fill: #000;
@@ -2589,6 +2595,7 @@ html, body {
   text-decoration: none;
   white-space: nowrap;
 }
+.overview-link + .overview-link { margin-left: 0; }
 .overview-link:hover { color: var(--page-ink); text-decoration: underline; text-underline-offset: 3px; }
 
 /* 单屏模式（?screen=xxx）：只留 240×480 的屏幕本体 */

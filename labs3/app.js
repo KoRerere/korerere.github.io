@@ -678,6 +678,96 @@
     });
   }
 
+  /* ---------------------- 杯宠帽子 ---------------------- */
+  // 圣诞帽是立体算出来的，不是贴图：帽檐 = 球面上的一圈，帽身 = 沿一条弯曲中线排开的圆片，毛球在末端。
+  // 都用头部坐标系（右 / 上 / 前，单位 = 球半径），每一帧按当前角度投影，所以转头、歪头、抬头低头时一起动
+  // 目前只是示意：只在总览页「圣诞帽」那一张里戴（?screen=hat），平时不戴
+  const HAT_FOLLOW = { yaw: 1, pitch: .6, roll: 1 }; // 抬头低头只跟六成，帽檐不会压到眼睛
+  const HAT_BRIM = { up: .84, r: .53 };              // 帽檐所在的高度和半径
+  const HAT_LINE = [[0, .84, 0], [-.03, 1.29, -.02], [.32, 1.56, .08], [.57, 1.03, .37]]; // 帽身中线（三次贝塞尔）；帽尖搭向右前方，转头时毛球不会被帽身挡住
+  const HAT_POM = .125;                              // 毛球半径
+  const HAT_DISCS = 18;
+  const petHat = $(".pet-hat", petStage);
+  petHat.style.display = "none";
+  petHat.innerHTML = `<linearGradient id="hatRed" gradientUnits="userSpaceOnUse" x1="-48" y1="0" x2="66" y2="0"><stop stop-color="#D3202B"/><stop offset="1" stop-color="#FF5A4F"/></linearGradient>
+    <clipPath id="hatClip"><path/></clipPath>
+    <path class="hat-shade"/><g clip-path="url(#hatClip)"><path fill="url(#hatRed)"/><path class="hat-fold"/></g><path class="hat-brim"/><circle class="hat-pom"/>`;
+  const [hatClip, hatShade, hatBody, hatFold, hatBrim, hatPom] = petHat.querySelectorAll("path, circle");
+  hatPom.setAttribute("r", (HAT_POM * BOT_R).toFixed(1));
+
+  // 凸包：把相邻两片圆片连成一段帽身
+  function hull(pts) {
+    pts.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+    const half = (list) => {
+      const out = [];
+      for (const p of list) {
+        while (out.length > 1) {
+          const [a, b] = out.slice(-2);
+          if ((b[0] - a[0]) * (p[1] - a[1]) - (b[1] - a[1]) * (p[0] - a[0]) > 0) break;
+          out.pop();
+        }
+        out.push(p);
+      }
+      out.pop();
+      return out;
+    };
+    return [...half(pts), ...half(pts.slice().reverse())];
+  }
+
+  function poseHat(gaze) {
+    if (petHat.style.display === "none") return;
+    const { f, right, down } = headFrame({ yaw: gaze.yaw * HAT_FOLLOW.yaw, pitch: gaze.pitch * HAT_FOLLOW.pitch, roll: gaze.roll * HAT_FOLLOW.roll });
+    const world = ([u, v, w]) => [0, 1, 2].map((k) => (right[k] * u - down[k] * v + f[k] * w) * BOT_R);
+    const d = (pts, close) => `M${pts.map((p) => `${p[0].toFixed(1)} ${p[1].toFixed(1)}`).join("L")}${close ? "Z" : ""}`;
+
+    const discs = [];
+    for (let i = 0; i <= HAT_DISCS; i++) {
+      const t = i / HAT_DISCS;
+      const s = 1 - t;
+      const mix = (a, b, e, z) => [0, 1, 2].map((k) => a * HAT_LINE[0][k] + b * HAT_LINE[1][k] + e * HAT_LINE[2][k] + z * HAT_LINE[3][k]);
+      const p = mix(s * s * s, 3 * s * s * t, 3 * s * t * t, t * t * t);
+      const v = mix(-s * s, s * s - 2 * s * t, 2 * s * t - t * t, t * t); // 中线走向 = 圆片朝向
+      const len = Math.hypot(...v);
+      const n = v.map((x) => x / len);
+      const e1 = [n[1], -n[0], 0].map((x) => x / Math.hypot(n[0], n[1]));
+      const e2 = [n[1] * e1[2] - n[2] * e1[1], n[2] * e1[0] - n[0] * e1[2], n[0] * e1[1] - n[1] * e1[0]];
+      const rad = HAT_BRIM.r * (.16 + .84 * Math.pow(s, .82));
+      const ring = [];
+      for (let a = 0; a < 20; a++) {
+        const x = Math.cos(a * Math.PI / 10) * rad;
+        const y = Math.sin(a * Math.PI / 10) * rad;
+        ring.push(world([0, 1, 2].map((k) => p[k] + e1[k] * x + e2[k] * y)));
+      }
+      discs.push(ring);
+    }
+    hatBody.setAttribute("d", discs.slice(1).map((ring, i) => d(hull([...discs[i], ...ring]), true)).join("")
+      + d(hull([...discs[5], ...discs[HAT_DISCS], world([.51, .84, .08])]), true)); // 帽尖耷拉下来贴着帽身，中间不留缝
+
+    // 帽檐只画朝着观众的半圈，另外半圈在头后面
+    const mid = Math.atan2(f[2], right[2]);
+    const arc = (r) => Array.from({ length: 25 }, (_, i) => {
+      const a = mid + (i / 24 - .5) * Math.PI;
+      return world([Math.cos(a) * r, HAT_BRIM.up, Math.sin(a) * r]);
+    });
+    hatBrim.setAttribute("d", d(arc(HAT_BRIM.r * 1.04)));
+    hatShade.setAttribute("d", d(arc(HAT_BRIM.r * 1.04).map((p) => [p[0], p[1] + 4])));
+
+    // 帽檐以下的部分在头里面，裁掉（抬头时才看得出来）
+    const front = arc(HAT_BRIM.r);
+    const len = Math.hypot(down[0], down[1]);
+    const [dx, dy] = [down[0] / len, down[1] / len]; // 画面里「往下」的方向
+    const go = ([x, y], side, up) => [x + dy * side - dx * up, y - dx * side - dy * up];
+    const [a, b] = front[0][0] * dy - front[0][1] * dx < front[24][0] * dy - front[24][1] * dx ? [front[0], front[24]] : [front[24], front[0]];
+    hatClip.setAttribute("d", d([...(a === front[0] ? front : front.reverse()), go(b, 200, 0), go(b, 200, 300), go(a, -200, 300), go(a, -200, 0)], true));
+
+    // 帽尖折下来的那道褶
+    hatFold.setAttribute("d", d([[.44, .95, .24], [.42, 1.07, .24], [.36, 1.17, .22], [.27, 1.25, .21]].map(world)));
+
+    const pom = world(HAT_LINE[3]);
+    hatPom.setAttribute("cx", pom[0].toFixed(1));
+    hatPom.setAttribute("cy", pom[1].toFixed(1));
+  }
+
   function posePetParts(which, gaze) {
     if (!petParts[which].length) return;
     petParts[which].forEach(({ g, u, v, z, turn = 0, flip, follow = 1 }) => {
@@ -705,6 +795,7 @@
     // 疼的时候眼睛是「> <」，比平时宽：只小幅转头，免得被身体边缘切掉
     if (petStage.dataset.mood === "hot") gaze = { ...gaze, yaw: gaze.yaw * .6, pitch: gaze.pitch * .6, roll: gaze.roll * .6 };
     posePetParts(0, gaze);
+    poseHat(gaze);
     poseSweat(gaze);
     const [left, right] = eyePoses(gaze);
     const pairs = [
@@ -2604,6 +2695,15 @@
     const temp = (t) => { S.hotDismissed = true; setTemp(t); S.hotDismissed = true; renderOverlays(); setPage(2); };
     const chargeAt = (page) => { S.charging = true; renderOverlays(); setChargePage(page); };
     const homeAt = (t) => { temp(t); setPage(1); };
+    // 把杯宠定在某个角度，不再自己转头
+    const pinPet = ({ pose = 1, look = 0 }) => { // 尺寸标注页用
+      homeAt(45);
+      pickPetLook(look);
+      clearTimeout(gazeTimer);
+      cancelAnimationFrame(gazeRAF);
+      gazeCurrent = { ...GAZE_POSES[pose] };
+      renderEyes(gazeCurrent);
+    };
     const battery = (pct, ack) => { S.battery = pct; S.lowBatAck = ack; renderBattery(); renderOverlays(); };
     const remind = (anim) => {
       S.remindAnim = anim;
@@ -2627,6 +2727,11 @@
       "edge-open": () => setPage(1),
       "edge-locked-uv": () => { S.lidLocked = true; renderLid(); uv({ uvRunning: true, uvLeft: 24 }); setPage(1); },
       "edge-lid-open": () => { S.lid = "loose"; renderLid(); renderLidPrompt(); setPage(1); },
+      // 尺寸标注页（pet-spec.html）的底图：圆球正面不动，小猫小狗照常转头
+      "pet-spec": () => { edgeRing.style.display = "none"; pinPet({}); },
+      "pet-spec-cat": () => { edgeRing.style.display = "none"; homeAt(45); pickPetLook(1); },
+      "pet-spec-dog": () => { edgeRing.style.display = "none"; homeAt(45); pickPetLook(2); },
+      "hat": () => { homeAt(45); petHat.style.display = ""; renderEyes(gazeCurrent); },
       "home-8": () => homeAt(8),
       "home-45": () => homeAt(45),
       "home-66": () => homeAt(66),
